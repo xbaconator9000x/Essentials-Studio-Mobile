@@ -135,7 +135,7 @@ class AndroidEmulatorHarnessTests(unittest.TestCase):
              patch.object(harness, "tap") as tapped, \
              patch.object(harness.time, "sleep"):
             result = harness.open_map_tools("native-map-before-reopen", timeout=2)
-        tapped.assert_called_once_with((65, 35))
+        tapped.assert_called_once_with((65, 35), hold_ms=120)
         self.assertEqual(harness.action(result, "Choose another map"), (85, 155))
 
     def test_map_tools_already_expanded_does_not_toggle_disclosure(self):

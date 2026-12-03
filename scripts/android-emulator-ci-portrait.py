@@ -116,7 +116,13 @@ def toggle_points(nodes: list[dict[str, str]], fallback: tuple[int, int]) -> lis
     return [fallback]
 
 
-def tap(coords: tuple[int, int]) -> None:
+def tap(coords: tuple[int, int], hold_ms: int = 0) -> None:
+    if hold_ms:
+        # A zero-length `input tap` can be too brief for the WebView to count as
+        # a click; a short held press at the same point is a real touch.
+        adb("shell", "input", "swipe", str(coords[0]), str(coords[1]),
+            str(coords[0]), str(coords[1]), str(hold_ms))
+        return
     adb("shell", "input", "tap", str(coords[0]), str(coords[1]))
 
 
@@ -404,7 +410,7 @@ def open_map_tools(name: str, timeout: int = 35) -> list[dict[str, str]]:
             points = toggle_points(toggle_nodes, toggle)
             point = points[attempts % len(points)]
             attempt_log[-1]["tap_point"] = point
-            tap(point)
+            tap(point, hold_ms=120)
             attempts += 1
             # Read the toolbar state shortly after the tap, so a group that opens
             # and closes again is distinguishable from one that never opens.
