@@ -101,6 +101,21 @@ def action(nodes: list[dict[str, str]], name: str) -> tuple[int, int] | None:
     return None
 
 
+def toggle_points(nodes: list[dict[str, str]], fallback: tuple[int, int]) -> list[tuple[int, int]]:
+    """Candidate tap points inside a button: centre, lower-middle, lower-right."""
+    for node in nodes:
+        found = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.get("bounds", ""))
+        if found:
+            left, top, right, bottom = map(int, found.groups())
+            height = bottom - top
+            return [
+                ((left + right) // 2, top + height // 2),
+                ((left + right) // 2, top + int(height * 0.75)),
+                (right - (right - left) // 4, top + int(height * 0.75)),
+            ]
+    return [fallback]
+
+
 def tap(coords: tuple[int, int]) -> None:
     adb("shell", "input", "tap", str(coords[0]), str(coords[1]))
 
@@ -383,7 +398,13 @@ def open_map_tools(name: str, timeout: int = 35) -> list[dict[str, str]]:
                 "already_editable": bool(action(current, "Switch map to view mode")),
                 "paint_workflow_visible": any("Mobile paint workflow" in label(n) for n in current),
             })
-            tap(toggle)
+            # Earlier runs tapped only the centre (y=50) and never opened the
+            # group. Vary the point inside the button across attempts, away from
+            # the top edge where the status bar can take the touch, and log it.
+            points = toggle_points(toggle_nodes, toggle)
+            point = points[attempts % len(points)]
+            attempt_log[-1]["tap_point"] = point
+            tap(point)
             attempts += 1
             time.sleep(2)
             continue
