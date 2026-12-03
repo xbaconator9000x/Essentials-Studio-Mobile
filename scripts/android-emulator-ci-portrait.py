@@ -390,6 +390,15 @@ def open_map_tools(name: str, timeout: int = 35) -> list[dict[str, str]]:
         current = ui_nodes(name + "-disclosure")
         if action(current, "Enable map editing") or action(current, "Switch map to view mode"):
             return current
+        # A leftover operation banner (for example "Project ZIP import cancelled")
+        # sits over the top of the map toolbar and can take the touch meant for
+        # the disclosure toggle. Dismiss it first, and log that it was present.
+        dismiss = action(current, "Dismiss operation message")
+        if dismiss:
+            attempt_log.append({"dismissed_operation_banner": dismiss})
+            tap(dismiss)
+            time.sleep(1)
+            continue
         last_labels = [label(node) for node in current if label(node)]
         toggle = action(current, "Show map tools")
         if toggle and attempts < 3:
