@@ -406,7 +406,12 @@ def open_map_tools(name: str, timeout: int = 35) -> list[dict[str, str]]:
             attempt_log[-1]["tap_point"] = point
             tap(point)
             attempts += 1
-            time.sleep(2)
+            # Read the toolbar state shortly after the tap, so a group that opens
+            # and closes again is distinguishable from one that never opens.
+            time.sleep(0.5)
+            quick = ui_nodes(name + f"-after-tap-{attempts}")
+            attempt_log[-1]["state_0_5s"] = [label(n) for n in quick if label(n).startswith("Toolbar state")]
+            time.sleep(1.5)
             continue
         if action(current, "Hide map tools"):
             # The disclosure is already open: do not toggle it shut.
