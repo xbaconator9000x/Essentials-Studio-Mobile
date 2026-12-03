@@ -131,7 +131,7 @@ class AndroidEmulatorHarnessTests(unittest.TestCase):
             {"class": "android.widget.Button", "text": "Choose another map",
              "bounds": "[10,130][160,180]", "enabled": "true", "clickable": "true"},
         ]
-        with patch.object(harness, "ui_nodes", side_effect=[collapsed, collapsed, expanded]), \
+        with patch.object(harness, "ui_nodes", side_effect=[collapsed, collapsed, collapsed, expanded]), \
              patch.object(harness, "tap") as tapped, \
              patch.object(harness.time, "sleep"):
             result = harness.open_map_tools("native-map-before-reopen", timeout=2)
