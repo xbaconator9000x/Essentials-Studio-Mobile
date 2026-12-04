@@ -116,7 +116,6 @@ jobs:
       - name: Install browser UI test dependencies (no Android emulator)
         run: |
           npm ci
-          npm install --no-save --package-lock=false playwright-core@1.56.1
           command -v google-chrome || command -v google-chrome-stable || command -v chromium
       - name: Full-project native read-only sweep, event/script/PBS parsing and byte-preserving ZIP export
         run: node scripts/private-project-sweep.mjs "${{ runner.temp }}/browser-fixture/original.zip"
