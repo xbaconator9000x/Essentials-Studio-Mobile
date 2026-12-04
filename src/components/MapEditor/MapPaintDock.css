@@ -1,0 +1,15 @@
+.map-paint-dock-host { position:absolute; left:0; right:0; bottom:0; z-index:20; pointer-events:none; }
+.map-paint-dock { box-sizing:border-box; pointer-events:auto; margin:0 6px calc(6px + env(safe-area-inset-bottom,0px)); padding:6px;
+  background:rgba(24,26,32,.94); border:1px solid rgba(255,255,255,.12); border-radius:16px;
+  box-shadow:0 6px 20px rgba(0,0,0,.45); display:flex; flex-direction:column; gap:4px; }
+.paint-dock-row { display:flex; align-items:center; justify-content:space-between; gap:2px; }
+.paint-dock-row:not(.paint-dock-primary) { flex-wrap:wrap; justify-content:flex-start; }
+.paint-dock-btn { flex:1 1 0; min-width:0; min-height:48px; padding:4px 2px; display:flex; flex-direction:column;
+  align-items:center; justify-content:center; gap:2px; font-size:10px; line-height:1; color:#e8eaf0;
+  background:transparent; border:0; border-radius:10px; touch-action:manipulation; }
+.paint-dock-btn.active { background:#3b6fe0; color:#fff; }
+.paint-dock-btn:disabled { opacity:.35; }
+.paint-dock-glyph { font-size:18px; font-weight:600; min-height:22px; display:flex; align-items:center; }
+.paint-dock-zoom { font-size:12px; }
+.paint-dock-divider { width:1px; align-self:stretch; background:rgba(255,255,255,.14); margin:4px 2px; }
+@media (min-width: 901px) { .map-paint-dock-host { display:none; } }

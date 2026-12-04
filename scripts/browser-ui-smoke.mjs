@@ -518,7 +518,7 @@ try {
   await workspaceActions.getByRole("button", { name: "Show map tools" }).click();
   await workspaceActions.getByRole("button", { name: "Enable map editing" }).waitFor({ state: "visible" });
   await workspaceActions.getByRole("button", { name: "Enable map editing" }).click();
-  await page.getByRole("combobox", { name: "Select active map tool" }).waitFor({ state: "visible" });
+  await page.getByRole("group", { name: "Paint dock" }).waitFor({ state: "visible" });
   // Contextual commands automatically dismiss the disclosure, returning
   // vertical space to the actual canvas after each action.
   await workspaceActions.getByRole("button", { name: "Show map tools" }).click();

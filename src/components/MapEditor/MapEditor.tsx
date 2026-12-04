@@ -1397,6 +1397,8 @@ export function MapEditor({
     cancelRectangle();
   }, [finishTouchStroke, cancelRectangle]);
 
+  const [dockHost, setDockHost] = useState<HTMLElement | null>(null);
+
   // ALWAYS render the full layout — the canvas must exist at mount time
   // for the renderer creation and ResizeObserver effects to work.
   return (
@@ -1404,6 +1406,7 @@ export function MapEditor({
       {/* Toolbar — only show controls when a map is loaded */}
       {mapData && (
         <MapToolbar
+          dockHost={dockHost}
           paintTool={paintTool}
           setPaintTool={setPaintTool}
           tileClipboard={tileClipboard}
@@ -1458,6 +1461,7 @@ export function MapEditor({
 
       {/* Canvas container — ALWAYS rendered */}
       <div className="map-editor-canvas-container">
+        <div ref={setDockHost} className="map-paint-dock-host" />
         <canvas
           ref={canvasRef}
           className="map-editor-canvas"
