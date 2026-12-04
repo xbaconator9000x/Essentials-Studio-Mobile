@@ -692,3 +692,16 @@ body,
     box-shadow: inset 0 3px var(--color-accent);
   }
 }
+
+/* Android 15+ (target SDK 35) forces edge-to-edge drawing, so the WebView
+   starts under the status bar, and taps there go to System UI, not the app.
+   viewport-fit=cover lets the WebView report the real inset; the fallback
+   covers WebViews that still report zero. */
+html.platform-android .app {
+  box-sizing: border-box;
+  padding-top: max(env(safe-area-inset-top, 0px), 28px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+html.platform-android .app-titlebar {
+  padding-top: 5px;
+}

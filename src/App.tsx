@@ -108,6 +108,11 @@ function AppContent() {
   const { saveAll, dirtyCount, hasUnsavedEdits, updateDirty } = useProjectSave();
   const canOpenProjectFolder = supportsDirectProjectFolderOpen(navigator.userAgent);
   const isAndroid = !canOpenProjectFolder;
+  useEffect(() => {
+    // Android 15 draws the WebView edge to edge, under the status bar. Mark the
+    // platform so CSS can keep the top bar out of the status bar's touch area.
+    document.documentElement.classList.toggle("platform-android", isAndroid);
+  }, [isAndroid]);
   const isBrowserDev = !("__TAURI_INTERNALS__" in window) && Boolean(import.meta.env.VITE_BROWSER_BACKEND_URL);
   const [mobileLayout, setMobileLayout] = useState(
     () => typeof window.matchMedia === "function" && window.matchMedia(MOBILE_LAYOUT_QUERY).matches,
