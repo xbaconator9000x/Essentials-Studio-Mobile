@@ -687,11 +687,11 @@ def synthetic_project_ui(package: str, source: Path) -> dict[str, object]:
     # desktop-backed database, scripts and PBS entrypoints usable.
     current = wait_ui("Settings", "landscape-nav", timeout=20)
     tap_button(current, "Settings")
-    settings = wait_ui("Project & export", "landscape-settings", timeout=35)
+    settings = wait_ui("Project save and export", "landscape-settings", timeout=35)
     assert_visible_controls(settings, ("Save all changes", "Export project ZIP",
                             "Database", "Ruby Scripts", "PBS Data", "Sprite Editor"),
                             screenshot("landscape-settings"))
-    portrait_settings, ps = rotate(False, "portrait-settings", "Project & export")
+    portrait_settings, ps = rotate(False, "portrait-settings", "Project save and export")
     assert_visible_controls(portrait_settings, ("Save all changes", "Export project ZIP",
                             "Database", "Ruby Scripts", "PBS Data", "Sprite Editor"), ps)
     assert_visible_controls(portrait_settings, ("Projects", "Maps", "Sprites", "Settings"), ps)
