@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { PaintTool } from "../../types";
+import { MapPaintDock } from "./MapPaintDock";
 import type { TileClipboard } from "../../services/mapEditor";
 import {
   readBooleanPanelPreference,
@@ -7,6 +9,8 @@ import {
 } from "../../services/panelPreferences";
 
 interface MapToolbarProps {
+  /** Phone only: element over the canvas where the floating paint dock renders. */
+  dockHost?: HTMLElement | null;
   paintTool: PaintTool;
   setPaintTool: (tool: PaintTool) => void;
   tileClipboard: TileClipboard | null;
@@ -75,6 +79,7 @@ const MAP_LAYERS = [
 ];
 
 export function MapToolbar({
+  dockHost = null,
   paintTool,
   setPaintTool,
   tileClipboard,
@@ -148,6 +153,7 @@ export function MapToolbar({
     && Number.isSafeInteger(Number(offsetX)) && Number.isSafeInteger(Number(offsetY))
     && (Number(offsetX) !== 0 || Number(offsetY) !== 0);
   const [quickToolsExpanded, setQuickToolsExpanded] = useState(false);
+  const [dockMoreOpen, setDockMoreOpen] = useState(false);
   const [quickLayersExpanded, setQuickLayersExpanded] = useState(false);
   const [toolsCollapsed, setToolsCollapsed] = useState(
     () => readBooleanPanelPreference(TOOLS_COLLAPSED_PREFERENCE) ??
@@ -165,8 +171,18 @@ export function MapToolbar({
     return () => narrowViewport.removeEventListener("change", updateCollapsedState);
   }, []);
 
+  const dockActive = toolsCollapsed && !readOnly && dockHost !== null;
+
   return (
     <div className={`map-editor-toolbar${toolsCollapsed ? " map-editor-toolbar--compact" : ""}`}>
+      {dockActive && createPortal(
+        <MapPaintDock paintTool={paintTool} onSelectTool={setPaintTool} onTogglePan={togglePan}
+          onUndo={onUndo} onRedo={onRedo} historyDisabled={historyDisabled}
+          paletteVisible={paletteVisible} onTogglePalette={onTogglePalette}
+          moreOpen={dockMoreOpen} onToggleMore={() => setDockMoreOpen(v => !v)}
+          zoom={zoom} onZoom={setZoom} onFitMap={onFitMap} />,
+        dockHost!,
+      )}
       <button
         className="toolbar-btn"
         aria-expanded={!toolsCollapsed}
@@ -207,7 +223,7 @@ export function MapToolbar({
           </span>
         )}
       </div>}
-      {toolsCollapsed && compactPanel === "edit" && !readOnly && (
+      {toolsCollapsed && compactPanel === "edit" && !readOnly && !dockActive && (
         <div className="toolbar-group map-toolbar-quick-tools" role="group" aria-label="Quick map tools">
           <label className="map-toolbar-native-tool-select">
             <span>Tool</span>
@@ -244,7 +260,7 @@ export function MapToolbar({
 
       {/* Touch users have no physical Ctrl/Cmd+Z/Y keyboard. Keep map history
           accessible directly and route it through the same dirty-save path. */}
-      {(!toolsCollapsed || compactPanel === "edit") && <div className="toolbar-group" aria-label="Map edit history">
+      {(!toolsCollapsed || (compactPanel === "edit" && !dockActive)) && <div className="toolbar-group" aria-label="Map edit history">
         <button className="toolbar-btn" onClick={onUndo} disabled={historyDisabled || readOnly}
           title="Undo tile edit" aria-label="Undo tile edit">Undo</button>
         <button className="toolbar-btn" onClick={onRedo} disabled={historyDisabled || readOnly}
@@ -297,7 +313,7 @@ export function MapToolbar({
         </div>
       )}
 
-      {toolsCollapsed && compactPanel === "edit" && (
+      {toolsCollapsed && compactPanel === "edit" && !dockActive && (
         <div className="toolbar-group" role="group" aria-label="Drawing viewport">
           <button type="button" className="toolbar-btn" aria-label="Zoom out while drawing"
             disabled={zoom <= 0.25} onClick={() => setZoom(Math.max(0.25, Math.round((zoom - 0.25) * 100) / 100))}>−</button>
@@ -312,11 +328,11 @@ export function MapToolbar({
 
       {toolsCollapsed && compactPanel === "edit" && (
         <div className="toolbar-group map-toolbar-paint-workflow" role="group" aria-label="Mobile paint workflow">
-          <button type="button" className={`toolbar-btn ${paletteVisible ? "active" : ""}`}
+          {!dockActive && <button type="button" className={`toolbar-btn ${paletteVisible ? "active" : ""}`}
             aria-label={paletteVisible ? "Close tile palette" : "Open tile palette"}
             aria-pressed={paletteVisible} onClick={onTogglePalette}>
             {paletteVisible ? "Palette open" : "Choose tiles"}
-          </button>
+          </button>}
           {selectedLayer >= 0 && selectedLayer <= 2 && (
             <>
               <button type="button" className="toolbar-btn"
