@@ -451,6 +451,10 @@ def native_map_edit_and_save(package: str) -> dict[str, object]:
     tap_button(original, "Enable map editing")
     enabled = open_map_tools("native-edit-enabled", timeout=30)
     tap_button(enabled, "Open tile palette")
+    # The palette keeps its arrow controls collapsed by default on phones.
+    palette = wait_ui("Tile ID and arrow controls", "native-edit-tile-palette", timeout=35)
+    if not action(palette, "Tile right"):
+        tap_button(palette, "Tile ID and arrow controls")
     palette = wait_ui("Tile right", "native-edit-tile-picker", timeout=35)
     # Select a regular source tile different from the default; no hand-written
     # map mutation or private file edit bypasses the app's actual React UI.
