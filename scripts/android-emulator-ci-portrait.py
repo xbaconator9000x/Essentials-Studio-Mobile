@@ -443,7 +443,7 @@ def native_map_edit_and_save(package: str) -> dict[str, object]:
         if any("Save all failed" in value for value in texts):
             raise AssertionError(f"Native Save All failed: {texts[-12:]!r}")
         if (not has_unsaved_map(nodes, package)
-                and any("All registered editor changes were saved" in value
+                and any("All changes saved" in value
                         for value in texts)):
             saved = True
             break

@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { START_EDITING_PREFERENCE, readBooleanPanelPreference, writeBooleanPanelPreference } from "../services/panelPreferences";
 import { readTheme, saveTheme, type ThemeChoice } from "../services/theme";
+import { isWebApp } from "../services/runtime";
 import "./MobileSettings.css";
 
 const THEMES: { choice: ThemeChoice; label: string }[] = [
-  { choice: "system", label: "Same as phone" },
+  { choice: "system", label: isWebApp ? "Same as device" : "Same as phone" },
   { choice: "light", label: "Light" },
   { choice: "dark", label: "Dark" },
 ];
@@ -33,8 +34,8 @@ export function MobileSettings({ projectName, appCopy }: { projectName: string; 
       </label>
       {appCopy && <>
         <h2>Your files</h2>
-        <p>You are editing a copy of {projectName} kept inside this app. Export a ZIP to get your changes out, and keep
-          your original ZIP somewhere safe. Uninstalling the app deletes its copies.</p>
+        <p>You are editing a copy of {projectName} kept inside {isWebApp ? "this browser" : "this app"}. Export a ZIP to get your changes out, and keep
+          your original ZIP somewhere safe. {isWebApp ? "Clearing this site's data" : "Uninstalling the app"} deletes its copies.</p>
       </>}
       <h2>About</h2>
       <p>Essentials Studio Mobile is an early build. Test exported projects in RPG Maker XP before you rely on them.</p>

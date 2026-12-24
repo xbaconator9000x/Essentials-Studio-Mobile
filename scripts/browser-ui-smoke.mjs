@@ -167,7 +167,7 @@ try {
   }, null, { timeout: 10_000 });
   await page.getByRole("button", { name: "Save All" }).click();
   await page.getByText(
-    "All registered editor changes were saved to the working project. The imported source ZIP is unchanged; export a new ZIP to share your edits.",
+    "All changes saved. Export a ZIP to use them in RPG Maker XP.",
     { exact: true },
   )
     .waitFor({ state: "visible", timeout: 20_000 });
@@ -239,7 +239,7 @@ try {
   );
   await eventEditor.getByRole("button", { name: "Save All from event editor", exact: true }).click();
   await eventEditor.getByRole("status")
-    .filter({ hasText: "All registered editor changes were saved." })
+    .filter({ hasText: "All changes saved." })
     .waitFor({ state: "visible", timeout: 20_000 });
   const dialogueAfter = await invokeRead("load_event", { projectPath: root, mapId: 1, eventId: 7 });
   assert.equal(dialogueAfter.pages[0].condition.self_switch_valid, true);

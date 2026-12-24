@@ -144,17 +144,6 @@ body,
   background: var(--color-surface1);
 }
 
-.app-titlebar-btn--play {
-  background: var(--color-green);
-  border-color: #2d7a1f;
-  color: #fff;
-  font-weight: 600;
-}
-
-.app-titlebar-btn--play:hover {
-  background: #2d7a1f;
-}
-
 /* Welcome screen */
 .app-welcome {
   flex: 1;

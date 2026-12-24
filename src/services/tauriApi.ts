@@ -22,7 +22,10 @@ import type {
 import type { PbsSection } from "../types/pbsTypes";
 
 
+import { isPageAudioPlaying, playPageAudio, stopPageAudio } from "./audioPlayer";
 import { callBrowserBridge } from "./browserTransport";
+import { isNativeApp, isWebApp } from "./runtime";
+import { webInvoke } from "../web/client";
 import { serializeProjectOperation, shouldSerializeProjectCommand } from "./projectMutationQueue";
 import { pasteEventInProjectQueue } from "./eventPasteTransaction";
 import { createEventProjectBridge } from "./eventProjectBridge";
@@ -37,6 +40,7 @@ const DEMO_READ_COMMANDS = new Set([
 
 /** Browser development uses the local token-protected Vite proxy. Demo is read-only. */
 async function browserInvoke(cmd: string, args?: Record<string, unknown>): Promise<unknown> {
+  if (isWebApp) return webInvoke(cmd, args);
   // A packaged Android editor must never display synthetic project data when
   // its native bridge fails to initialize. Fail visibly instead of masquerading
   // as a successfully opened Essentials project.
@@ -362,13 +366,23 @@ export async function listTilesetNames(
   });
 }
 
-/** Preview an audio asset through the native audio backend. */
+/** Only the desktop app has a player of its own. */
+function usesPageAudio(): boolean {
+  return isWebApp || (isNativeApp() && /Android/i.test(navigator.userAgent));
+}
+
+/** Preview a sound. */
 export async function previewAudio(
   projectPath: string,
   assetType: string,
   assetName: string,
   volume: number = 0.8
 ): Promise<void> {
+  if (usesPageAudio()) {
+    const sound = await invoke<{ file: string; data: string }>("read_project_audio",
+      { projectPath, assetType: assetType.toLowerCase(), assetName });
+    return playPageAudio(sound, volume);
+  }
   await invoke("preview_audio", { projectPath, assetType, assetName, volume });
 }
 
@@ -391,11 +405,13 @@ export function previewAudioSafe(
 
 /** Stop the currently playing audio preview. */
 export async function stopAudio(): Promise<void> {
+  if (usesPageAudio()) return stopPageAudio();
   await invoke("stop_audio", {});
 }
 
 /** Check if audio is currently playing. */
 export async function isAudioPlaying(): Promise<boolean> {
+  if (usesPageAudio()) return isPageAudioPlaying();
   return await invoke<boolean>("is_audio_playing", {});
 }
 
@@ -489,11 +505,6 @@ export async function saveSystemData(
   data: RpgSystemData
 ): Promise<void> {
   await invoke("save_system", { projectPath, data });
-}
-
-/** Launch the game process (stub — custom player TBD). */
-export async function launchGame(projectPath: string): Promise<void> {
-  await invoke("launch_game", { projectPath });
 }
 
 // ── PBS commands ─────────────────────────────────────────────────

@@ -7,6 +7,7 @@
 
 import { getAssetPath, invoke as invokeEditor } from "./tauriApi";
 import { isTauri } from "@tauri-apps/api/core";
+import { isWebApp } from "./runtime";
 import { DecodedImageCache } from "./imageCacheBudget";
 import { boundedAsyncMap } from "./boundedAsyncMap";
 import {
@@ -59,7 +60,7 @@ function isAndroidTauri(): boolean {
 
 /** A real imported project must never silently render fabricated tiles. */
 function usesPrivateProjectImageTransport(): boolean {
-  return isAndroidTauri() || (!isTauri() && Boolean(import.meta.env.VITE_BROWSER_BACKEND_URL));
+  return isAndroidTauri() || isWebApp || (!isTauri() && Boolean(import.meta.env.VITE_BROWSER_BACKEND_URL));
 }
 
 async function loadProjectImage(

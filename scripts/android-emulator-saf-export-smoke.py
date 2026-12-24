@@ -210,7 +210,7 @@ def run(evidence: Path) -> None:
             nodes, _ = picker_snapshot(evidence, "export-after-save")
             helper.reject_editor_anr(nodes)
             if (not helper.documents_ui_visible(nodes)
-                    and helper.locate(nodes, "byte-verified") is not None):
+                    and helper.locate(nodes, "saved and checked") is not None):
                 break
             if any("Project ZIP export failed" in n.get("text", "") for n in nodes):
                 raise AssertionError("Editor reported native SAF export failure")

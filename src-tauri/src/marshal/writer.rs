@@ -333,7 +333,7 @@ pub fn write_bytes_file_atomic(path: &std::path::Path, bytes: &[u8]) -> Result<(
             let id = NEXT_ID.fetch_add(1, Ordering::Relaxed);
             let mut name = std::ffi::OsString::from(".");
             name.push(filename);
-            name.push(format!(".{}.{id}.tmp", std::process::id()));
+            name.push(format!(".{}.{id}.tmp", crate::platform::process_id()));
             let candidate = parent.join(name);
             match OpenOptions::new().write(true).create_new(true).open(&candidate) {
                 Ok(file) => break (file, candidate),
@@ -343,6 +343,8 @@ pub fn write_bytes_file_atomic(path: &std::path::Path, bytes: &[u8]) -> Result<(
         };
         let result = (|| -> io::Result<()> {
             staged.write_all(&bytes)?;
+            // The web version's disk has no permissions to carry over.
+            #[cfg(not(target_family = "wasm"))]
             if let Ok(meta) = fs::metadata(path) {
                 if meta.is_file() { staged.set_permissions(meta.permissions())?; }
             }

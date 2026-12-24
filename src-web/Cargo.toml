@@ -1,0 +1,30 @@
+# The editor's own Rust code compiled to WebAssembly, so the web app needs no server.
+# It shares every source file with src-tauri and only swaps Tauri itself for a small stand-in.
+[package]
+name = "essentials-studio-web"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+tauri = { path = "tauri-shim", package = "tauri-shim" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "1"
+flate2 = "1"
+image = { version = "0.25", default-features = false, features = ["png"] }
+base64 = "0.22"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[workspace]
+members = ["tauri-shim", "tauri-shim/macros"]

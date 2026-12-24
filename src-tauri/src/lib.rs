@@ -1,6 +1,7 @@
 pub mod commands;
 pub mod marshal;
 pub mod models;
+pub(crate) mod platform;
 
 use commands::*;
 use std::sync::Mutex;
@@ -47,6 +48,7 @@ pub fn run() {
             rename_map,
             list_tileset_names,
             preview_audio,
+            read_project_audio,
             stop_audio,
             is_audio_playing,
             load_script_list,

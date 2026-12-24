@@ -1,0 +1,5 @@
+.web-start { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; box-sizing: border-box; min-height: 100dvh; padding: 24px; background: var(--color-crust); color: var(--color-text); text-align: center; }
+.web-start h1 { margin: 0; font-size: 24px; }
+.web-start p { max-width: 36ch; margin: 0; color: var(--color-subtext1); line-height: 1.5; }
+.web-start button, .web-start-warning button { min-height: 44px; padding: 0 20px; border: 0; border-radius: 12px; background: var(--color-accent); color: #fff; font: inherit; font-weight: 600; }
+.web-start-warning { position: fixed; z-index: 1200; right: 12px; bottom: 60px; left: 12px; display: flex; align-items: center; gap: 12px; max-width: 520px; margin: 0 auto; padding: 12px 14px; border-radius: 14px; background: var(--color-text); color: var(--color-base); font-size: 14px; }

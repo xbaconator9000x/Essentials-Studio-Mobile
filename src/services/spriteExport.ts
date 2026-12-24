@@ -1,5 +1,6 @@
 import { save } from "@tauri-apps/plugin-dialog";
 import { invoke } from "./tauriApi";
+import { isWebApp } from "./runtime";
 import { exportAndroidDocument } from "./androidDocumentExport";
 
 export function spritePngFilename(name: string): string {
@@ -15,7 +16,7 @@ export async function exportSpritePng(
 ): Promise<"saved" | "cancelled" | "requested"> {
   if (!imageData.startsWith("data:image/png;base64,")) throw new Error("Expected PNG image data");
   const filename = spritePngFilename(name);
-  if (/Android/i.test(navigator.userAgent)) {
+  if (!isWebApp && /Android/i.test(navigator.userAgent)) {
     const staged = await invoke<{ export_id: string; size: number }>("begin_sprite_png_export", { imageData });
     try {
       if (!Number.isSafeInteger(staged.size) || staged.size <= 0) throw new Error("Invalid staged PNG size");

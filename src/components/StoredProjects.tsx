@@ -3,7 +3,10 @@ import { confirmEditor } from "../services/editorDialog";
 import { deleteStoredProject, listStoredProjects, type StoredProject } from "../services/archiveApi";
 import { formatBytes } from "../services/formatBytes";
 import { projectPathIdentity } from "../services/recentProject";
+import { isWebApp } from "../services/runtime";
 import "./StoredProjects.css";
+
+const TITLE = isWebApp ? "Your projects" : "Projects on this phone";
 
 interface Props {
   currentPath: string | null;
@@ -14,7 +17,7 @@ interface Props {
   fallback?: ReactNode;
 }
 
-/** Every copy made by importing a ZIP. They stay on the phone until deleted here. */
+/** Every copy made by importing a ZIP. They stay until deleted here. */
 export function StoredProjects({ currentPath, disabled, onOpen, onDeleted, fallback = null }: Props) {
   const [projects, setProjects] = useState<StoredProject[]>([]);
   const [deleting, setDeleting] = useState<string | null>(null);
@@ -49,8 +52,8 @@ export function StoredProjects({ currentPath, disabled, onOpen, onDeleted, fallb
 
   const current = currentPath === null ? null : projectPathIdentity(currentPath);
   return (
-    <section className="stored-projects" aria-label="Projects on this phone">
-      <h2>Projects on this phone</h2>
+    <section className="stored-projects" aria-label={TITLE}>
+      <h2>{TITLE}</h2>
       <ul>
         {projects.map((project) => {
           const when = new Date(project.modified).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
