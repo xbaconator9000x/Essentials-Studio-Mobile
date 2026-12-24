@@ -45,6 +45,9 @@ import {
   rememberRecentProjectPath,
 } from "./services/recentProject";
 import { installEditorBackHandler } from "./services/editorBackNavigation";
+import { MobileProjectHome } from "./components/MobileProjectHome";
+import { MapThumbnailStore } from "./services/mapThumbnails";
+import { describeUnsaved } from "./services/unsavedSummary";
 import { MobileRecentProjects } from "./components/MobileRecentProjects";
 import { MobileWorkspaceBar } from "./components/MobileWorkspaceBar";
 import { MobileBottomNavigation } from "./components/MobileBottomNavigation";
@@ -105,7 +108,7 @@ async function showFolderPicker(): Promise<string | null> {
  * useProjectSave() and useEditorRegistration().
  */
 function AppContent() {
-  const { saveAll, dirtyCount, hasUnsavedEdits, updateDirty } = useProjectSave();
+  const { saveAll, dirtyCount, dirtyIds, hasUnsavedEdits, updateDirty } = useProjectSave();
   const canOpenProjectFolder = supportsDirectProjectFolderOpen(navigator.userAgent);
   const isAndroid = !canOpenProjectFolder;
   useEffect(() => {
@@ -190,6 +193,32 @@ function AppContent() {
       (typeof window.matchMedia !== "function" || !window.matchMedia(MOBILE_LAYOUT_QUERY).matches),
   );
   const [graphicsRevision, setGraphicsRevision] = useState(0);
+  const projectPath = project?.path ?? null;
+  const [thumbnails, setThumbnails] = useState<MapThumbnailStore | null>(null);
+  useEffect(() => {
+    if (!projectPath || !mobileLayout) return;
+    const store = new MapThumbnailStore(projectPath, {
+      loadMap, loadTileset, loadImages: loadAllTilesetImages,
+    });
+    setThumbnails(store);
+    return () => {
+      store.dispose();
+      setThumbnails(null);
+    };
+  }, [projectPath, mobileLayout]);
+  // Redraw a map's preview once its painted tiles have reached the disk.
+  const paintedMapRef = useRef<number | null>(null);
+  useEffect(() => {
+    if (mapIsDirty) {
+      paintedMapRef.current = currentMapId;
+    } else if (paintedMapRef.current !== null) {
+      thumbnails?.invalidate(paintedMapRef.current);
+      paintedMapRef.current = null;
+    }
+  }, [mapIsDirty, currentMapId, thumbnails]);
+  useEffect(() => {
+    if (graphicsRevision > 0) thumbnails?.invalidateAll();
+  }, [graphicsRevision, thumbnails]);
   const mobileBackState = useRef({
     projectOpen: Boolean(project),
     mobileLayout,
@@ -831,6 +860,8 @@ function AppContent() {
         );
         setProject({ ...proj, map_infos: updatedInfos });
         projectRef.current = { ...proj, map_infos: updatedInfos };
+        // A deleted map's number can be reused by a new, different map.
+        thumbnails?.invalidate(newId);
         // Guard runs here: if map tiles are dirty the user will be prompted.
         await handleSelectMap(newId);
       } catch (err) {
@@ -839,7 +870,7 @@ function AppContent() {
         setLoading(false);
       }
     },
-    [handleSelectMap]
+    [handleSelectMap, thumbnails]
   );
 
   const handleDeleteMap = useCallback(
@@ -907,12 +938,13 @@ function AppContent() {
     }
     setProject({ ...proj, map_infos: updatedInfos });
     projectRef.current = { ...proj, map_infos: updatedInfos };
+    thumbnails?.invalidate(props.id);
 
     if (currentMapIdRef.current === props.id) {
       // Reload the same map — skip the guard (we're not switching maps).
       await handleSelectMap(props.id, true);
     }
-  }, [handleSelectMap]);
+  }, [handleSelectMap, thumbnails]);
 
   // Close the event editor and reload the current map so any saved changes to the
   // event (graphic, name, position) are reflected on the canvas immediately.
@@ -1295,6 +1327,17 @@ function AppContent() {
       {/* Desktop keeps the three-panel layout; Android uses project/map screens. */}
       <div className={`app-body${mobileLayout ? ` app-body--mobile app-body--mobile-${mobileSection}` : ""}`}>
         <section className="app-mobile-project-summary">
+          {mobileLayout && (
+            <MobileProjectHome
+              currentMapId={currentMapId}
+              currentMapName={currentMapId !== null ? project.map_infos[currentMapId]?.name ?? null : null}
+              thumbnails={thumbnails}
+              unsaved={describeUnsaved(dirtyIds, (id) => project.map_infos[id]?.name ?? `map ${id}`)}
+              busy={loading || saving}
+              onContinue={() => setMobileSection("maps")}
+              onSave={() => void handleSaveAll()}
+            />
+          )}
           <details className="app-mobile-project-options">
             <summary>Switch project or import ZIP</summary>
           <label className="app-mobile-import-btn">
@@ -1331,6 +1374,8 @@ function AppContent() {
           onRenameMap={handleRenameMap}
           onMapProperties={handleMapProperties}
           readOnly={mobileLayout && !mobileEditEnabled}
+          thumbnails={mobileLayout ? thumbnails : null}
+          unsavedMapId={mapIsDirty ? currentMapId : null}
         />
 
         {/* Center: Map editor */}

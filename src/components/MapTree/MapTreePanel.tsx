@@ -1,6 +1,8 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import type { MapInfo, MapTreeNode } from "../../types";
 import { clampContextMenuPosition } from "../../services/mapGestures";
+import { MapThumbnailImage } from "./MapThumbnailImage";
+import type { MapThumbnailStore } from "../../services/mapThumbnails";
 import "./MapTreePanel.css";
 
 interface Props {
@@ -12,6 +14,9 @@ interface Props {
   onRenameMap: (id: number, currentName: string) => void;
   onMapProperties: (id: number) => void;
   readOnly?: boolean;
+  /** Phone map list: show a drawn preview of every map. */
+  thumbnails?: MapThumbnailStore | null;
+  unsavedMapId?: number | null;
 }
 
 interface ContextMenuState {
@@ -33,6 +38,8 @@ export function MapTreePanel({
   onRenameMap,
   onMapProperties,
   readOnly = false,
+  thumbnails = null,
+  unsavedMapId = null,
 }: Props) {
   const tree = useMemo(() => buildTree(mapInfos), [mapInfos]);
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
@@ -113,7 +120,7 @@ export function MapTreePanel({
   );
 
   return (
-    <div className="map-tree-panel" onClick={closeMenu}>
+    <div className={`map-tree-panel${thumbnails ? " map-tree-panel--previews" : ""}`} onClick={closeMenu}>
       <div className="map-tree-header">
         <span>Maps</span>
         {!readOnly && <button
@@ -156,6 +163,8 @@ export function MapTreePanel({
             readOnly={readOnly}
             expandedIds={visibleExpandedIds}
             onToggle={toggleExpanded}
+            thumbnails={thumbnails}
+            unsavedMapId={unsavedMapId}
           />
         ))}
       </div>
@@ -198,6 +207,8 @@ function MapTreeNodeItem({
   readOnly,
   expandedIds,
   onToggle,
+  thumbnails,
+  unsavedMapId,
 }: {
   node: MapTreeNode;
   depth: number;
@@ -207,6 +218,8 @@ function MapTreeNodeItem({
   readOnly: boolean;
   expandedIds: Set<number>;
   onToggle: (id: number) => void;
+  thumbnails: MapThumbnailStore | null;
+  unsavedMapId: number | null;
 }) {
   const expanded = expandedIds.has(node.id);
   const hasChildren = node.children.length > 0;
@@ -216,7 +229,7 @@ function MapTreeNodeItem({
     <div className="map-tree-node">
       <div
         className={`map-tree-item ${isSelected ? "selected" : ""}`}
-        style={{ paddingLeft: `${depth * 16 + 8}px` }}
+        style={{ paddingLeft: `${thumbnails ? Math.min(depth, 5) * 14 + 4 : depth * 16 + 8}px` }}
         role="treeitem"
         tabIndex={0}
         aria-selected={isSelected}
@@ -242,10 +255,13 @@ function MapTreeNodeItem({
           </span>
         )}
         {!hasChildren && <span className="map-tree-toggle-spacer" />}
-        <span className="map-tree-icon">🗺</span>
+        {thumbnails
+          ? <MapThumbnailImage store={thumbnails} mapId={node.id} className="map-tree-thumbnail" />
+          : <span className="map-tree-icon">🗺</span>}
         <span className="map-tree-name">
-          [{String(node.id).padStart(3, "0")}] {node.name}
+          <span className="map-tree-id">[{String(node.id).padStart(3, "0")}]</span> {node.name}
         </span>
+        {unsavedMapId === node.id && <span className="map-tree-unsaved" role="img" aria-label="Has edits to save" />}
         {!readOnly && onContextMenu && (
           <button type="button" className="map-tree-actions-button"
             aria-label={`Map actions for ${node.name}`}
@@ -270,6 +286,8 @@ function MapTreeNodeItem({
               readOnly={readOnly}
               expandedIds={expandedIds}
               onToggle={onToggle}
+              thumbnails={thumbnails}
+              unsavedMapId={unsavedMapId}
             />
           ))}
         </div>}

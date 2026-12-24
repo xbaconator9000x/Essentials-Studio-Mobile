@@ -260,3 +260,11 @@
     min-width: 36px;
   }
 }
+
+.map-tree-unsaved {
+  flex: 0 0 auto;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--color-yellow);
+}

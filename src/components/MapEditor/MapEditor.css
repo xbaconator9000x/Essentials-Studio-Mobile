@@ -842,3 +842,24 @@
     max-width: 125px;
   }
 }
+
+@media (max-width: 900px) {
+  .map-editor-toolbar--compact .map-toolbar-native-layer-select {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    white-space: nowrap;
+    color: var(--color-subtext1);
+  }
+  .map-editor-toolbar--compact .map-toolbar-native-layer-select select {
+    height: 28px;
+    padding: 2px 4px;
+    border: 1px solid var(--color-surface1);
+    border-radius: 5px;
+    background: var(--color-base);
+    color: var(--color-text);
+    font-size: 12px;
+  }
+}
