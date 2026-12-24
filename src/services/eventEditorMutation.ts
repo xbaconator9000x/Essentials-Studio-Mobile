@@ -1,4 +1,5 @@
 import type { EventPage } from "../types";
+import { applyCommandParamEdit } from "./eventCommandShapes.ts";
 
 export function updateEventCommandParam(
   page: EventPage,
@@ -10,16 +11,14 @@ export function updateEventCommandParam(
   if (
     !command ||
     !Number.isInteger(commandIndex) ||
-    commandIndex < 0 ||
-    !Number.isInteger(paramIndex) ||
-    paramIndex < 0 ||
-    paramIndex >= command.parameters.length
+    commandIndex < 0
   ) {
     throw new TypeError("Invalid event command parameter edit");
   }
   const list = [...page.list];
-  const updated = { ...command, parameters: [...command.parameters] };
-  updated.parameters[paramIndex] = value;
-  list[commandIndex] = updated;
+  list[commandIndex] = {
+    ...command,
+    parameters: applyCommandParamEdit(command.code, command.parameters, paramIndex, value),
+  };
   return { ...page, list };
 }

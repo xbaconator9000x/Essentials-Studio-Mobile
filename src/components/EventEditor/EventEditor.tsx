@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useMemo } from "react";
 import { confirmEditor } from "../../services/editorDialog";
 import type {
   RpgEvent,
@@ -11,6 +11,8 @@ import {
 import { loadEvent, saveEvent, loadSystemData } from "../../services/tauriApi";
 import { useUndoable } from "../../hooks/useUndoable";
 import { saveEventSnapshot } from "../../services/eventSaveGuards";
+import { syncMoveRouteRows } from "../../services/moveRoutes";
+import { CommandEditingContext } from "./commandContext";
 import { updateEventCommandParam } from "../../services/eventEditorMutation";
 import { useEditorRegistration, useProjectSave } from "../../context/ProjectSaveContext";
 import { replaceMultiLineBlock } from "../../services/eventMultiLineEdit";
@@ -50,6 +52,7 @@ interface Props {
   onClose: () => void;
   mapInfos?: Record<number, import("../../types").MapInfo>;
   pbsIndex?: PbsIndex;
+  mapEvents?: readonly { id: number; name: string }[];
 }
 
 export function EventEditor({
@@ -60,6 +63,7 @@ export function EventEditor({
   onClose,
   mapInfos,
   pbsIndex,
+  mapEvents,
 }: Props) {
   const { value: event, set: setEvent, setWithoutHistory, resetHistory, undo, redo, canUndo, canRedo } = useUndoable<RpgEvent>(null);
   const { saveAll: saveProjectAll, unregister: unregisterSavedEvent } = useProjectSave();
@@ -442,7 +446,7 @@ export function EventEditor({
     (index: number, paramIndex: number, value: unknown) => {
       updatePage((p) => {
         const next = updateEventCommandParam(p, index, paramIndex, value);
-        return { ...next, list: syncBranchArms(next.list, index) };
+        return { ...next, list: syncMoveRouteRows(syncBranchArms(next.list, index), index) };
       });
     },
     [updatePage]
@@ -732,6 +736,11 @@ export function EventEditor({
     return () => window.removeEventListener("keydown", handleKey);
   }, [handleCancel, showPicker, editingCommand, selectedCommand, event, page, clipboard, handleDeleteCommand, handleSave, copySelectedCommand, pasteCommand, duplicateSelectedCommand, openCommandPicker, undo, redo]);
 
+  const commandEditing = useMemo(
+    () => ({ projectPath, mapId, mapInfos, mapEvents, switchNames, variableNames }),
+    [projectPath, mapId, mapInfos, mapEvents, switchNames, variableNames],
+  );
+
   // Click outside to close (respects dirty guard via handleCancel)
   const handleOverlayClick = useCallback(
     (e: React.MouseEvent) => {
@@ -743,6 +752,7 @@ export function EventEditor({
   );
 
   return (
+    <CommandEditingContext.Provider value={commandEditing}>
     <div ref={eventOverlayRef} className="event-editor-overlay" onClick={handleOverlayClick}>
       <div className="event-editor">
         {/* Header */}
@@ -1054,6 +1064,7 @@ export function EventEditor({
                           onDraftChange={handleInlineDraftChange}
                           onDraftCommit={handleInlineDraftCommit}
                           onDraftCancel={handleInlineDraftCancel}
+                          pbsIndex={pbsIndex}
                         />
                       );
                     }
@@ -1077,7 +1088,6 @@ export function EventEditor({
                         mapInfos={mapInfos}
                         switchNames={switchNames}
                         variableNames={variableNames}
-                        pbsIndex={pbsIndex}
                       />
                     );
                   })}
@@ -1127,5 +1137,6 @@ export function EventEditor({
         />
       )}
     </div>
+    </CommandEditingContext.Provider>
   );
 }

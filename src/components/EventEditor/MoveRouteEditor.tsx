@@ -1,7 +1,120 @@
-import { useState, useCallback } from "react";
+import { useState } from "react";
 import type { MoveRoute, MoveCommand } from "../../types";
 import { MOVE_COMMAND_NAMES } from "../../services/eventCommands";
+import { createMoveStep, getMoveSteps, setMoveSteps } from "../../services/moveRoutes";
 import { AssetPicker } from "../shared/AssetPicker";
+import { NamedIdPicker } from "./CommandParamEditor/shared";
+import { useCommandEditing } from "./commandContext";
+import "./MoveRouteEditor.css";
+
+const STEP_GROUPS: { name: string; codes: number[] }[] = [
+  { name: "Move", codes: [4, 1, 2, 3, 12, 13, 10, 11, 9, 7, 8, 5, 6] },
+  { name: "Turn", codes: [19, 16, 17, 18, 25, 26, 20, 21, 22, 23, 24] },
+  { name: "Timing", codes: [15, 14, 29, 30] },
+  { name: "Look", codes: [41, 42, 43, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40] },
+  { name: "Other", codes: [44, 27, 28, 45] },
+];
+
+const STEP_ARROWS: Record<number, string> = {
+  1: "↓", 2: "←", 3: "→", 4: "↑", 5: "↙", 6: "↘", 7: "↖", 8: "↗",
+  16: "▼", 17: "◀", 18: "▶", 19: "▲", 20: "↻", 21: "↺",
+};
+
+function describeStep({ code, parameters: p }: MoveCommand): string {
+  const name = MOVE_COMMAND_NAMES[code] ?? `Step ${code}`;
+  switch (code) {
+    case 14: return `${name} ${p[0]}, ${p[1]}`;
+    case 15: return `Wait ${p[0]}`;
+    case 27: case 28: case 29: case 30: case 42: return `${name} ${p[0]}`;
+    case 41: return `Graphic ${p[0] || "(none)"}`;
+    case 43: return `Blend ${["Normal", "Add", "Subtract"][Number(p[0])] ?? p[0]}`;
+    case 44: return `Sound ${(p[0] as { name?: string } | undefined)?.name || "(none)"}`;
+    case 45: return `Script ${String(p[0] ?? "").slice(0, 40)}`;
+    default: return name;
+  }
+}
+
+/** Steps of a move route, with buttons to add, change, reorder and remove them. */
+export function MoveRoutePanel({ projectPath, moveRoute, onChange }: {
+  projectPath: string;
+  moveRoute: MoveRoute;
+  onChange: (route: MoveRoute) => void;
+}) {
+  const steps = getMoveSteps(moveRoute);
+  const [selected, setSelected] = useState(-1);
+  const [group, setGroup] = useState(STEP_GROUPS[0]);
+  const current = steps[selected];
+
+  const change = (next: MoveCommand[], select: number) => {
+    onChange(setMoveSteps(moveRoute, next));
+    setSelected(select);
+  };
+  const add = (code: number) => {
+    const at = current ? selected + 1 : steps.length;
+    change([...steps.slice(0, at), createMoveStep(moveRoute, code), ...steps.slice(at)], at);
+  };
+  const remove = () => change(steps.filter((_, i) => i !== selected), Math.min(selected, steps.length - 2));
+  const shift = (by: -1 | 1) => {
+    const next = [...steps];
+    [next[selected], next[selected + by]] = [next[selected + by], next[selected]];
+    change(next, selected + by);
+  };
+  const setParam = (index: number, value: unknown) => {
+    const parameters = [...current.parameters];
+    parameters[index] = value;
+    change(steps.map((step, i) => i === selected ? { ...step, parameters } : step), selected);
+  };
+
+  return (
+    <div className="move-route">
+      <div className="move-route-options">
+        <label><input type="checkbox" checked={moveRoute.repeat}
+          onChange={(e) => onChange({ ...moveRoute, repeat: e.target.checked })} /> Repeat</label>
+        <label><input type="checkbox" checked={moveRoute.skippable}
+          onChange={(e) => onChange({ ...moveRoute, skippable: e.target.checked })} /> Skip if blocked</label>
+      </div>
+      <ol className="move-route-steps" aria-label="Move route steps">
+        {steps.length === 0 && <li className="move-route-empty">No steps yet. Add one below.</li>}
+        {steps.map((step, i) => (
+          <li key={i}>
+            <button type="button" aria-pressed={i === selected} onClick={() => setSelected(i === selected ? -1 : i)}>
+              {STEP_ARROWS[step.code] && <span aria-hidden="true">{STEP_ARROWS[step.code]}</span>}
+              {describeStep(step)}
+            </button>
+          </li>
+        ))}
+      </ol>
+      {current && (
+        <div className="move-route-selected">
+          <MoveParamEditor projectPath={projectPath} command={current} onChange={setParam} />
+          <div className="move-route-actions">
+            <button type="button" className="event-editor-btn" disabled={selected === 0}
+              aria-label="Move step earlier" onClick={() => shift(-1)}>←</button>
+            <button type="button" className="event-editor-btn" disabled={selected === steps.length - 1}
+              aria-label="Move step later" onClick={() => shift(1)}>→</button>
+            <button type="button" className="event-editor-btn" onClick={remove}>Delete step</button>
+          </div>
+        </div>
+      )}
+      <div className="move-route-add" role="group" aria-label={current ? "Add step after the selected one" : "Add step"}>
+        <div className="move-route-groups">
+          {STEP_GROUPS.map((option) => (
+            <button key={option.name} type="button" aria-pressed={group === option}
+              onClick={() => setGroup(option)}>{option.name}</button>
+          ))}
+        </div>
+        <div className="move-route-choices">
+          {group.codes.map((code) => (
+            <button key={code} type="button" onClick={() => add(code)}>
+              {STEP_ARROWS[code] && <span aria-hidden="true">{STEP_ARROWS[code]}</span>}
+              {MOVE_COMMAND_NAMES[code] ?? `Step ${code}`}
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 interface Props {
   projectPath: string;
@@ -10,357 +123,23 @@ interface Props {
   onClose: () => void;
 }
 
-/** All move command codes grouped by category for the picker */
-const MOVE_COMMAND_CATEGORIES: { name: string; commands: number[] }[] = [
-  { name: "Movement", commands: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14] },
-  { name: "Wait", commands: [15] },
-  { name: "Turn", commands: [16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26] },
-  { name: "Switch", commands: [27, 28] },
-  { name: "Settings", commands: [29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40] },
-  { name: "Other", commands: [41, 42, 43, 44, 45] },
-];
-
-/**
- * Modal dialog for editing a move route.
- * Supports add/delete/reorder move commands and toggling route options.
- */
+/** The custom move route of an event page, in its own dialog. */
 export function MoveRouteEditor({ projectPath, moveRoute, onChange, onClose }: Props) {
-  const [selectedIndex, setSelectedIndex] = useState(-1);
-  const [showPicker, setShowPicker] = useState(false);
-
-  const updateRoute = useCallback(
-    (updater: (route: MoveRoute) => MoveRoute) => {
-      onChange(updater(moveRoute));
-    },
-    [moveRoute, onChange]
-  );
-
-  const handleInsertCommand = useCallback(
-    (code: number) => {
-      const newCmd: MoveCommand = { code, parameters: getDefaultMoveParams(code) };
-      // Insert before the selected item, or before the end marker
-      const insertAt =
-        selectedIndex >= 0 ? selectedIndex : moveRoute.list.length - 1;
-      updateRoute((r) => {
-        const list = [...r.list];
-        list.splice(insertAt, 0, newCmd);
-        return { ...r, list };
-      });
-      setSelectedIndex(insertAt);
-      setShowPicker(false);
-    },
-    [moveRoute, selectedIndex, updateRoute]
-  );
-
-  const handleDeleteCommand = useCallback(
-    (index: number) => {
-      const cmd = moveRoute.list[index];
-      if (cmd.code === 0) return; // Don't delete the end marker
-      updateRoute((r) => {
-        const list = [...r.list];
-        list.splice(index, 1);
-        return { ...r, list };
-      });
-      setSelectedIndex(Math.max(0, index - 1));
-    },
-    [moveRoute, updateRoute]
-  );
-
-  const handleMoveUp = useCallback(
-    (index: number) => {
-      if (index <= 0) return;
-      updateRoute((r) => {
-        const list = [...r.list];
-        [list[index - 1], list[index]] = [list[index], list[index - 1]];
-        return { ...r, list };
-      });
-      setSelectedIndex(index - 1);
-    },
-    [updateRoute]
-  );
-
-  const handleMoveDown = useCallback(
-    (index: number) => {
-      if (index >= moveRoute.list.length - 2) return; // Can't move past end marker
-      updateRoute((r) => {
-        const list = [...r.list];
-        [list[index], list[index + 1]] = [list[index + 1], list[index]];
-        return { ...r, list };
-      });
-      setSelectedIndex(index + 1);
-    },
-    [moveRoute, updateRoute]
-  );
-
-  const handleParamEdit = useCallback(
-    (index: number, paramIndex: number, value: unknown) => {
-      updateRoute((r) => {
-        const list = [...r.list];
-        const cmd = { ...list[index], parameters: [...list[index].parameters] };
-        cmd.parameters[paramIndex] = value;
-        list[index] = cmd;
-        return { ...r, list };
-      });
-    },
-    [updateRoute]
-  );
-
-  const selectedCmd = selectedIndex >= 0 ? moveRoute.list[selectedIndex] : null;
-
   return (
-    <div
-      className="move-route-editor-overlay"
-      onClick={(e) => {
-        if (
-          (e.target as HTMLElement).classList.contains(
-            "move-route-editor-overlay"
-          )
-        ) {
-          onClose();
-        }
-      }}
-    >
-      <div className="move-route-editor">
+    <div className="move-route-editor-overlay" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
+      onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); onClose(); } }}>
+      <div className="move-route-editor" role="dialog" aria-modal="true" aria-label="Move route">
         <div className="move-route-editor-header">
           <h3>Move Route</h3>
-          <button className="event-editor-close" onClick={onClose}>
-            ×
-          </button>
+          <button className="event-editor-btn event-editor-btn-primary" onClick={onClose}>Done</button>
         </div>
-
-        <div className="move-route-editor-options">
-          <label className="toolbar-check">
-            <input
-              type="checkbox"
-              checked={moveRoute.repeat}
-              onChange={(e) =>
-                updateRoute((r) => ({ ...r, repeat: e.target.checked }))
-              }
-            />
-            Repeat
-          </label>
-          <label className="toolbar-check">
-            <input
-              type="checkbox"
-              checked={moveRoute.skippable}
-              onChange={(e) =>
-                updateRoute((r) => ({ ...r, skippable: e.target.checked }))
-              }
-            />
-            Skippable
-          </label>
-        </div>
-
-        <div className="move-route-editor-body">
-          {/* Command list */}
-          <div className="move-route-command-list">
-            {moveRoute.list.map((cmd, i) => (
-              <MoveCommandRow
-                key={i}
-                command={cmd}
-                selected={selectedIndex === i}
-                onClick={() => setSelectedIndex(i)}
-                onDoubleClick={() => {
-                  if (cmd.code === 0) setShowPicker(true);
-                }}
-              />
-            ))}
-          </div>
-
-          {/* Inline param editor for selected command */}
-          {selectedCmd && selectedCmd.code !== 0 && hasMoveParams(selectedCmd.code) && (
-            <div className="move-route-param-editor">
-              <MoveParamEditor
-                projectPath={projectPath}
-                command={selectedCmd}
-                onChange={(paramIdx, value) =>
-                  handleParamEdit(selectedIndex, paramIdx, value)
-                }
-              />
-            </div>
-          )}
-        </div>
-
-        <div className="move-route-editor-footer">
-          <span style={{ fontSize: 11, color: "#8c8fa1" }}>
-            {moveRoute.list.length - 1} command(s)
-          </span>
-          <div style={{ display: "flex", gap: 4 }}>
-            <button
-              className="event-editor-btn"
-              style={{ padding: "3px 10px", fontSize: 11 }}
-              onClick={() => setShowPicker(true)}
-              title="Add command"
-            >
-              + Add
-            </button>
-            <button
-              className="event-editor-btn"
-              style={{ padding: "3px 10px", fontSize: 11 }}
-              onClick={() => {
-                if (selectedIndex >= 0) handleDeleteCommand(selectedIndex);
-              }}
-              disabled={
-                selectedIndex < 0 || moveRoute.list[selectedIndex]?.code === 0
-              }
-              title="Delete selected"
-            >
-              Delete
-            </button>
-            <button
-              className="event-editor-btn"
-              style={{ padding: "3px 10px", fontSize: 11 }}
-              onClick={() => handleMoveUp(selectedIndex)}
-              disabled={selectedIndex <= 0 || moveRoute.list[selectedIndex]?.code === 0}
-              title="Move up"
-            >
-              ▲
-            </button>
-            <button
-              className="event-editor-btn"
-              style={{ padding: "3px 10px", fontSize: 11 }}
-              onClick={() => handleMoveDown(selectedIndex)}
-              disabled={
-                selectedIndex < 0 ||
-                selectedIndex >= moveRoute.list.length - 2 ||
-                moveRoute.list[selectedIndex]?.code === 0
-              }
-              title="Move down"
-            >
-              ▼
-            </button>
-            <button className="event-editor-btn" onClick={onClose}>
-              Done
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Move Command Picker */}
-      {showPicker && (
-        <MoveCommandPicker
-          onSelect={handleInsertCommand}
-          onClose={() => setShowPicker(false)}
-        />
-      )}
-    </div>
-  );
-}
-
-function MoveCommandRow({
-  command,
-  selected,
-  onClick,
-  onDoubleClick,
-}: {
-  command: MoveCommand;
-  selected: boolean;
-  onClick: () => void;
-  onDoubleClick?: () => void;
-}) {
-  const name = MOVE_COMMAND_NAMES[command.code] ?? `Code ${command.code}`;
-
-  if (command.code === 0) {
-    return (
-      <div
-        className={`move-command-row cmd-end ${selected ? "selected" : ""}`}
-        onClick={onClick}
-        onDoubleClick={onDoubleClick}
-      />
-    );
-  }
-
-  let paramStr = "";
-  if (command.code === 14 && command.parameters.length >= 2) {
-    paramStr = `(${command.parameters[0]}, ${command.parameters[1]})`;
-  } else if (command.code === 15 && command.parameters.length >= 1) {
-    paramStr = `${command.parameters[0]} frames`;
-  } else if (command.code === 27 || command.code === 28) {
-    paramStr = command.parameters.length >= 1 ? `[${command.parameters[0]}]` : "";
-  } else if (command.code === 29 && command.parameters.length >= 1) {
-    paramStr = `→ ${command.parameters[0]}`;
-  } else if (command.code === 30 && command.parameters.length >= 1) {
-    paramStr = `→ ${command.parameters[0]}`;
-  } else if (command.code === 41 && command.parameters.length >= 2) {
-    paramStr = `"${command.parameters[0]}", ${command.parameters[1]}`;
-  } else if (command.code === 42 && command.parameters.length >= 1) {
-    paramStr = `${command.parameters[0]}`;
-  } else if (command.code === 43 && command.parameters.length >= 1) {
-    const blendNames = ["Normal", "Add", "Sub"];
-    paramStr = blendNames[command.parameters[0] as number] ?? String(command.parameters[0]);
-  } else if (command.code === 44) {
-    const audio = command.parameters[0] as { name?: string } | undefined;
-    paramStr = audio?.name ?? "(none)";
-  } else if (command.code === 45 && command.parameters.length >= 1) {
-    paramStr = String(command.parameters[0]).substring(0, 50);
-  }
-
-  return (
-    <div
-      className={`move-command-row ${selected ? "selected" : ""}`}
-      onClick={onClick}
-      onDoubleClick={onDoubleClick}
-    >
-      <span className="move-command-name">{name}</span>
-      {paramStr && <span className="move-command-params">{paramStr}</span>}
-    </div>
-  );
-}
-
-// --- Move Command Picker ---
-
-function MoveCommandPicker({
-  onSelect,
-  onClose,
-}: {
-  onSelect: (code: number) => void;
-  onClose: () => void;
-}) {
-  return (
-    <div
-      className="command-picker-overlay"
-      onClick={(e) => {
-        if ((e.target as HTMLElement).classList.contains("command-picker-overlay")) {
-          onClose();
-        }
-      }}
-    >
-      <div className="command-picker" style={{ width: 360, height: 400 }}>
-        <div className="command-picker-header">
-          <h3>Add Move Command</h3>
-          <button className="event-editor-close" onClick={onClose}>
-            ×
-          </button>
-        </div>
-        <div className="command-picker-list" style={{ flex: 1, overflow: "auto" }}>
-          {MOVE_COMMAND_CATEGORIES.map((cat) => (
-            <div key={cat.name}>
-              <div className="command-picker-cat-header">{cat.name}</div>
-              {cat.commands.map((code) => (
-                <div
-                  key={code}
-                  className="command-picker-item"
-                  onClick={() => onSelect(code)}
-                >
-                  <span className="command-picker-item-code">{code}</span>
-                  <span className="command-picker-item-name">
-                    {MOVE_COMMAND_NAMES[code] ?? `Code ${code}`}
-                  </span>
-                </div>
-              ))}
-            </div>
-          ))}
-        </div>
+        <MoveRoutePanel projectPath={projectPath} moveRoute={moveRoute} onChange={onChange} />
       </div>
     </div>
   );
 }
 
 // --- Param editors for specific move commands ---
-
-function hasMoveParams(code: number): boolean {
-  return [14, 15, 27, 28, 29, 30, 41, 42, 43, 44, 45].includes(code);
-}
 
 function MoveParamEditor({
   projectPath,
@@ -372,6 +151,7 @@ function MoveParamEditor({
   onChange: (paramIndex: number, value: unknown) => void;
 }) {
   const p = command.parameters;
+  const { switchNames } = useCommandEditing();
 
   switch (command.code) {
     case 14: // Jump (x_plus, y_plus)
@@ -399,9 +179,8 @@ function MoveParamEditor({
     case 28: // Switch OFF (switch_id)
       return (
         <div className="cmd-param-row">
-          <span className="cmd-param-label">Switch ID:</span>
-          <input type="number" className="prop-number-input" value={num(p[0])} min={1}
-            onChange={(e) => onChange(0, Number(e.target.value))} />
+          <NamedIdPicker label="Switch:" value={num(p[0])} onChange={(v) => onChange(0, v)}
+            names={switchNames} fallbackLabel="Switch" />
         </div>
       );
 
@@ -517,23 +296,6 @@ function MoveParamEditor({
 
     default:
       return null;
-  }
-}
-
-function getDefaultMoveParams(code: number): unknown[] {
-  switch (code) {
-    case 14: return [0, 0]; // Jump
-    case 15: return [4]; // Wait
-    case 27: return [1]; // Switch ON
-    case 28: return [1]; // Switch OFF
-    case 29: return [4]; // Change Speed
-    case 30: return [4]; // Change Freq
-    case 41: return ["", 0, 2, 0]; // Change Graphic
-    case 42: return [255]; // Change Opacity
-    case 43: return [0]; // Change Blending
-    case 44: return [{ __class: "RPG::AudioFile", name: "", volume: 80, pitch: 100 }]; // Play SE
-    case 45: return [""]; // Script
-    default: return [];
   }
 }
 

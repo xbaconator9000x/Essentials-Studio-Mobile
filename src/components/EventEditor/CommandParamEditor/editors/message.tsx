@@ -1,5 +1,5 @@
 import type { EditorProps } from "../types";
-import { EditorShell, NInput, TInput, num } from "../shared";
+import { EditorShell, NInput, TInput, num, VariablePicker } from "../shared";
 
 // --- Show Choices (102) ---
 // params: [choices_array, cancel_type]
@@ -42,7 +42,7 @@ export function InputNumberEditor({ params, onChange, onDone }: EditorProps) {
   return (
     <EditorShell title="Input Number" onDone={onDone}>
       <div className="cmd-param-row">
-        <NInput label="Variable ID:" value={num(params[0])} onChange={(v) => onChange(0, v)} min={1} />
+        <VariablePicker label="Variable:" value={num(params[0])} onChange={(v) => onChange(0, v)} />
       </div>
       <div className="cmd-param-row">
         <NInput label="Digits:" value={num(params[1])} onChange={(v) => onChange(1, v)} min={1} max={8} />
@@ -81,7 +81,7 @@ export function ButtonInputEditor({ params, onChange, onDone }: EditorProps) {
   return (
     <EditorShell title="Button Input Processing" onDone={onDone}>
       <div className="cmd-param-row">
-        <NInput label="Variable ID:" value={num(params[0])} onChange={(v) => onChange(0, v)} min={1} />
+        <VariablePicker label="Variable:" value={num(params[0])} onChange={(v) => onChange(0, v)} />
       </div>
       <div className="cmd-param-row" style={{ fontSize: 10, color: "#8c8fa1" }}>
         Down=2, Left=4, Right=6, Up=8, A=11, B=12, C=13, X=14, Y=15, Z=16, L=17, R=18

@@ -123,7 +123,7 @@ export function TroopsTab({ projectPath }: Props) {
                           <div style={{ fontSize: 10, color: "#8c8fa1", marginBottom: 4 }}>
                             Span: {t.pages[selPage].span === 0 ? "Battle" : t.pages[selPage].span === 1 ? "Turn" : "Moment"}
                           </div>
-                          <EventCommandList commands={t.pages[selPage].list} maxHeight={350} onChange={list => {
+                          <EventCommandList projectPath={projectPath} commands={t.pages[selPage].list} maxHeight={350} onChange={list => {
                             const pages = [...t.pages];
                             pages[selPage] = { ...pages[selPage], list };
                             u({ pages });

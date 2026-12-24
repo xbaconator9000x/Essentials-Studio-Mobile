@@ -45,6 +45,7 @@ import {
   rememberRecentProjectPath,
 } from "./services/recentProject";
 import { installEditorBackHandler } from "./services/editorBackNavigation";
+import { ErrorBoundary } from "./components/shared/ErrorBoundary";
 import { MobileProjectHome } from "./components/MobileProjectHome";
 import { MapThumbnailStore } from "./services/mapThumbnails";
 import { describeUnsaved } from "./services/unsavedSummary";
@@ -1501,7 +1502,9 @@ function AppContent() {
       {showDatabase && (
         <div className="editor-modal-overlay">
           <div className="editor-modal">
-            <DatabaseEditor projectPath={project.path} onClose={() => setShowDatabase(false)} />
+            <ErrorBoundary name="The database editor" onClose={() => setShowDatabase(false)}>
+<DatabaseEditor projectPath={project.path} onClose={() => setShowDatabase(false)} />
+</ErrorBoundary>
           </div>
         </div>
       )}
@@ -1510,11 +1513,13 @@ function AppContent() {
       {showPbs && (
         <div className="editor-modal-overlay">
           <div className="editor-modal">
-            <PbsEntityEditor
+            <ErrorBoundary name="The PBS editor" onClose={() => setShowPbs(false)}>
+<PbsEntityEditor
               projectPath={project.path}
               mapNames={pbsMapNames}
               onClose={() => setShowPbs(false)}
             />
+</ErrorBoundary>
           </div>
         </div>
       )}
@@ -1523,13 +1528,16 @@ function AppContent() {
       {showScripts && (
         <div className="editor-modal-overlay">
           <div className="editor-modal">
-            <ScriptEditor projectPath={project.path} onClose={() => setShowScripts(false)} />
+            <ErrorBoundary name="The script editor" onClose={() => setShowScripts(false)}>
+<ScriptEditor projectPath={project.path} onClose={() => setShowScripts(false)} />
+</ErrorBoundary>
           </div>
         </div>
       )}
 
       {showSprites && (
-        <SpriteEditor
+        <ErrorBoundary name="The sprite editor" onClose={() => setShowSprites(false)}>
+<SpriteEditor
           key={project.path}
           projectPath={project.path}
           onClose={() => {
@@ -1538,11 +1546,13 @@ function AppContent() {
           }}
           onSaved={() => setGraphicsRevision((revision) => revision + 1)}
         />
+</ErrorBoundary>
       )}
 
       {/* Event editor modal */}
       {editingEvent && currentMapId && (
-        <EventEditor
+        <ErrorBoundary name="The event editor" onClose={handleCloseEventEditor}>
+<EventEditor
           projectPath={project.path}
           mapId={currentMapId}
           eventId={editingEvent.eventId}
@@ -1550,18 +1560,22 @@ function AppContent() {
           onClose={handleCloseEventEditor}
           mapInfos={project.map_infos}
           pbsIndex={pbsIndex}
+          mapEvents={mapData?.events}
         />
+</ErrorBoundary>
       )}
 
       {/* Map properties dialog */}
       {propsMapId !== null && (
-        <MapPropertiesDialog
+        <ErrorBoundary name="Map properties" onClose={() => setPropsMapId(null)}>
+<MapPropertiesDialog
           projectPath={project.path}
           mapId={propsMapId}
           tilesetNames={tilesetNames}
           onClose={() => setPropsMapId(null)}
           onSaved={handleMapPropertiesSaved}
         />
+</ErrorBoundary>
       )}
 
       {/* Create map dialog */}

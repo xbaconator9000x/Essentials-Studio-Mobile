@@ -2,7 +2,9 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from "re
 import type { EventCommand } from "../../../types";
 import { getCommandDef, summarizeCommand } from "../../../services/eventCommands";
 import { CommandParamEditor, hasParamEditor } from "../CommandParamEditor";
+import { ScriptInserts } from "../CommandParamEditor/editors/script";
 import type { PbsIndex } from "../../../services/pbsIndex";
+import { getTextLines } from "../../../services/eventTextLines";
 import { getCommandIcon, type VisualBlock } from "./commandHelpers";
 
 export function CommandRow({
@@ -21,7 +23,6 @@ export function CommandRow({
   mapInfos,
   switchNames,
   variableNames,
-  pbsIndex,
 }: {
   command: EventCommand;
   index: number;
@@ -40,7 +41,6 @@ export function CommandRow({
   mapInfos?: Record<number, import("../../../types").MapInfo>;
   switchNames?: string[];
   variableNames?: string[];
-  pbsIndex?: PbsIndex;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const def = getCommandDef(command.code);
@@ -174,7 +174,6 @@ export function CommandRow({
           mapInfos={mapInfos}
           switchNames={switchNames}
           variableNames={variableNames}
-          pbsIndex={pbsIndex}
         />
       </div>
     );
@@ -249,6 +248,7 @@ export function MultiLineBlock({
   onDraftChange,
   onDraftCommit,
   onDraftCancel,
+  pbsIndex,
 }: {
   block: Extract<VisualBlock, { kind: "multi" }>;
   selected: boolean;
@@ -261,16 +261,20 @@ export function MultiLineBlock({
   onDraftChange: () => void;
   onDraftCommit: () => void;
   onDraftCancel: () => void;
+  pbsIndex?: PbsIndex;
 }) {
   const def = getCommandDef(block.cmd.code);
   const icon = getCommandIcon(block.cmd.code);
-  const allLines = block.cmd.code === 101
-    ? block.contCmds.map((c) => String(c.parameters[0] ?? ""))
-    : [
-        String(block.cmd.parameters[0] ?? ""),
-        ...block.contCmds.map((c) => String(c.parameters[0] ?? "")),
-      ];
+  const allLines = getTextLines(block.cmd, block.contCmds);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const insertText = (text: string) => {
+    const textarea = textareaRef.current;
+    if (!textarea || !text) return;
+    textarea.setRangeText(text, textarea.selectionStart, textarea.selectionEnd, "end");
+    textarea.focus();
+    setDraftLineCount(textarea.value.split("\n").length);
+    onDraftChange();
+  };
   const [draftLineCount, setDraftLineCount] = useState(allLines.length || 1);
   const commitDraft = useCallback(() => {
     const lines = (textareaRef.current?.value ?? "").split("\n");
@@ -374,6 +378,7 @@ export function MultiLineBlock({
             }}
             onChange={e => { setDraftLineCount(e.currentTarget.value.split("\n").length); onDraftChange(); }}
           />
+          {block.cmd.code === 355 && <ScriptInserts pbsIndex={pbsIndex} onInsert={insertText} />}
         </div>
       </div>
     );
@@ -386,7 +391,7 @@ export function MultiLineBlock({
         <span className="event-command-indent">{indentBars}</span>
         <span className="event-command-icon">{icon}</span>
         <span className="event-command-name">{def.name}</span>
-        <span className="event-command-params">{allLines[0]}</span>
+        <span className="event-command-params">{allLines.join("") ? allLines[0] : "(empty)"}</span>
         <button
           type="button"
           className="event-command-inline-edit"

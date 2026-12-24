@@ -1,4 +1,5 @@
 import { useState, useId } from "react";
+import { useCommandEditing } from "../commandContext";
 
 export function EditorShell({ title, children, onDone }: { title: string; children: React.ReactNode; onDone: () => void }) {
   return (
@@ -28,6 +29,7 @@ export function NamedIdPicker({ label, value, onChange, names, fallbackLabel }: 
           onChange={(e) => onChange(Number(e.target.value))}
           style={{ flex: 1, minWidth: 120, fontSize: 10 }}
         >
+          {(value < 1 || value >= names.length) && <option value={value}>[{value}] (not listed)</option>}
           {names.map((name, i) => {
             if (i === 0) return null;
             return (
@@ -68,6 +70,44 @@ export function TInput({ value, onChange, label, placeholder }: {
   );
 }
 
+/** The player, this event, or another event on the map. */
+export function CharacterSelect({ label, value, onChange, eventsOnly = false }: {
+  label: string; value: number; onChange: (v: number) => void; eventsOnly?: boolean;
+}) {
+  const { mapEvents } = useCommandEditing();
+  if (!mapEvents) {
+    return (
+      <>
+        <NInput label={label} value={value} onChange={onChange} min={eventsOnly ? 0 : -1} />
+        <span className="cmd-param-label">({eventsOnly ? "" : "-1 = player, "}0 = this event)</span>
+      </>
+    );
+  }
+  const listed = value === 0 || (value === -1 && !eventsOnly) || mapEvents.some(({ id }) => id === value);
+  return (
+    <>
+      <span className="cmd-param-label">{label}</span>
+      <select className="prop-select" aria-label={label.replace(/:$/, "")} value={value} style={{ flex: 1 }}
+        onChange={(e) => onChange(Number(e.target.value))}>
+        {!eventsOnly && <option value={-1}>Player</option>}
+        <option value={0}>This event</option>
+        {!listed && <option value={value}>[{String(value).padStart(3, "0")}] (not on this map)</option>}
+        {mapEvents.map(({ id, name }) => (
+          <option key={id} value={id}>[{String(id).padStart(3, "0")}] {name}</option>
+        ))}
+      </select>
+    </>
+  );
+}
+
+/** A game variable, by name when the project's names are loaded. */
+export function VariablePicker({ label, value, onChange }: {
+  label: string; value: number; onChange: (v: number) => void;
+}) {
+  const { variableNames } = useCommandEditing();
+  return <NamedIdPicker label={label} value={value} onChange={onChange} names={variableNames} fallbackLabel="Variable" />;
+}
+
 /** Increase/Decrease selector + constant/variable operand — used by many commands */
 export function IncDecOperand({ params, onChange, startIdx }: {
   params: unknown[]; onChange: (i: number, v: unknown) => void; startIdx: number;
@@ -85,7 +125,9 @@ export function IncDecOperand({ params, onChange, startIdx }: {
           <option value={0}>Constant</option>
           <option value={1}>Variable</option>
         </select>
-        <NInput label="" value={num(params[startIdx + 2])} onChange={(v) => onChange(startIdx + 2, v)} min={0} />
+        {num(params[startIdx + 1]) === 1
+          ? <VariablePicker label="" value={num(params[startIdx + 2])} onChange={(v) => onChange(startIdx + 2, v)} />
+          : <NInput label="" value={num(params[startIdx + 2])} onChange={(v) => onChange(startIdx + 2, v)} min={0} />}
       </div>
     </>
   );

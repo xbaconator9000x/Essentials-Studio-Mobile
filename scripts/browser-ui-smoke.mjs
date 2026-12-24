@@ -242,15 +242,15 @@ try {
     .filter({ hasText: "All registered editor changes were saved." })
     .waitFor({ state: "visible", timeout: 20_000 });
   const dialogueAfter = await invokeRead("load_event", { projectPath: root, mapId: 1, eventId: 7 });
-  assert.equal(dialogueAfter.pages[0].list[0].parameters[0], "",
-    "Show Text face graphic must remain unchanged");
   assert.equal(dialogueAfter.pages[0].condition.self_switch_valid, true);
   assert.equal(dialogueAfter.pages[0].condition.self_switch_ch, "D");
   assert.equal(dialogueAfter.pages[0].graphic.character_name, "SyntheticGuide");
   assert.equal(dialogueAfter.pages[0].graphic.tile_id, 0);
   assert.equal(dialogueAfter.pages[0].graphic.direction, 8);
   assert.equal(dialogueAfter.pages[0].graphic.pattern, 3);
-  const savedDialogue = dialogueAfter.pages[0].list[1].parameters[0];
+  // RMXP keeps the first line of a message in Show Text itself.
+  assert.equal(dialogueAfter.pages[0].list[1].code, 0);
+  const savedDialogue = dialogueAfter.pages[0].list[0].parameters[0];
   assert.equal(savedDialogue, updatedDialogue,
     `Save All must persist dialogue edited through React in native RMXP event commands.\n` +
     `Observed "${savedDialogue}". Save diagnostics:\n` +

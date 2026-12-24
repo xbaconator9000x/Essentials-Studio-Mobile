@@ -31,7 +31,7 @@ export function getDefaultCommandParams(code: number): unknown[] {
     case 131: return [""];
     case 132: case 133: return [{ __class: "RPG::AudioFile", name: "", volume: 100, pitch: 100 }];
     case 134: case 135: case 136: return [0];
-    case 201: return [0, 1, 0, 0, 0];
+    case 201: return [0, 1, 0, 0, 0, 0];
     case 202: return [0, 0, 0, 0, 0];
     case 203: return [2, 1, 4];
     case 204: return [0, "", 0];
@@ -39,7 +39,7 @@ export function getDefaultCommandParams(code: number): unknown[] {
     case 206: return [255, 20];
     case 207: return [0, 1];
     case 208: return [0];
-    case 209: return [0, { __class: "RPG::MoveRoute", repeat: true, skippable: false, list: [{ __class: "RPG::MoveCommand", code: 0, parameters: [] }] }];
+    case 209: return [0, { __class: "RPG::MoveRoute", repeat: false, skippable: false, list: [{ __class: "RPG::MoveCommand", code: 0, parameters: [] }] }];
     case 221: return [];
     case 222: return [""];
     case 223: return [{ __class: "Tone", red: 0, green: 0, blue: 0, gray: 0 }, 20];

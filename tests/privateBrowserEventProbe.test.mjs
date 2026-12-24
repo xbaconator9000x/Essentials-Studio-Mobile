@@ -21,9 +21,8 @@ test('finds existing multi-line Show Text and does not modify original', async (
   assert.equal(selection.commandIndex, 0);
   assert.equal(selection.hasContinuation, true);
   const edited = expectedDialogueEdit(selection.event, 0, 0, 'React probe');
-  assert.deepEqual(edited.pages[0].list[0].parameters, ['', 0, 0, 2]);
-  assert.equal(edited.pages[0].list[1].parameters[0], 'React probe');
-  assert.equal(edited.pages[0].list[2].parameters[0], 'Continuation');
+  assert.deepEqual(edited.pages[0].list[0].parameters, ['React probe']);
+  assert.equal(edited.pages[0].list[1].parameters[0], 'Continuation');
   assert.deepEqual(fixture, before);
   assert.deepEqual(edited.unknown_metadata, fixture.unknown_metadata);
 });

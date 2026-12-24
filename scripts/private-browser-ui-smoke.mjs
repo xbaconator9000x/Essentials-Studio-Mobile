@@ -16,7 +16,7 @@ import { createReadStream, existsSync, mkdirSync, mkdtempSync, rmSync, statSync,
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { chromium } from "playwright-core";
-import { findProjectShowText, mapTreeAncestors, expectedDialogueEdit } from "./private-browser-event-probe.mjs";
+import { findProjectShowText, mapTreeAncestors, expectedDialogueEdit, isEmptyHeader } from "./private-browser-event-probe.mjs";
 
 const input = resolve(process.argv[2] || "");
 assert.ok(existsSync(input) && statSync(input).isFile() && input.toLowerCase().endsWith(".zip"),
@@ -184,7 +184,7 @@ try {
   if (probe.hasContinuation) {
     const originalList = probe.event.pages[probe.pageIndex].list;
     const lines = [updatedDialogue];
-    for (let i = probe.commandIndex + 2; originalList[i]?.code === 401; i++) {
+    for (let i = probe.commandIndex + (isEmptyHeader(originalList[probe.commandIndex]) ? 2 : 1); originalList[i]?.code === 401; i++) {
       lines.push(String(originalList[i].parameters[0] ?? ""));
     }
     const textarea = eventEditor.locator(".event-command-edit-textarea");
