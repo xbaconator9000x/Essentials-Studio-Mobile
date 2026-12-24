@@ -17,7 +17,8 @@ import { replaceMultiLineBlock } from "../../services/eventMultiLineEdit";
 import { EventCommandPicker } from "./EventCommandPicker";
 import type { PbsIndex } from "../../services/pbsIndex";
 import { PageProperties } from "./parts/PageProperties";
-import { CommandRow, MultiLineBlock } from "./parts/CommandRow";
+import { CommandRow, MultiLineBlock, isTextEditableCommand } from "./parts/CommandRow";
+import { hasParamEditor } from "./CommandParamEditor";
 import {
   PARENT_CONT,
   addConditionalElseArm,
@@ -101,6 +102,14 @@ export function EventEditor({
   }, []);
   const [selectedCommand, setSelectedCommand] = useState(-1);
   const [commandSearch, setCommandSearch] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const toggleSearch = () => {
+    setCommandSearch("");
+    setSearchOpen(!searchOpen);
+    // The field is hidden until the next render on a phone.
+    if (!searchOpen) setTimeout(() => searchInputRef.current?.focus(), 0);
+  };
   const commandListRef = useRef<HTMLDivElement>(null);
   // Reveal a search match without hiding unrelated RMXP commands or changing their indices.
   useEffect(() => {
@@ -163,12 +172,31 @@ export function EventEditor({
       setEditingCommand(null);
     });
   }, [commitDraftBeforeAction]);
+  // Committing dialogue typed further up the page can add or remove lines, so
+  // find where the tapped command ended up before acting on it.
+  const runAtCommand = useCallback((index: number, action: (index: number) => void) => {
+    const countCommands = () => eventRef.current?.pages[activePage]?.list.length ?? 0;
+    const before = countCommands();
+    commitDraftBeforeAction(() => action(
+      editingCommand !== null && editingCommand < index ? index + countCommands() - before : index,
+    ));
+  }, [activePage, commitDraftBeforeAction, editingCommand]);
   const startCommandEdit = useCallback((index: number) => {
-    commitDraftBeforeAction(() => setEditingCommand(index));
-  }, [commitDraftBeforeAction]);
+    runAtCommand(index, (current) => {
+      setSelectedCommand(current);
+      setEditingCommand(current);
+    });
+  }, [runAtCommand]);
   const openCommandPicker = useCallback(() => {
     commitDraftBeforeAction(() => setShowPicker(true));
   }, [commitDraftBeforeAction]);
+  const addCommandAt = useCallback((index: number) => {
+    runAtCommand(index, (current) => {
+      setSelectedCommand(current);
+      setEditingCommand(null);
+      setShowPicker(true);
+    });
+  }, [runAtCommand]);
   const handleInlineDraftChange = useCallback(() => {
     if (!inlineDraftActiveRef.current) {
       dirtyBeforeInlineDraftRef.current = dirty;
@@ -256,6 +284,10 @@ export function EventEditor({
     event && event.pages[activePage] ? event.pages[activePage] : null;
 
   // Match visual blocks, retaining the original RMXP command indices.
+  // End markers, Else and When belong to their block: nothing to act on alone.
+  const selectedRange = page ? getEditableCommandRange(page.list, selectedCommand) : null;
+  const selectedCode = page?.list[selectedCommand]?.code ?? 0;
+  const canEditSelected = isTextEditableCommand(selectedCode) || hasParamEditor(selectedCode);
   const commandMatches = page && commandSearch.trim()
     ? findEventCommandMatches(page.list, commandSearch, mapInfos, switchNames, variableNames)
     : [];
@@ -715,7 +747,7 @@ export function EventEditor({
       <div className="event-editor">
         {/* Header */}
         <div className="event-editor-header">
-          <div>
+          <div className="event-editor-heading">
             <h3>
               Event [{String(eventId).padStart(3, "0")}] {event?.name ?? eventName}
               {dirty && <span style={{ color: "#df8e1d", marginLeft: 8 }}>*</span>}
@@ -725,14 +757,35 @@ export function EventEditor({
               {event?.y ?? "?"})
             </span>
           </div>
+          <div className="event-editor-header-actions">
+            <button
+              className="event-editor-btn event-editor-history-btn"
+              onClick={() => { revisionRef.current += 1; setSaveNotice(null); setSaveError(null); undo(); setDirty(true); }}
+              disabled={!canUndo}
+              title="Undo (Ctrl+Z)"
+              aria-label="Undo event edit"
+            >
+              ↩
+            </button>
+            <button
+              className="event-editor-btn event-editor-history-btn"
+              onClick={() => { revisionRef.current += 1; setSaveNotice(null); setSaveError(null); redo(); setDirty(true); }}
+              disabled={!canRedo}
+              title="Redo (Ctrl+Y)"
+              aria-label="Redo event edit"
+            >
+              ↪
+            </button>
           <button className="event-editor-close" onClick={handleCancel} disabled={saving}>
             ×
           </button>
+          </div>
         </div>
 
         {saveError && <div role="alert" style={{ color: "#d20f39", padding: "6px 12px" }}>{saveError}</div>}
         {saveNotice && <div role="status" aria-label="Event save result" style={{ color: "#27864a", padding: "6px 12px" }}>{saveNotice}</div>}
 
+        <div className="event-editor-nav">
         {/* Page tabs */}
         {event && (
           <div className="event-editor-pages">
@@ -751,8 +804,8 @@ export function EventEditor({
               </select>
               <button type="button" className="event-page-tab" aria-label="Next event page"
                 disabled={activePage >= event.pages.length - 1} onClick={() => switchEventPage(activePage + 1)}>›</button>
-              <button type="button" className="event-page-tab" aria-label="Page actions"
-                aria-expanded={pageActionsOpen} onClick={() => setPageActionsOpen(value => !value)}>Pages</button>
+              <button type="button" className="event-page-tab" aria-label="Page actions" title="Page actions"
+                aria-expanded={pageActionsOpen} onClick={() => setPageActionsOpen(value => !value)}><span className="event-page-actions-label">Pages</span></button>
             </div>
             <div className="event-page-desktop-tabs">
             {event.pages.map((_p, i) => (
@@ -806,13 +859,21 @@ export function EventEditor({
         <div className="event-editor-mobile-tabs" role="group" aria-label="Event editing workspace">
           <button type="button" className={mobilePanel === "commands" ? "active" : ""}
             aria-pressed={mobilePanel === "commands"} onClick={() => setMobilePanel("commands")}>Commands</button>
-          <button type="button" className={mobilePanel === "properties" ? "active" : ""}
+          <button type="button" aria-label="Page properties" className={mobilePanel === "properties" ? "active" : ""}
             aria-pressed={mobilePanel === "properties"} onClick={() => {
               commitDraftBeforeAction(() => {
                 setMobilePanel("properties");
                 setPropertiesCollapsed(false);
               });
-            }}>Page properties</button>
+            }}>Properties</button>
+        </div>
+        {mobilePanel === "commands" && (
+          <button type="button" className="event-search-toggle" aria-label={searchOpen ? "Close command search" : "Search commands"}
+            aria-expanded={searchOpen} onClick={toggleSearch}>
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2"
+              strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></svg>
+          </button>
+        )}
         </div>
         {/* Body */}
         <div className={`event-editor-body event-editor-body--${mobilePanel}`}>
@@ -850,11 +911,67 @@ export function EventEditor({
                   </span>
                   <div className="event-command-actions">
                     <button
-                      className="event-editor-btn event-command-action"
+                      className="event-editor-btn event-command-action event-command-insert"
                       onClick={openCommandPicker}
                       title="Insert a new command (Ins)"
                     >
                       + Insert
+                    </button>
+                    <button
+                      className="event-editor-btn event-command-action"
+                      onClick={() => startCommandEdit(selectedCommand)}
+                      disabled={!canEditSelected}
+                      title="Edit selected command"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      className="event-editor-btn event-command-action"
+                      onClick={() => moveSelectedCommand("up")}
+                      disabled={!canMoveCommandBlock(page.list, selectedCommand, "up")}
+                      aria-label="Move selected command up"
+                    >
+                      ↑
+                    </button>
+                    <button
+                      className="event-editor-btn event-command-action"
+                      onClick={() => moveSelectedCommand("down")}
+                      disabled={!canMoveCommandBlock(page.list, selectedCommand, "down")}
+                      aria-label="Move selected command down"
+                    >
+                      ↓
+                    </button>
+                    <button
+                      className="event-editor-btn event-command-action"
+                      onClick={duplicateSelectedCommand}
+                      disabled={!selectedRange}
+                      aria-label="Duplicate selected command block"
+                    >
+                      Duplicate
+                    </button>
+                    <button
+                      className="event-editor-btn event-command-action"
+                      onClick={copySelectedCommand}
+                      disabled={!selectedRange}
+                      aria-label="Copy selected command block"
+                    >
+                      Copy
+                    </button>
+                    <button
+                      className="event-editor-btn event-command-action"
+                      onClick={cutSelectedCommand}
+                      disabled={!selectedRange}
+                      aria-label="Cut selected command block"
+                    >
+                      Cut
+                    </button>
+                    <button
+                      className="event-editor-btn event-command-action"
+                      onClick={pasteCommand}
+                      disabled={!clipboard?.length}
+                      aria-label="Paste command block"
+                    >
+                      Paste
                     </button>
                     <button
                       className="event-editor-btn event-command-action"
@@ -875,75 +992,19 @@ export function EventEditor({
                       − Else
                     </button>
                     <button
-                      className="event-editor-btn event-command-action"
-                      onClick={copySelectedCommand}
-                      disabled={selectedCommand < 0 || page.list[selectedCommand]?.code === 0}
-                      aria-label="Copy selected command block"
-                    >
-                      Copy
-                    </button>
-                    <button
-                      className="event-editor-btn event-command-action"
-                      onClick={cutSelectedCommand}
-                      disabled={selectedCommand < 0 || page.list[selectedCommand]?.code === 0}
-                      aria-label="Cut selected command block"
-                    >
-                      Cut
-                    </button>
-                    <button
-                      className="event-editor-btn event-command-action"
-                      onClick={pasteCommand}
-                      disabled={!clipboard?.length}
-                      aria-label="Paste command block"
-                    >
-                      Paste
-                    </button>
-                    <button
-                      className="event-editor-btn event-command-action"
-                      onClick={duplicateSelectedCommand}
-                      disabled={selectedCommand < 0 || page.list[selectedCommand]?.code === 0}
-                      aria-label="Duplicate selected command block"
-                    >
-                      Duplicate
-                    </button>
-                    <button
-                      className="event-editor-btn event-command-action"
-                      onClick={() => moveSelectedCommand("up")}
-                      disabled={!canMoveCommandBlock(page.list, selectedCommand, "up")}
-                      aria-label="Move selected command up"
-                    >
-                      ↑
-                    </button>
-                    <button
-                      className="event-editor-btn event-command-action"
-                      onClick={() => moveSelectedCommand("down")}
-                      disabled={!canMoveCommandBlock(page.list, selectedCommand, "down")}
-                      aria-label="Move selected command down"
-                    >
-                      ↓
-                    </button>
-                    <button
-                      className="event-editor-btn event-command-action"
-                      onClick={() => startCommandEdit(selectedCommand)}
-                      disabled={selectedCommand < 0 || page.list[selectedCommand]?.code === 0}
-                      title="Edit selected command"
-                    >
-                      Edit
-                    </button>
-                    <button
-                      className="event-editor-btn event-command-action"
+                      className="event-editor-btn event-command-action event-command-delete"
                       onClick={() => {
                         if (selectedCommand >= 0) handleDeleteCommand(selectedCommand);
                       }}
-                      disabled={selectedCommand < 0 || page.list[selectedCommand]?.code === 0}
+                      disabled={!selectedRange}
                       title="Delete selected command (Del)"
                     >
                       Delete
                     </button>
                   </div>
                 </div>
-                <div className="event-command-search" role="search" aria-label="Find event commands">
-                  <input type="search" aria-label="Find command text" placeholder="Find command or dialogue…"
+                <div className={`event-command-search${searchOpen ? " is-open" : ""}`} role="search" aria-label="Find event commands">
+                  <input ref={searchInputRef} type="search" aria-label="Find command text" placeholder="Find command or dialogue…"
                     value={commandSearch} onChange={(e) => setCommandSearch(e.target.value)}
                     onKeyDown={(e) => {
                       if (e.nativeEvent.isComposing) return;
@@ -1007,6 +1068,7 @@ export function EventEditor({
                         onClick={() => setSelectedCommand(i)}
                         onDoubleClick={() => { if (cmd.code !== 0) startCommandEdit(i); }}
                         onParamChange={(paramIdx, value) => handleUpdateCommandParam(i, paramIdx, value)}
+                        onAddCommand={() => addCommandAt(i)}
                         onStopEditing={() => setEditingCommand(null)}
                         onRegisterDraftCommit={registerActiveInlineDraftCommit}
                         onDraftChange={handleInlineDraftChange}
@@ -1050,25 +1112,7 @@ export function EventEditor({
             >
               {savingAll ? "Saving..." : "Save All"}
             </button>
-            <button
-              className="event-editor-btn"
-              onClick={() => { revisionRef.current += 1; setSaveNotice(null); setSaveError(null); undo(); setDirty(true); }}
-              disabled={!canUndo}
-              title="Undo (Ctrl+Z)"
-              aria-label="Undo event edit"
-            >
-              ↩
-            </button>
-            <button
-              className="event-editor-btn"
-              onClick={() => { revisionRef.current += 1; setSaveNotice(null); setSaveError(null); redo(); setDirty(true); }}
-              disabled={!canRedo}
-              title="Redo (Ctrl+Y)"
-              aria-label="Redo event edit"
-            >
-              ↪
-            </button>
-            <button className="event-editor-btn" onClick={handleCancel} disabled={saving}>
+            <button className="event-editor-btn event-editor-cancel" onClick={handleCancel} disabled={saving}>
               Cancel
             </button>
           </div>

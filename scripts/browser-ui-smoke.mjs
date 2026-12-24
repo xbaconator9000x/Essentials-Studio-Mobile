@@ -255,7 +255,7 @@ try {
     `Save All must persist dialogue edited through React in native RMXP event commands.\n` +
     `Observed "${savedDialogue}". Save diagnostics:\n` +
     pageConsole.filter(message => /\[save-all\]|\[event-save\]/.test(message)).slice(-100).join("\n"));
-  await eventEditor.getByRole("button", { name: "Cancel", exact: true }).click();
+  await eventEditor.getByRole("button", { name: "×", exact: true }).click();
   await eventEditor.waitFor({ state: "hidden", timeout: 20_000 });
   await page.setViewportSize({ width: 1440, height: 900 });
   // Saving the event must not undo the tile edit saved earlier.

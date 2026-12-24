@@ -1474,3 +1474,205 @@
     max-height: calc(var(--event-visible-height) - 12px);
   }
 }
+
+/* ── Phone event editor: commands first, tools within thumb reach ────── */
+.event-editor-nav { display: contents; }
+.event-editor-header-actions { display: flex; align-items: center; gap: 4px; }
+.event-search-toggle, .event-command-add-here { display: none; }
+@media (max-width: 900px) {
+  .event-editor .event-editor-header { min-height: 48px; padding: 0 4px 0 12px; gap: 8px; border-radius: 0; }
+  .event-editor-heading { flex: 1; min-width: 0; }
+  .event-editor-heading h3 { overflow: hidden; font-size: 16px; text-overflow: ellipsis; white-space: nowrap; }
+  .event-editor-header-info { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .event-editor-header-actions { flex: 0 0 auto; gap: 0; }
+  .event-editor .event-editor-history-btn {
+    min-width: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--color-text);
+    font-size: 20px;
+  }
+
+  .event-editor-nav {
+    display: flex;
+    flex: 0 0 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 6px;
+    padding: 4px 8px;
+    border-bottom: 1px solid var(--color-surface0);
+    background: var(--color-mantle);
+  }
+  .event-editor-overlay[data-keyboard-open="true"] .event-editor-nav { display: none; }
+  .event-editor-nav .event-editor-mobile-tabs {
+    display: flex;
+    gap: 0;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    border-radius: 10px;
+    background: var(--color-surface0);
+  }
+  .event-editor-nav .event-editor-mobile-tabs button {
+    min-height: 44px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    font-size: 13px;
+  }
+  .event-editor-nav .event-editor-mobile-tabs button.active {
+    background: var(--color-accent);
+    color: #fff;
+    font-weight: 600;
+  }
+  /* Flatten the page picker into this row; its actions wrap underneath. */
+  .event-editor-nav .event-editor-pages { display: contents; }
+  .event-editor-nav .event-page-mobile-nav { flex: 1; order: 1; width: auto; }
+  .event-editor-nav .event-page-mobile-nav select { width: 100%; border: 0; border-radius: 10px; font-size: 13px; }
+  .event-page-mobile-nav button[aria-label="Previous event page"],
+  .event-page-mobile-nav button[aria-label="Next event page"] { display: none; }
+  .event-editor-nav .event-page-mobile-nav button { flex: 0 0 44px; min-width: 44px; padding: 0; color: var(--color-text); }
+  .event-page-actions-label { font-size: 0; }
+  .event-page-actions-label::before { content: "⋮"; font-size: 24px; line-height: 1; }
+  .event-editor-nav .event-page-actions { order: 3; flex: 1 0 100%; }
+  .event-search-toggle {
+    display: grid;
+    flex: 0 0 44px;
+    order: 2;
+    height: 44px;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--color-text);
+  }
+  .event-search-toggle[aria-expanded="true"] { background: var(--color-surface0); color: var(--color-accent); }
+
+  .event-editor .event-command-search:not(.is-open) { display: none; }
+  .event-editor .event-command-search {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas: "query previous next" "count count count";
+    gap: 4px 6px;
+    padding: 6px 8px;
+  }
+  .event-editor .event-command-search input { border-radius: 10px; }
+  .event-editor .event-command-search button { min-width: 0; border-radius: 10px; font-size: 13px; }
+
+  /* Actions sit under the list and only show what applies to the selection. */
+  .event-editor .event-command-panel-header {
+    order: 2;
+    min-height: 0;
+    padding: 6px 8px;
+    border-top: 1px solid var(--color-surface0);
+    border-bottom: 0;
+  }
+  .event-editor .event-command-panel-title { display: none; }
+  .event-editor .event-command-actions { scrollbar-width: none; }
+  .event-editor .event-command-action { min-width: 48px; padding: 0 14px; border-radius: 10px; }
+  .event-editor .event-command-action:disabled { display: none; }
+  .event-editor .event-command-insert {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    border-color: var(--color-accent);
+    background: var(--color-accent);
+    color: #fff;
+    font-weight: 600;
+  }
+  .event-editor .event-command-delete { color: var(--color-danger); }
+
+  .event-editor .event-editor-footer { min-height: 0; padding: 6px 8px max(6px, env(safe-area-inset-bottom)); }
+  .event-editor .event-editor-footer-actions > button { flex: 1; border-radius: 10px; }
+  .event-editor .event-editor-footer-actions > button:first-child { flex: 2; }
+  .event-editor .event-editor-cancel { display: none; }
+
+  /* Command rows: what it does on top, what it says underneath. */
+  .event-editor .event-command-list { padding: 4px 0 12px; font-family: inherit; }
+  .event-editor .event-command-row:not(.editing) {
+    display: grid;
+    grid-template-columns: auto 26px minmax(0, 1fr) auto;
+    align-items: center;
+    min-height: 48px;
+    padding: 5px 4px 5px 8px;
+  }
+  .event-editor .event-command-row:not(.editing) > .event-command-indent {
+    grid-row: 1 / span 2;
+    align-self: stretch;
+    display: flex;
+    margin-block: -5px;
+  }
+  .event-editor .event-command-indent-bar { height: auto; margin: 0 8px 0 6px; }
+  .event-editor .event-command-row:not(.editing) > .event-command-icon { grid-row: 1 / span 2; grid-column: 2; margin: 0; font-size: 13px; }
+  .event-editor .event-command-row:not(.editing) > .event-command-name { grid-column: 3; margin: 0; font-size: 12px; font-weight: 600; }
+  .event-editor .event-command-row:not(.editing) > .event-command-params {
+    grid-column: 3;
+    color: var(--color-text);
+    font-size: 15px;
+  }
+  .event-editor .event-command-params:empty { display: none; }
+  .event-editor .event-command-row:not(.editing) > .event-command-inline-edit {
+    grid-row: 1 / span 2;
+    grid-column: 4;
+    margin: 0;
+    font-size: 0;
+  }
+  .event-editor .event-command-inline-edit::before { content: "✎"; font-size: 20px; }
+  .event-editor .event-command-cont-line {
+    padding: 0 48px 2px calc(35px + var(--command-indent, 0) * 16px);
+    color: var(--color-text);
+    font-family: inherit;
+    font-size: 15px;
+  }
+  .event-editor .event-command-cont-line::before { content: none; }
+  .event-editor .event-command-cont-line.cmd-script,
+  .event-editor .cmd-script .event-command-params { font-family: monospace; font-size: 13px; }
+  .event-editor .event-command-row.selected,
+  .event-editor .event-command-block.selected { background: var(--color-blue-bg); }
+  .event-editor .event-command-row.cmd-branch-end { min-height: 34px; opacity: .6; }
+  .event-editor .event-command-row.cmd-end { min-height: 44px; opacity: 1; }
+  .event-editor .event-command-row.cmd-end > .event-command-name,
+  .event-editor .event-command-row.cmd-end > .event-command-icon { display: none; }
+  .event-command-add-here {
+    display: block;
+    grid-row: 1 / span 2;
+    grid-column: 2 / -1;
+    justify-self: start;
+    min-height: 44px;
+    padding: 0 12px 0 6px;
+    border: 0;
+    background: transparent;
+    color: var(--color-accent);
+    font: inherit;
+    font-size: 14px;
+    touch-action: manipulation;
+  }
+}
+/* Sideways there is no height to spare: saving moves up into the title bar. */
+@media (max-width: 900px) and (max-height: 480px) {
+  .event-editor { position: relative; }
+  .event-editor .event-editor-header { min-height: 44px; }
+  .event-editor .event-editor-header-actions { margin-right: 242px; }
+  .event-editor .event-editor-header-info { display: none; }
+  .event-editor .event-editor-footer {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 250px;
+    height: 44px;
+    padding: 2px 6px;
+    border: 0;
+    background: transparent;
+  }
+  .event-editor .event-editor-footer-actions > button { min-width: 0; min-height: 40px; padding: 0 8px; }
+  .event-editor .event-editor-nav { padding-block: 2px; }
+  .event-editor .event-command-panel-header { padding-block: 3px; }
+}
+@media (max-width: 900px) {
+  /* The Properties tab owns the whole screen, so it needs no limit or toggle. */
+  .event-editor .event-editor-body--properties > .event-page-properties { max-height: none; }
+  .event-editor .event-editor-body--properties .event-page-properties-toggle { display: none; }
+}
