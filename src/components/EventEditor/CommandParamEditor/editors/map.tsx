@@ -1,6 +1,6 @@
 import type { MapInfo } from "../../../../types";
 import type { EditorProps } from "../types";
-import { EditorShell, NInput, TInput, num, str } from "../shared";
+import { CharacterSelect, EditorShell, NInput, TInput, VariablePicker, num, str } from "../shared";
 
 // --- Transfer Player (201) ---
 export function TransferPlayerEditor({ params, onChange, onDone, mapInfos }: EditorProps & { mapInfos?: Record<number, MapInfo> }) {
@@ -39,12 +39,20 @@ export function TransferPlayerEditor({ params, onChange, onDone, mapInfos }: Edi
             </select>
           </>
         ) : (
-          <NInput label={direct ? "Map:" : "Map Var:"} value={num(params[1])} onChange={(v) => onChange(1, v)} min={1} />
+          direct
+            ? <NInput label="Map:" value={num(params[1])} onChange={(v) => onChange(1, v)} min={1} />
+            : <VariablePicker label="Map from:" value={num(params[1])} onChange={(v) => onChange(1, v)} />
         )}
       </div>
       <div className="cmd-param-row">
-        <NInput label={direct ? "X:" : "X Var:"} value={num(params[2])} onChange={(v) => onChange(2, v)} min={0} />
-        <NInput label={direct ? "Y:" : "Y Var:"} value={num(params[3])} onChange={(v) => onChange(3, v)} min={0} />
+        {direct
+          ? <NInput label="X:" value={num(params[2])} onChange={(v) => onChange(2, v)} min={0} />
+          : <VariablePicker label="X from:" value={num(params[2])} onChange={(v) => onChange(2, v)} />}
+      </div>
+      <div className="cmd-param-row">
+        {direct
+          ? <NInput label="Y:" value={num(params[3])} onChange={(v) => onChange(3, v)} min={0} />
+          : <VariablePicker label="Y from:" value={num(params[3])} onChange={(v) => onChange(3, v)} />}
       </div>
       <div className="cmd-param-row">
         <span className="cmd-param-label">Direction:</span>
@@ -54,6 +62,13 @@ export function TransferPlayerEditor({ params, onChange, onDone, mapInfos }: Edi
           <option value={4}>Left</option>
           <option value={6}>Right</option>
           <option value={8}>Up</option>
+        </select>
+      </div>
+      <div className="cmd-param-row">
+        <span className="cmd-param-label">Fade:</span>
+        <select className="prop-select" value={params[5] === 0 ? 0 : 1} onChange={(e) => onChange(5, Number(e.target.value))}>
+          <option value={0}>Fade out and in</option>
+          <option value={1}>No fade</option>
         </select>
       </div>
     </EditorShell>
@@ -67,7 +82,7 @@ export function SetEventLocationEditor({ params, onChange, onDone }: EditorProps
   return (
     <EditorShell title="Set Event Location" onDone={onDone}>
       <div className="cmd-param-row">
-        <NInput label="Event ID:" value={num(params[0])} onChange={(v) => onChange(0, v)} min={1} />
+        <CharacterSelect label="Event:" value={num(params[0])} onChange={(v) => onChange(0, v)} />
       </div>
       <div className="cmd-param-row">
         <select className="prop-select" value={locType} onChange={(e) => onChange(1, Number(e.target.value))}>
@@ -78,13 +93,18 @@ export function SetEventLocationEditor({ params, onChange, onDone }: EditorProps
       </div>
       {locType < 2 && (
         <div className="cmd-param-row">
-          <NInput label={locType === 0 ? "X:" : "X Var:"} value={num(params[2])} onChange={(v) => onChange(2, v)} min={0} />
-          <NInput label={locType === 0 ? "Y:" : "Y Var:"} value={num(params[3])} onChange={(v) => onChange(3, v)} min={0} />
+          {locType === 0 ? <>
+            <NInput label="X:" value={num(params[2])} onChange={(v) => onChange(2, v)} min={0} />
+            <NInput label="Y:" value={num(params[3])} onChange={(v) => onChange(3, v)} min={0} />
+          </> : <>
+            <VariablePicker label="X from:" value={num(params[2])} onChange={(v) => onChange(2, v)} />
+            <VariablePicker label="Y from:" value={num(params[3])} onChange={(v) => onChange(3, v)} />
+          </>}
         </div>
       )}
       {locType === 2 && (
         <div className="cmd-param-row">
-          <NInput label="Swap Event ID:" value={num(params[2])} onChange={(v) => onChange(2, v)} min={1} />
+          <CharacterSelect label="Swap with:" value={num(params[2])} onChange={(v) => onChange(2, v)} />
         </div>
       )}
       <div className="cmd-param-row">
@@ -170,8 +190,7 @@ export function ShowAnimationEditor({ params, onChange, onDone }: EditorProps) {
   return (
     <EditorShell title="Show Animation" onDone={onDone}>
       <div className="cmd-param-row">
-        <NInput label="Character:" value={num(params[0])} onChange={(v) => onChange(0, v)} min={-1} />
-        <span className="cmd-param-label" style={{ fontSize: 10, color: "#8c8fa1" }}>(-1=player, 0=this)</span>
+        <CharacterSelect label="Character:" value={num(params[0])} onChange={(v) => onChange(0, v)} />
       </div>
       <div className="cmd-param-row">
         <NInput label="Animation ID:" value={num(params[1])} onChange={(v) => onChange(1, v)} min={1} />

@@ -5,7 +5,6 @@
  */
 
 import type { EventCommand, MapInfo } from "../../../types";
-import type { PbsIndex } from "../../../services/pbsIndex";
 import {
   ShowChoicesEditor,
   InputNumberEditor,
@@ -80,7 +79,7 @@ import {
   DealDamageEditor,
   ForceActionEditor,
 } from "./editors/enemy";
-import { PeScriptEditor } from "./editors/script";
+import { SetMoveRouteEditor } from "./editors/moveRoute";
 
 interface Props {
   command: EventCommand;
@@ -89,16 +88,14 @@ interface Props {
   mapInfos?: Record<number, MapInfo>;
   switchNames?: string[];
   variableNames?: string[];
-  pbsIndex?: PbsIndex;
 }
 
 /** All command codes that have a dedicated parameter editor. */
 const EDITOR_CODES = new Set([
-  355, // Script (PE Ruby script call)
   102, 103, 104, 105, 106,
   111, 117, 121, 122, 123, 124, 125, 126, 127, 128, 129,
   131, 132, 133, 134, 135, 136,
-  201, 202, 203, 204, 205, 206, 207, 208,
+  201, 202, 203, 204, 205, 206, 207, 208, 209,
   221, 222, 223, 224, 225,
   231, 232, 233, 234, 235, 236,
   241, 242, 245, 246, 249, 250,
@@ -117,7 +114,7 @@ export function hasParamEditor(code: number): boolean {
 /**
  * Renders a parameter editor for the given command.
  */
-export function CommandParamEditor({ command, onChange, onDone, mapInfos, switchNames, variableNames, pbsIndex }: Props) {
+export function CommandParamEditor({ command, onChange, onDone, mapInfos, switchNames, variableNames }: Props) {
   const p = command.parameters;
 
   switch (command.code) {
@@ -144,9 +141,9 @@ export function CommandParamEditor({ command, onChange, onDone, mapInfos, switch
     case 131: return <ChangeWindowskinEditor params={p} onChange={onChange} onDone={onDone} />;
     case 132: return <AudioParamEditor title="Change Battle BGM" audioType="bgm" params={p} onChange={onChange} onDone={onDone} />;
     case 133: return <AudioParamEditor title="Change Battle End ME" audioType="me" params={p} onChange={onChange} onDone={onDone} />;
-    case 134: return <ToggleEditor title="Change Save Access" onLabel="Enable" offLabel="Disable" params={p} onChange={onChange} onDone={onDone} />;
-    case 135: return <ToggleEditor title="Change Menu Access" onLabel="Enable" offLabel="Disable" params={p} onChange={onChange} onDone={onDone} />;
-    case 136: return <ToggleEditor title="Change Encounter" onLabel="Enable" offLabel="Disable" params={p} onChange={onChange} onDone={onDone} />;
+    case 134: return <ToggleEditor title="Change Save Access" onLabel="Disable" offLabel="Enable" params={p} onChange={onChange} onDone={onDone} />;
+    case 135: return <ToggleEditor title="Change Menu Access" onLabel="Disable" offLabel="Enable" params={p} onChange={onChange} onDone={onDone} />;
+    case 136: return <ToggleEditor title="Change Encounter" onLabel="Disable" offLabel="Enable" params={p} onChange={onChange} onDone={onDone} />;
     // --- Map ---
     case 201: return <TransferPlayerEditor params={p} onChange={onChange} onDone={onDone} mapInfos={mapInfos} />;
     case 202: return <SetEventLocationEditor params={p} onChange={onChange} onDone={onDone} />;
@@ -156,6 +153,7 @@ export function CommandParamEditor({ command, onChange, onDone, mapInfos, switch
     case 206: return <OpacityDurationEditor title="Change Fog Opacity" params={p} onChange={onChange} onDone={onDone} />;
     case 207: return <ShowAnimationEditor params={p} onChange={onChange} onDone={onDone} />;
     case 208: return <ToggleEditor title="Change Transparent Flag" onLabel="Transparent" offLabel="Normal" params={p} onChange={onChange} onDone={onDone} />;
+    case 209: return <SetMoveRouteEditor params={p} onChange={onChange} onDone={onDone} />;
     // --- Screen Effects ---
     case 221: return <SimpleEditor title="Prepare for Transition" onDone={onDone} />;
     case 222: return <ExecuteTransitionEditor params={p} onChange={onChange} onDone={onDone} />;
@@ -203,8 +201,6 @@ export function CommandParamEditor({ command, onChange, onDone, mapInfos, switch
     case 337: return <ShowBattleAnimationEditor params={p} onChange={onChange} onDone={onDone} />;
     case 338: return <DealDamageEditor params={p} onChange={onChange} onDone={onDone} />;
     case 339: return <ForceActionEditor params={p} onChange={onChange} onDone={onDone} />;
-    // --- PE Script ---
-    case 355: return <PeScriptEditor params={p} onChange={onChange} onDone={onDone} pbsIndex={pbsIndex} />;
     default: return null;
   }
 }

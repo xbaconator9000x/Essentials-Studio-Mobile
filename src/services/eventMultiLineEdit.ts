@@ -1,4 +1,5 @@
 import type { EventCommand } from '../types';
+import { hasEmptyTextHeader } from './eventTextLines.ts';
 
 /**
  * Change a Show Text/Comment/Script multi-line block without discarding
@@ -26,22 +27,9 @@ export function replaceMultiLineBlock(
   while (end < list.length && list[end].code === continuationCode &&
          list[end].indent === parent.indent) end++;
   const previous = list.slice(rawIndex, end);
-  if (parent.code === 101) {
-    const updatedContinuations: EventCommand[] = lines.map((line, index) => {
-      const old = previous[index + 1];
-      return {
-        ...(old ?? {}),
-        code: continuationCode,
-        indent: old?.indent ?? parent.indent,
-        parameters: [line, ...(old?.parameters?.slice(1) ?? [])],
-      };
-    });
-    return [
-      ...list.slice(0, rawIndex),
-      parent,
-      ...updatedContinuations,
-      ...list.slice(end),
-    ];
+  if (hasEmptyTextHeader(parent, previous.length - 1)) {
+    // Move the text up to where RMXP keeps it, and drop the header fields.
+    previous.splice(0, 2, { ...parent, parameters: [previous[1].parameters[0]] });
   }
   const updated: EventCommand[] = lines.map((line, index) => {
     const old = previous[index];

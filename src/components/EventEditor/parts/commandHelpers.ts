@@ -26,11 +26,10 @@ export function toVisualBlocks(list: EventCommand[]): VisualBlock[] {
         contCmds.push(list[j]);
         j++;
       }
-      if (contIndices.length > 0 || cmd.code === 101) {
-        blocks.push({ kind: "multi", rawIndex: i, cmd, contIndices, contCmds });
-        i = j;
-        continue;
-      }
+      // One-line text is still a block, so more lines can be typed into it.
+      blocks.push({ kind: "multi", rawIndex: i, cmd, contIndices, contCmds });
+      i = j;
+      continue;
     }
     blocks.push({ kind: "single", rawIndex: i, cmd });
     i++;
@@ -378,11 +377,6 @@ export function cloneCommandBlock(list: EventCommand[], index: number): EventCom
   });
 }
 
-/** Get default parameters for a new command on an event page */
-export function getDefaultParams(code: number): unknown[] {
-  if (code === 101) return ["", 0, 0, 2];
-  return getDefaultCommandParams(code);
-}
 
 export function getCommandIcon(code: number): string {
   if (code === 0) return "";
@@ -452,7 +446,7 @@ export function createEventCommand(
   return {
     code,
     indent,
-    parameters: structuredClone(defaultParams ?? getDefaultParams(code)),
+    parameters: structuredClone(defaultParams ?? getDefaultCommandParams(code)),
   };
 }
 
@@ -514,7 +508,7 @@ function getWantedArms(command: EventCommand): EventCommand[] {
     const choices = Array.isArray(parameters[0]) ? parameters[0] : [];
     const arms = choices.map((text, index) => arm(402, [index, String(text ?? "")]));
     // Cancel type 5 runs its own "When Cancel" branch.
-    return parameters[1] === 5 ? [...arms, arm(403)] : arms;
+    return parameters[1] === 5 ? [...arms, arm(403, [4])] : arms;
   }
   const canEscape = Boolean(parameters[1]);
   const canLose = Boolean(parameters[2]);

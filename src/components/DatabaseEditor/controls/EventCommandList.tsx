@@ -1,502 +1,161 @@
 /**
- * EventCommandList — fully featured event command editor for the database.
- *
- * Reuses the same CommandRow, CommandParamEditor, and EventCommandPicker
- * components from the map event editor so common events and troop battle
- * events get the identical editing experience.
+ * Commands of a common event or troop page. Uses the same rows, parameter
+ * editors and block rules as the map event editor, so a choice, conditional
+ * or message behaves identically in both.
  */
-import { useState, useCallback, useEffect, useRef } from "react";
-import {
-  getCommandDef,
-  summarizeCommand,
-  type CommandDef,
-} from "../../../services/eventCommands";
-import { getDefaultCommandParams } from "../../../services/eventCommandDefaults";
-import { CommandParamEditor, hasParamEditor } from "../../EventEditor/CommandParamEditor";
+import { useMemo, useRef, useState } from "react";
+import type { EventCommand } from "../../../types";
+import type { CommandDef } from "../../../services/eventCommands";
+import { applyCommandParamEdit } from "../../../services/eventCommandShapes";
+import { replaceMultiLineBlock } from "../../../services/eventMultiLineEdit";
+import { syncMoveRouteRows } from "../../../services/moveRoutes";
+import { hasParamEditor } from "../../EventEditor/CommandParamEditor";
+import { CommandEditingContext } from "../../EventEditor/commandContext";
 import { EventCommandPicker } from "../../EventEditor/EventCommandPicker";
+import { CommandRow, MultiLineBlock, isTextEditableCommand } from "../../EventEditor/parts/CommandRow";
+import {
+  PARENT_CONT, canMoveCommandBlock, cloneCommandBlock, createEventCommandInsertion,
+  deleteEditableCommandBlock, getCommandInsertionIndent, getCommandInsertionIndex,
+  getEditableCommandRange, moveCommandBlock, prepareCommandBlockPaste, syncBranchArms, toVisualBlocks,
+} from "../../EventEditor/parts/commandHelpers";
+import { useDatabaseNames } from "../DatabaseContext";
 import "../../EventEditor/EventEditor.css";
 
-interface EventCommand {
-  code: number;
-  indent: number;
-  parameters: unknown[];
-}
-
 interface Props {
+  projectPath: string;
   commands: EventCommand[];
-  /** Called when commands change — if omitted, list is read-only */
-  onChange?: (commands: EventCommand[]) => void;
+  onChange: (commands: EventCommand[]) => void;
   /** Max height before scroll */
   maxHeight?: number;
 }
 
-function getCommandIcon(code: number): string {
-  if (code === 0) return "";
-  if (code === 108 || code === 408) return "//";
-  if (code === 101 || code === 401) return "T";
-  if (code === 102) return "?";
-  if (code === 111 || code === 411 || code === 412) return "\u25C7";
-  if (code === 112 || code === 413) return "\u21BB";
-  if (code === 113 || code === 115) return "\u23F9";
-  if (code === 121 || code === 122 || code === 123) return "=";
-  if (code >= 201 && code <= 210) return "\u25B6";
-  if (code >= 221 && code <= 236) return "\u25D0";
-  if (code >= 241 && code <= 251) return "\u266A";
-  if (code === 355 || code === 655) return "{}";
-  if (code >= 301 && code <= 340) return "\u2694";
-  return "\u2022";
-}
-
-function isTextEditableCommand(code: number): boolean {
-  return (
-    code === 101 || code === 401 ||
-    code === 108 || code === 408 ||
-    code === 118 || code === 119 ||
-    code === 355 || code === 655
-  );
-}
-
-const PARENT_CONT: Record<number, number> = { 101: 401, 108: 408, 355: 655 };
-
-type VisualBlock =
-  | { kind: "single"; rawIndex: number; cmd: EventCommand }
-  | { kind: "multi"; rawIndex: number; cmd: EventCommand; contIndices: number[]; contCmds: EventCommand[] };
-
-function toVisualBlocks(list: EventCommand[]): VisualBlock[] {
-  const blocks: VisualBlock[] = [];
-  let i = 0;
-  while (i < list.length) {
-    const cmd = list[i];
-    const contCode = PARENT_CONT[cmd.code];
-    if (contCode !== undefined) {
-      const contIndices: number[] = [];
-      const contCmds: EventCommand[] = [];
-      let j = i + 1;
-      while (j < list.length && list[j].code === contCode) {
-        contIndices.push(j);
-        contCmds.push(list[j]);
-        j++;
-      }
-      if (contIndices.length > 0) {
-        blocks.push({ kind: "multi", rawIndex: i, cmd, contIndices, contCmds });
-        i = j;
-        continue;
-      }
-    }
-    blocks.push({ kind: "single", rawIndex: i, cmd });
-    i++;
-  }
-  return blocks;
-}
-
-function getBlockEnd(list: EventCommand[], index: number): number {
-  const contCode = PARENT_CONT[list[index]?.code ?? -1];
-  if (contCode === undefined) return index;
-  let j = index + 1;
-  while (j < list.length && list[j].code === contCode) j++;
-  return j - 1;
-}
-
-function MultiLineBlock({
-  block,
-  selected,
-  editing,
-  editable,
-  onSelect,
-  onStartEdit,
-  onUpdateLines,
-  onStopEditing,
-}: {
-  block: Extract<VisualBlock, { kind: "multi" }>;
-  selected: boolean;
-  editing: boolean;
-  editable: boolean;
-  onSelect: () => void;
-  onStartEdit: () => void;
-  onUpdateLines: (lines: string[]) => void;
-  onStopEditing: () => void;
-}) {
-  const def = getCommandDef(block.cmd.code);
-  const icon = getCommandIcon(block.cmd.code);
-  const allLines = [
-    String(block.cmd.parameters[0] ?? ""),
-    ...block.contCmds.map((c) => String(c.parameters[0] ?? "")),
-  ];
-  const isComment = block.cmd.code === 108;
-  const isScript = block.cmd.code === 355;
-
-  let blockClass = "event-command-block";
-  if (selected) blockClass += " selected";
-  if (editing) blockClass += " editing";
-
-  let rowClass = "event-command-row";
-  if (selected) rowClass += " selected";
-  if (isComment) rowClass += " cmd-comment";
-  if (isScript) rowClass += " cmd-script";
-
-  const indentBars = Array.from({ length: block.cmd.indent }, (_, i) => (
-    <span key={i} className="event-command-indent-bar" />
-  ));
-
-  if (editing && editable) {
-    return (
-      <div className={blockClass} onClick={(e) => e.stopPropagation()}>
-        <div className={rowClass} onClick={onSelect}>
-          <span className="event-command-indent">{indentBars}</span>
-          <span className="event-command-icon">{icon}</span>
-          <span className="event-command-name">{def.name}</span>
-        </div>
-        <div style={{ padding: "2px 12px 4px 34px" }}>
-          <textarea
-            className="event-command-edit-textarea"
-            defaultValue={allLines.join("\n")}
-            autoFocus
-            rows={Math.max(2, allLines.length + 1)}
-            onBlur={(e) => {
-              const lines = e.target.value.split("\n");
-              onUpdateLines(lines.length > 0 ? lines : [""]);
-              onStopEditing();
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Escape") { onStopEditing(); e.preventDefault(); e.stopPropagation(); }
-            }}
-          />
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className={blockClass} onClick={onSelect} onDoubleClick={editable ? onStartEdit : undefined}>
-      <div className={rowClass} style={{ background: "transparent" }}>
-        <span className="event-command-indent">{indentBars}</span>
-        <span className="event-command-icon">{icon}</span>
-        <span className="event-command-name">{def.name}</span>
-        <span className="event-command-params">{allLines[0]}</span>
-      </div>
-      {allLines.slice(1).map((line, idx) => (
-        <div key={idx} className={`event-command-cont-line${isComment ? " cmd-comment" : isScript ? " cmd-script" : ""}`}>
-          {line}
-        </div>
-      ))}
-    </div>
-  );
-}
-
-/* ─── CommandRow (same as map editor) ──────────────────────────── */
-
-function CommandRow({
-  command,
-  selected,
-  editing,
-  onClick,
-  onDoubleClick,
-  onParamChange,
-  onStopEditing,
-}: {
-  command: EventCommand;
-  selected: boolean;
-  editing: boolean;
-  onClick: () => void;
-  onDoubleClick: () => void;
-  onParamChange: (paramIndex: number, value: unknown) => void;
-  onStopEditing: () => void;
-}) {
-  const def = getCommandDef(command.code);
-  let summary = "";
-  try {
-    summary = summarizeCommand(command.code, command.parameters);
-  } catch {
-    summary = `[${command.code}]`;
-  }
-
-  let rowClass = "event-command-row";
-  if (selected) rowClass += " selected";
-  if (def.isContinuation) rowClass += " cmd-continuation";
-  if (def.isBranchEnd) rowClass += " cmd-branch-end";
-  if (command.code === 0) rowClass += " cmd-end";
-  if (command.code === 108 || command.code === 408) rowClass += " cmd-comment";
-  if (command.code === 355 || command.code === 655) rowClass += " cmd-script";
-  if (command.code === 111 || command.code === 112 || command.code === 411 || command.code === 113 || command.code === 115) {
-    rowClass += " cmd-flow";
-  }
-
-  const icon = getCommandIcon(command.code);
-
-  // Inline editing for simple text-based commands
-  if (editing && isTextEditableCommand(command.code)) {
-    return (
-      <div className={rowClass + " editing"} onClick={onClick}>
-        <span className="event-command-indent">
-          {Array.from({ length: command.indent }, (_, i) => (
-            <span key={i} className="event-command-indent-bar" />
-          ))}
-        </span>
-        <span className="event-command-icon">{icon}</span>
-        <span className="event-command-name">{def.name}</span>
-        <input
-          className="event-command-edit-input"
-          defaultValue={String(command.parameters[0] ?? "")}
-          autoFocus
-          onBlur={(e) => {
-            onParamChange(0, e.target.value);
-            onStopEditing();
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              onParamChange(0, (e.target as HTMLInputElement).value);
-              onStopEditing();
-            }
-            if (e.key === "Escape") {
-              onStopEditing();
-            }
-          }}
-          onClick={(e) => e.stopPropagation()}
-        />
-      </div>
-    );
-  }
-
-  // Rich parameter editor for complex commands
-  if (editing && hasParamEditor(command.code)) {
-    return (
-      <div>
-        <div className={rowClass + " editing"} onClick={onClick}>
-          <span className="event-command-indent">
-            {Array.from({ length: command.indent }, (_, i) => (
-              <span key={i} className="event-command-indent-bar" />
-            ))}
-          </span>
-          <span className="event-command-icon">{icon}</span>
-          <span className="event-command-name">{def.name}</span>
-          <span className="event-command-params">{summary}</span>
-        </div>
-        <CommandParamEditor
-          command={command}
-          onChange={onParamChange}
-          onDone={onStopEditing}
-        />
-      </div>
-    );
-  }
-
-  return (
-    <div className={rowClass} onClick={onClick} onDoubleClick={onDoubleClick}>
-      <span className="event-command-indent">
-        {Array.from({ length: command.indent }, (_, i) => (
-          <span key={i} className="event-command-indent-bar" />
-        ))}
-      </span>
-      <span className="event-command-icon">{icon}</span>
-      <span className="event-command-name">
-        {command.code === 0 ? "" : def.name}
-      </span>
-      <span className="event-command-params">
-        {command.code === 0 ? "" : summary}
-      </span>
-    </div>
-  );
-}
-
-/* ─── Main Component ───────────────────────────────────────────── */
-
-export function EventCommandList({ commands, onChange, maxHeight = 400 }: Props) {
-  const [selectedCommand, setSelectedCommand] = useState(-1);
-  const [editingCommand, setEditingCommand] = useState<number | null>(null);
+export function EventCommandList({ projectPath, commands, onChange, maxHeight = 400 }: Props) {
+  const names = useDatabaseNames();
+  const [selected, setSelected] = useState(-1);
+  const [editing, setEditing] = useState<number | null>(null);
   const [showPicker, setShowPicker] = useState(false);
-  const [clipboard, setClipboard] = useState<EventCommand[] | null>(null);
-  const listRef = useRef<HTMLDivElement>(null);
+  const [clipboard, setClipboard] = useState<EventCommand[]>([]);
+  const commitDraftRef = useRef<(() => void) | null>(null);
+  const context = useMemo(() => ({
+    projectPath, mapId: null, switchNames: names.switches, variableNames: names.variables,
+  }), [projectPath, names.switches, names.variables]);
 
-  const editable = !!onChange;
+  const range = getEditableCommandRange(commands, selected);
+  const code = commands[selected]?.code ?? 0;
+  const canEdit = isTextEditableCommand(code) || hasParamEditor(code);
 
-  // --- Editing functions ---
-
-  const handleInsertCommand = useCallback((def: CommandDef) => {
-    if (!onChange) return;
-    const indent = selectedCommand >= 0 ? commands[selectedCommand]?.indent ?? 0 : 0;
-    const newCmd: EventCommand = {
-      code: def.code,
-      indent,
-      parameters: def.defaultParams ?? getDefaultCommandParams(def.code),
-    };
-    const insertAt = selectedCommand >= 0
-      ? getBlockEnd(commands, selectedCommand) + 1
-      : commands.length - 1;
-    const copy = [...commands];
-    copy.splice(insertAt, 0, newCmd);
-    onChange(copy);
-    setSelectedCommand(insertAt);
+  const insert = (added: EventCommand[], at: number) => {
+    if (!added.length || at < 0) return;
+    onChange([...commands.slice(0, at), ...added, ...commands.slice(at)]);
+    setSelected(at);
+    setEditing(null);
+  };
+  const insertCommand = (def: CommandDef) => {
     setShowPicker(false);
-  }, [onChange, commands, selectedCommand]);
+    insert(
+      createEventCommandInsertion(def.code, getCommandInsertionIndent(commands, selected), def.defaultParams),
+      getCommandInsertionIndex(commands, selected),
+    );
+  };
+  const remove = () => {
+    const result = deleteEditableCommandBlock(commands, selected);
+    if (!result) return;
+    onChange(result.list);
+    setSelected(result.selectedIndex);
+    setEditing(null);
+  };
+  const duplicate = () => {
+    if (range) insert(cloneCommandBlock(commands, selected), getCommandInsertionIndex(commands, range.start));
+  };
+  const paste = () => insert(
+    prepareCommandBlockPaste(clipboard, getCommandInsertionIndent(commands, selected)),
+    getCommandInsertionIndex(commands, selected),
+  );
+  const move = (direction: "up" | "down") => {
+    const result = moveCommandBlock(commands, selected, direction);
+    if (!result) return;
+    onChange(result.list);
+    setSelected(result.selectedIndex);
+    setEditing(null);
+  };
+  const updateParam = (index: number, param: number, value: unknown) => {
+    const list = commands.map((command, i) => i === index
+      ? { ...command, parameters: applyCommandParamEdit(command.code, command.parameters, param, value) }
+      : command);
+    onChange(syncMoveRouteRows(syncBranchArms(list, index), index));
+  };
+  const select = (index: number) => {
+    setSelected(index);
+    if (editing !== index) setEditing(null);
+  };
+  const draftProps = {
+    onStopEditing: () => setEditing(null),
+    onRegisterDraftCommit: (commit: (() => void) | null) => { commitDraftRef.current = commit; },
+    onDraftChange: () => {},
+    onDraftCommit: () => {},
+    onDraftCancel: () => {},
+  };
 
-  const handleDeleteCommand = useCallback((index: number) => {
-    if (!onChange) return;
-    const cmd = commands[index];
-    if (!cmd || cmd.code === 0) return;
-    const blockEnd = getBlockEnd(commands, index);
-    const deleteCount = blockEnd - index + 1;
-    const copy = [...commands];
-    copy.splice(index, deleteCount);
-    onChange(copy);
-    setSelectedCommand(Math.max(0, index - 1));
-    setEditingCommand(null);
-  }, [onChange, commands]);
-
-  const handleUpdateCommandParam = useCallback((index: number, paramIndex: number, value: unknown) => {
-    if (!onChange) return;
-    const copy = [...commands];
-    const cmd = { ...copy[index], parameters: [...copy[index].parameters] };
-    cmd.parameters[paramIndex] = value;
-    copy[index] = cmd;
-    onChange(copy);
-  }, [onChange, commands]);
-
-  // Keyboard shortcuts (scoped to this component via ref focus)
-  useEffect(() => {
-    if (!editable) return;
-    const el = listRef.current;
-    if (!el) return;
-
-    const handleKey = (e: KeyboardEvent) => {
-      // Only handle when this component or a child has focus
-      if (!el.contains(document.activeElement) && document.activeElement !== el) return;
-
-      if (e.key === "Delete" && selectedCommand >= 0 && editingCommand === null) {
-        handleDeleteCommand(selectedCommand);
-      }
-      if (e.key === "Insert" && !showPicker && editingCommand === null) {
-        setShowPicker(true);
-      }
-      if (e.key === "Escape") {
-        if (showPicker) setShowPicker(false);
-        else if (editingCommand !== null) setEditingCommand(null);
-      }
-      // Copy
-      if ((e.ctrlKey || e.metaKey) && e.key === "c" && selectedCommand >= 0 && editingCommand === null) {
-        const cmd = commands[selectedCommand];
-        if (cmd && cmd.code !== 0) {
-          setClipboard([{ ...cmd, parameters: [...cmd.parameters] }]);
-        }
-      }
-      // Paste
-      if ((e.ctrlKey || e.metaKey) && e.key === "v" && clipboard && clipboard.length > 0 && editingCommand === null) {
-        e.preventDefault();
-        const insertAt = selectedCommand >= 0 ? selectedCommand + 1 : commands.length - 1;
-        const copy = [...commands];
-        copy.splice(insertAt, 0, ...clipboard.map(c => ({ ...c, parameters: [...c.parameters] })));
-        onChange!(copy);
-        setSelectedCommand(insertAt);
-      }
-      // Duplicate
-      if ((e.ctrlKey || e.metaKey) && e.key === "d" && selectedCommand >= 0 && editingCommand === null) {
-        e.preventDefault();
-        const cmd = commands[selectedCommand];
-        if (cmd && cmd.code !== 0) {
-          const copy = [...commands];
-          copy.splice(selectedCommand + 1, 0, { ...cmd, parameters: [...cmd.parameters] });
-          onChange!(copy);
-          setSelectedCommand(selectedCommand + 1);
-        }
-      }
-    };
-
-    window.addEventListener("keydown", handleKey);
-    return () => window.removeEventListener("keydown", handleKey);
-  }, [editable, selectedCommand, editingCommand, showPicker, commands, clipboard, onChange, handleDeleteCommand]);
-
-  if (commands.length === 0 && !editable) {
-    return <div style={{ padding: 6, fontSize: 11, color: "#8c8fa1" }}>Empty event list</div>;
-  }
+  const actions: { label: string; name?: string; run: () => void; enabled: boolean }[] = [
+    { label: "Edit", run: () => setEditing(selected), enabled: canEdit && editing === null },
+    { label: "↑", name: "Move selected command up", run: () => move("up"), enabled: canMoveCommandBlock(commands, selected, "up") },
+    { label: "↓", name: "Move selected command down", run: () => move("down"), enabled: canMoveCommandBlock(commands, selected, "down") },
+    { label: "Duplicate", run: duplicate, enabled: range !== null },
+    { label: "Copy", run: () => setClipboard(cloneCommandBlock(commands, selected)), enabled: range !== null },
+    { label: "Paste", run: paste, enabled: clipboard.length > 0 },
+    { label: "Delete", run: remove, enabled: range !== null },
+  ];
 
   return (
-    <div ref={listRef} tabIndex={-1} style={{ outline: "none" }}>
-      {/* Header toolbar */}
-      {editable && (
-        <div className="event-command-panel-header" style={{ padding: "4px 8px" }}>
-          <span className="event-command-panel-title" style={{ fontSize: 11 }}>
-            Event Commands ({commands.length})
-          </span>
-          <div style={{ display: "flex", gap: 4 }}>
-            <button
-              className="event-editor-btn"
-              style={{ padding: "2px 8px", fontSize: 10 }}
-              onClick={() => setShowPicker(true)}
-              title="Insert a new command (Ins)"
-            >
-              + Insert
-            </button>
-            <button
-              className="event-editor-btn"
-              style={{ padding: "2px 8px", fontSize: 10 }}
-              onClick={() => { if (selectedCommand >= 0) handleDeleteCommand(selectedCommand); }}
-              disabled={selectedCommand < 0 || commands[selectedCommand]?.code === 0}
-              title="Delete selected command (Del)"
-            >
-              Delete
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Command list */}
-      <div className="event-command-list" style={{ maxHeight, fontFamily: "monospace", fontSize: 12 }}>
-        {toVisualBlocks(commands).map((block) => {
-          if (block.kind === "multi") {
-            return (
-              <MultiLineBlock
-                key={block.rawIndex}
-                block={block}
-                selected={selectedCommand === block.rawIndex}
-                editing={editingCommand === block.rawIndex}
-                editable={editable}
-                onSelect={() => { setSelectedCommand(block.rawIndex); setEditingCommand(null); }}
-                onStartEdit={() => setEditingCommand(block.rawIndex)}
-                onUpdateLines={(lines) => {
-                  if (!onChange) return;
-                  const contCode = PARENT_CONT[block.cmd.code]!;
-                  const newCmds: EventCommand[] = lines.map((text, idx) => ({
-                    code: idx === 0 ? block.cmd.code : contCode,
-                    indent: block.cmd.indent,
-                    parameters: [text],
-                  }));
-                  const copy = [...commands];
-                  copy.splice(block.rawIndex, 1 + block.contIndices.length, ...newCmds);
-                  onChange(copy);
-                }}
-                onStopEditing={() => setEditingCommand(null)}
-              />
+    <CommandEditingContext.Provider value={context}>
+      <div className="event-command-embed" onBlur={(event) => {
+        // Typed text counts as soon as you leave it, except to press its Cancel.
+        const next = event.relatedTarget;
+        if (next instanceof Node && event.currentTarget.querySelector(".editing")?.contains(next)) return;
+        if (event.target instanceof HTMLElement && event.target.closest(".editing")) commitDraftRef.current?.();
+      }} onKeyDown={(event) => {
+        if (event.target instanceof HTMLElement && event.target.closest("input, textarea, select")) return;
+        const ctrl = event.ctrlKey || event.metaKey;
+        const action = event.key === "Delete" ? remove
+          : event.key === "Insert" ? () => setShowPicker(true)
+            : ctrl && event.key === "c" && range ? () => setClipboard(cloneCommandBlock(commands, selected))
+              : ctrl && event.key === "v" ? paste
+                : ctrl && event.key === "d" ? duplicate : null;
+        if (!action) return;
+        event.preventDefault();
+        action();
+      }}>
+        <div className="event-command-list" tabIndex={0} aria-label="Event commands" style={{ maxHeight }}>
+          {toVisualBlocks(commands).map((block) => {
+            const index = block.rawIndex;
+            const shared = { selected: selected === index, editing: editing === index, ...draftProps };
+            return block.kind === "multi" ? (
+              <MultiLineBlock key={index} block={block} {...shared}
+                onSelect={() => select(index)}
+                onStartEdit={() => { select(index); setEditing(index); }}
+                onUpdateLines={(lines) => onChange(
+                  replaceMultiLineBlock(commands, index, lines, PARENT_CONT[block.cmd.code]!),
+                )} />
+            ) : (
+              <CommandRow key={index} index={index} command={block.cmd} {...shared}
+                onClick={() => select(index)}
+                onDoubleClick={() => { if (block.cmd.code !== 0) setEditing(index); }}
+                onAddCommand={() => { select(index); setShowPicker(true); }}
+                onParamChange={(param, value) => updateParam(index, param, value)}
+                switchNames={names.switches} variableNames={names.variables} />
             );
-          }
-          const { rawIndex: i, cmd } = block;
-          return (
-            <CommandRow
-              key={i}
-              command={cmd}
-              selected={selectedCommand === i}
-              editing={editingCommand === i && editable}
-              onClick={() => { setSelectedCommand(i); if (editingCommand !== i) setEditingCommand(null); }}
-              onDoubleClick={() => { if (editable && cmd.code !== 0) setEditingCommand(i); }}
-              onParamChange={(paramIdx, value) => handleUpdateCommandParam(i, paramIdx, value)}
-              onStopEditing={() => setEditingCommand(null)}
-            />
-          );
-        })}
-      </div>
-
-      {/* Footer hint */}
-      {editable && (
-        <div style={{ padding: "3px 8px", fontSize: 9, color: "#acb0be", borderTop: "1px solid #ccd0da" }}>
-          Dbl-click edit · Del remove · Ins insert · Ctrl+C/V copy/paste · Ctrl+D duplicate
+          })}
         </div>
-      )}
-
-      {/* Command Picker Dialog */}
-      {showPicker && editable && (
-        <EventCommandPicker
-          onSelect={handleInsertCommand}
-          onClose={() => setShowPicker(false)}
-        />
-      )}
-    </div>
+        <div className="event-command-actions event-command-embed-actions">
+          <button type="button" className="event-editor-btn event-command-action event-command-insert"
+            onClick={() => setShowPicker(true)}>+ Insert</button>
+          {actions.map(({ label, name, run, enabled }) => (
+            <button key={label} type="button" className="event-editor-btn event-command-action"
+              aria-label={name} disabled={!enabled} onClick={run}>{label}</button>
+          ))}
+        </div>
+        {showPicker && <EventCommandPicker onSelect={insertCommand} onClose={() => setShowPicker(false)} />}
+      </div>
+    </CommandEditingContext.Provider>
   );
 }

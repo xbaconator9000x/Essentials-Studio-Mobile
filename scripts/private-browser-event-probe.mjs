@@ -85,6 +85,10 @@ export function mapTreeAncestors(mapInfos, mapId) {
   }
 }
 
+export function isEmptyHeader(command) {
+  return command.parameters.length > 1 && !command.parameters[0];
+}
+
 export function expectedDialogueEdit(event, pageIndex, commandIndex, replacement) {
   if (typeof replacement !== 'string' || !replacement || replacement.includes('\n')) {
     throw new TypeError('Replacement must be one nonempty dialogue line');
@@ -97,6 +101,13 @@ export function expectedDialogueEdit(event, pageIndex, commandIndex, replacement
       typeof text.parameters?.[0] !== 'string') {
     throw new TypeError('Selected command is not an editable Show Text line');
   }
-  text.parameters[0] = replacement;
+  // RMXP keeps the first line in Show Text itself. Text saved by early versions
+  // of this app has an empty header instead, which editing removes.
+  if (isEmptyHeader(command)) {
+    list.splice(commandIndex + 1, 1);
+    // The backend numbers rows by position each time an event is loaded.
+    list.forEach((row, index) => { if (Number.isInteger(row.source_index)) row.source_index = index; });
+  }
+  command.parameters = [replacement];
   return copy;
 }

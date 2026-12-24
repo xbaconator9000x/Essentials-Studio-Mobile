@@ -1,5 +1,8 @@
 import type { EditorProps } from "../types";
-import { EditorShell, NamedIdPicker, NInput, TInput, IncDecOperand, num, str } from "../shared";
+import { useEffect, useState } from "react";
+import { loadDatabase } from "../../../../services/tauriApi";
+import { useCommandEditing } from "../../commandContext";
+import { CharacterSelect, EditorShell, NamedIdPicker, NInput, TInput, IncDecOperand, num, str } from "../shared";
 
 // --- Conditional Branch (111) ---
 export function ConditionalBranchEditor({ params, onChange, onDone, switchNames, variableNames }: EditorProps & { switchNames?: string[]; variableNames?: string[] }) {
@@ -13,13 +16,13 @@ export function ConditionalBranchEditor({ params, onChange, onDone, switchNames,
           <option value={1}>Variable</option>
           <option value={2}>Self Switch</option>
           <option value={3}>Timer</option>
-          <option value={4}>Actor</option>
-          <option value={5}>Enemy</option>
+          <option value={4}>Actor (unused by Essentials)</option>
+          <option value={5}>Enemy (unused by Essentials)</option>
           <option value={6}>Character</option>
           <option value={7}>Gold</option>
-          <option value={8}>Item</option>
-          <option value={9}>Weapon</option>
-          <option value={10}>Armor</option>
+          <option value={8}>Item (unused by Essentials)</option>
+          <option value={9}>Weapon (unused by Essentials)</option>
+          <option value={10}>Armor (unused by Essentials)</option>
           <option value={11}>Button</option>
           <option value={12}>Script</option>
         </select>
@@ -132,8 +135,7 @@ export function ConditionalBranchEditor({ params, onChange, onDone, switchNames,
       {condType === 6 && (
         <>
           <div className="cmd-param-row">
-            <NInput label="Character:" value={num(params[1])} onChange={(v) => onChange(1, v)} min={-1} />
-            <span className="cmd-param-label" style={{ fontSize: 10, color: "#8c8fa1" }}>(-1=player, 0=this)</span>
+            <CharacterSelect label="Character:" value={num(params[1])} onChange={(v) => onChange(1, v)} />
           </div>
           <div className="cmd-param-row">
             <span className="cmd-param-label">Facing:</span>
@@ -201,10 +203,20 @@ export function ConditionalBranchEditor({ params, onChange, onDone, switchNames,
 
 // --- Call Common Event (117) ---
 export function CallCommonEventEditor({ params, onChange, onDone }: EditorProps) {
+  const { projectPath } = useCommandEditing();
+  const [names, setNames] = useState<string[]>();
+  useEffect(() => {
+    if (!projectPath) return;
+    let cancelled = false;
+    loadDatabase(projectPath, "CommonEvents.rxdata")
+      .then((events) => { if (!cancelled) setNames(events.map((event) => event?.name ?? "")); })
+      .catch(() => { /* Without names the number can still be typed. */ });
+    return () => { cancelled = true; };
+  }, [projectPath]);
   return (
     <EditorShell title="Call Common Event" onDone={onDone}>
       <div className="cmd-param-row">
-        <NInput label="Common Event ID:" value={num(params[0])} onChange={(v) => onChange(0, v)} min={1} />
+        <NamedIdPicker label="Common event:" value={num(params[0])} onChange={(v) => onChange(0, v)} names={names} fallbackLabel="Common event" />
       </div>
     </EditorShell>
   );
@@ -263,9 +275,9 @@ export function ControlVariablesEditor({ params, onChange, onDone, variableNames
           <option value={0}>Constant</option>
           <option value={1}>Variable</option>
           <option value={2}>Random</option>
-          <option value={3}>Item count</option>
-          <option value={4}>Actor param</option>
-          <option value={5}>Enemy param</option>
+          <option value={3}>Item count (unused by Essentials)</option>
+          <option value={4}>Actor param (unused by Essentials)</option>
+          <option value={5}>Enemy param (unused by Essentials)</option>
           <option value={6}>Character</option>
           <option value={7}>Other</option>
         </select>
@@ -273,10 +285,12 @@ export function ControlVariablesEditor({ params, onChange, onDone, variableNames
       <div className="cmd-param-row">
         {opType === 1 ? (
           <NamedIdPicker label="Variable:" value={num(params[4])} onChange={(v) => onChange(4, v)} names={variableNames} fallbackLabel="Variable" />
-        ) : (
-          <NInput label="Value:" value={num(params[4])} onChange={(v) => onChange(4, v)} />
+        ) : opType === 6 ? (
+          <CharacterSelect label="Character:" value={num(params[4])} onChange={(v) => onChange(4, v)} />
+        ) : opType !== 7 && (
+          <NInput label={opType === 0 ? "Value:" : opType === 2 ? "From:" : "ID:"} value={num(params[4])} onChange={(v) => onChange(4, v)} />
         )}
-        {opType === 2 && <NInput label="Max:" value={num(params[5])} onChange={(v) => onChange(5, v)} />}
+        {opType === 2 && <NInput label="To:" value={num(params[5])} onChange={(v) => onChange(5, v)} />}
         {opType === 4 && (
           <select className="prop-select" value={num(params[5])} onChange={(e) => onChange(5, Number(e.target.value))}>
             <option value={0}>Level</option>
