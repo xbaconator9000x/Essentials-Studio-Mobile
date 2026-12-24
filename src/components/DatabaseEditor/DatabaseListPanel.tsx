@@ -2,6 +2,8 @@
  * Shared left-side list panel for database tabs.
  * Shows a scrollable list of [id] Name entries with selection.
  */
+import { useState } from "react";
+
 interface Props {
   items: ({ id: number; name: string } | null)[];
   selectedId: number | null;
@@ -19,6 +21,10 @@ export function DatabaseListPanel({
   onDelete,
   label = "entries",
 }: Props) {
+  const [query, setQuery] = useState("");
+  const text = query.trim().toLocaleLowerCase();
+  const matches = (id: number, name: string) => !text
+    || name.toLocaleLowerCase().includes(text) || String(id).padStart(3, "0").includes(text);
   const realCount = items.filter((x, i) => i > 0 && x != null).length;
 
   return (
@@ -35,9 +41,11 @@ export function DatabaseListPanel({
           {realCount} {label}
         </span>
       </div>
+      <input type="search" className="db-list-search" aria-label={`Search ${label}`}
+        placeholder="Search by name or number" value={query} onChange={(event) => setQuery(event.target.value)} />
       <div className="db-list-scroll" role="listbox" aria-label={label}>
         {items.map((item, i) => {
-          if (i === 0 || item == null) return null;
+          if (i === 0 || item == null || !matches(i, (item as { name: string }).name ?? "")) return null;
           return (
             <div
               key={i}

@@ -75,8 +75,6 @@ export function SystemTab({ projectPath }: Props) {
       await saveSystemData(pathRef.current, sys);
       snapshotRef.current = sys;
       setDirty(false);
-    } catch (err) {
-      setError(`Save failed: ${err}`);
     } finally {
       setLoading(false);
     }

@@ -330,3 +330,7 @@
   .script-context-menu button { min-height: 44px; font-size: 13px; }
   .global-search-input { min-height: 44px; font-size: 16px; }
 }
+
+.script-list-search { min-width: 0; margin: 4px 6px; padding: 4px 8px; border: 1px solid var(--color-surface1); border-radius: 4px; background: var(--color-base); color: var(--color-text); font: inherit; }
+.script-list-title { flex: 1; min-width: 0; }
+.script-list-more { display: none; }

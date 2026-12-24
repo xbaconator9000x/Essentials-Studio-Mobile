@@ -112,12 +112,9 @@ export function useDatabase<K extends DatabaseFilename>(
   const save = useCallback(async () => {
     try {
       setLoading(true);
-      setError(null);
       await saveDatabase(projectPath, filenameRef.current, items);
       snapshotRef.current = items; // update snapshot after successful save
       setDirty(false);
-    } catch (err) {
-      setError(`Save failed: ${err}`);
     } finally {
       setLoading(false);
     }

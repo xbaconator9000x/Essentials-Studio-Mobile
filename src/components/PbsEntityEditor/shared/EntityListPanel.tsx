@@ -3,6 +3,7 @@
  * Shows a searchable list with add/delete controls.
  */
 import { useState } from "react";
+import { confirmEditor } from "../../../services/editorDialog";
 
 interface Props<T> {
   items: T[];
@@ -90,7 +91,12 @@ export function EntityListPanel<T>({
                 {getLabel(item)}
               </span>
               <button
-                onClick={(e) => { e.stopPropagation(); onDelete(id); }}
+                className="pbs-entity-delete"
+                aria-label={`Delete ${getLabel(item)}`}
+                onClick={async (e) => {
+                  e.stopPropagation();
+                  if (await confirmEditor(`Delete ${getLabel(item)}?`)) onDelete(id);
+                }}
                 style={{
                   background: "none", border: "none", cursor: "pointer",
                   color: isSelected ? "rgba(255,255,255,0.6)" : "#acb0be",
@@ -107,6 +113,7 @@ export function EntityListPanel<T>({
       {/* Add button */}
       <div style={{ padding: "6px 8px", borderTop: "1px solid #ccd0da" }}>
         <button
+          className="pbs-entity-add"
           onClick={onAdd}
           style={{
             width: "100%", padding: "4px 0", fontSize: 11,

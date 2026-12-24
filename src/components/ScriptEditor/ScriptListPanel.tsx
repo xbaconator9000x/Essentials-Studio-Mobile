@@ -29,6 +29,9 @@ export function ScriptListPanel({
   } | null>(null);
   const [renamingId, setRenamingId] = useState<number | null>(null);
   const [renameValue, setRenameValue] = useState("");
+  const [query, setQuery] = useState("");
+  const text = query.trim().toLocaleLowerCase();
+  const visibleScripts = text ? scripts.filter((script) => script.title.toLocaleLowerCase().includes(text)) : scripts;
   const renameRef = useRef<HTMLInputElement>(null);
 
   const handleContextMenu = useCallback(
@@ -71,6 +74,7 @@ export function ScriptListPanel({
           <button
             className="script-list-add-btn"
             title="Find in all scripts (Ctrl+Shift+F)"
+            aria-label="Find text in all scripts"
             onClick={onSearchOpen}
           >
             ⌕
@@ -78,14 +82,17 @@ export function ScriptListPanel({
           <button
             className="script-list-add-btn"
             title="New script"
+            aria-label="New script"
             onClick={() => onCreate(selectedId ?? lastScriptId)}
           >
             +
           </button>
         </div>
       </div>
+      <input type="search" className="script-list-search" aria-label="Search script names"
+        placeholder="Search script names" value={query} onChange={(event) => setQuery(event.target.value)} />
       <div className="script-list-items">
-        {scripts.map((script) => (
+        {visibleScripts.map((script) => (
           <div
             key={script.id}
             className={`script-list-item${script.id === selectedId ? " selected" : ""}`}
@@ -111,7 +118,15 @@ export function ScriptListPanel({
                 {dirtyIds.has(script.id) && (
                   <span className="script-dirty-dot" title="Unsaved changes" />
                 )}
-                <span className="script-list-title">{script.title}</span>
+                <span className="script-list-title">{script.title || "(untitled)"}</span>
+                <button type="button" className="script-list-more" aria-label={`Actions for ${script.title || "untitled script"}`}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    const box = event.currentTarget.getBoundingClientRect();
+                    setContextMenu({
+                      x: Math.max(8, box.right - 180), y: Math.min(box.bottom, window.innerHeight - 170), scriptId: script.id,
+                    });
+                  }}>⋮</button>
               </>
             )}
           </div>

@@ -1,5 +1,7 @@
+import { usePhoneLayout } from "../../hooks/usePhoneLayout";
+import { useBackToClose } from "../../hooks/useBackToClose";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { confirm } from "@tauri-apps/plugin-dialog";
+import { confirmEditor } from "../../services/editorDialog";
 import type { ScriptEntry } from "../../types";
 import { collectDirtyScriptPayload } from "./scriptSavePayload";
 import {
@@ -28,7 +30,9 @@ export function ScriptEditor({ projectPath, onClose }: Props) {
   const [loadingSource, setLoadingSource] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [scriptListOpen, setScriptListOpen] = useState(false);
+  const phone = usePhoneLayout();
+  const [scriptListOpen, setScriptListOpen] = useState(phone);
+  useBackToClose(() => setScriptListOpen(true), phone && !scriptListOpen);
 
   // Cache: scriptId → source (both loaded originals and edits)
   const cacheRef = useRef<Map<number, string>>(new Map());
@@ -180,6 +184,11 @@ export function ScriptEditor({ projectPath, onClose }: Props) {
   }, [dirtyIds, selectedId]);
 
   const isDirty = dirtyIds.size > 0;
+  const requestClose = async () => {
+    if (isDirty && !(await confirmEditor("You have unsaved script changes. Discard them and close?"))) return;
+    handleCancel();
+    onClose?.();
+  };
   // Registered save must reject on failure so the global saveAll surfaces it;
   // handleSave itself returns a boolean for the OK button's close decision.
   useEditorRegistration(
@@ -207,7 +216,7 @@ export function ScriptEditor({ projectPath, onClose }: Props) {
     async (id: number) => {
       const script = scripts.find((s) => s.id === id);
       const title = script?.title ?? `#${id}`;
-      if (!(await confirm(`Delete script "${title}"?`))) return;
+      if (!(await confirmEditor(`Delete script "${title}"?`))) return;
       try {
         const updated = await deleteScript(projectPath, id);
         setScripts(updated);
@@ -418,7 +427,7 @@ export function ScriptEditor({ projectPath, onClose }: Props) {
         <button className="db-save-btn" onClick={async () => { if (await handleSave()) onClose?.(); }} disabled={saving}>
           OK
         </button>
-        <button className="db-cancel-btn" onClick={() => { handleCancel(); onClose?.(); }}>
+        <button className="db-cancel-btn" onClick={() => void requestClose()}>
           Cancel
         </button>
         <button className="db-save-btn" onClick={handleSave} disabled={!isDirty || saving}>

@@ -4,6 +4,9 @@
  * where each section (Pokémon, Moves, Abilities, Items, Types, Trainers,
  * Encounters, World, Settings) loads/saves its own set of PBS files.
  */
+import { usePhoneLayout } from "../../hooks/usePhoneLayout";
+import { useBackToClose } from "../../hooks/useBackToClose";
+import { confirmEditor } from "../../services/editorDialog";
 import { useState, useEffect, useCallback } from "react";
 import { buildPbsIndex } from "../../services/pbsIndex";
 import { useProjectSave } from "../../context/ProjectSaveContext";
@@ -52,6 +55,7 @@ const NAV_ITEMS: NavItem[] = [
 
 export function PbsEntityEditor({ projectPath, mapNames, onClose }: Props) {
   const [activeSection, setActiveSection] = useState<SectionId>("pokemon");
+  const phone = usePhoneLayout();
   const [recordsOpen, setRecordsOpen] = useState(false);
   // Shared PBS lists become an on-demand drawer on phones; specialist
   // sections without EntityListPanel retain their native record controls.
@@ -61,6 +65,7 @@ export function PbsEntityEditor({ projectPath, mapNames, onClose }: Props) {
     setActiveSection(id);
   };
   const [pbsIndex, setPbsIndex] = useState<PbsIndex>(new Map());
+  useBackToClose(() => setRecordsOpen(true), phone && !recordsOpen && hasRecordList);
   const [saving, setSaving] = useState(false);
   const { dirtyIds, saveAll, discardAll } = useProjectSave();
 
@@ -87,13 +92,13 @@ export function PbsEntityEditor({ projectPath, mapNames, onClose }: Props) {
   }, [saveAll]);
 
   // Confirm before discarding unsaved edits, then discard and close.
-  const requestClose = useCallback(() => {
+  const requestClose = useCallback(async () => {
     // Global Ctrl+S can start a write without toggling this modal's saving flag.
     if (saving || hasPendingPbsWrite()) {
       window.alert("Wait for the PBS save to finish before closing.");
       return;
     }
-    if (hasDirty && !window.confirm("You have unsaved PBS changes. Discard them and close?")) return;
+    if (hasDirty && !(await confirmEditor("You have unsaved PBS changes. Discard them and close?"))) return;
     discardAll("pbs-");
     onClose();
   }, [saving, hasDirty, discardAll, onClose]);
@@ -119,7 +124,7 @@ export function PbsEntityEditor({ projectPath, mapNames, onClose }: Props) {
               </button>
             )}
           </div>
-          <button className="pbs-entity-close" aria-label="Close PBS editor" onClick={requestClose} disabled={saving}>×</button>
+          <button className="pbs-entity-close" aria-label="Close PBS editor" onClick={() => void requestClose()} disabled={saving}>×</button>
         </div>
 
         <div className="pbs-entity-body">
@@ -178,7 +183,7 @@ export function PbsEntityEditor({ projectPath, mapNames, onClose }: Props) {
           </button>
           <button
             className="pbs-btn"
-            onClick={requestClose}
+            onClick={() => void requestClose()}
             disabled={saving}
           >
             Cancel
