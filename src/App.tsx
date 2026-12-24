@@ -45,6 +45,7 @@ import {
   rememberRecentProjectPath,
 } from "./services/recentProject";
 import { installEditorBackHandler } from "./services/editorBackNavigation";
+import { runBackHandler } from "./services/backStack";
 import { ErrorBoundary } from "./components/shared/ErrorBoundary";
 import { MobileProjectHome } from "./components/MobileProjectHome";
 import { MapThumbnailStore } from "./services/mapThumbnails";
@@ -290,6 +291,7 @@ function AppContent() {
     const handleBack = () => {
       if (!hasBackLayer()) return;
       window.history.pushState(sentinel, "", window.location.href);
+      if (runBackHandler()) return;
       window.dispatchEvent(new KeyboardEvent("keydown", {
         key: "Escape",
         bubbles: true,

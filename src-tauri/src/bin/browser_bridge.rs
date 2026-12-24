@@ -255,6 +255,14 @@ async fn dispatch(command: &str, args: &Value, root: &Path) -> Result<Value, Str
             inside(root, Path::new("Data").join(&filename).as_path())?;
             serial(database::load_database(path, filename).await)
         }
+        "save_database" => {
+            let filename: String = required(args, "filename")?;
+            if filename.contains('/') || filename.contains('\\') || !filename.ends_with(".rxdata") {
+                return Err("Invalid database filename".into());
+            }
+            inside(root, Path::new("Data").join(&filename).as_path())?;
+            serial(database::save_database(path, filename, required(args, "data")?).await)
+        }
         "load_script_list" => {
             inside(root, Path::new("Data/Scripts.rxdata"))?;
             serial(scripts::load_script_list(path).await)

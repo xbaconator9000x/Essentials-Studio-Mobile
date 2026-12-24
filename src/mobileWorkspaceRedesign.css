@@ -560,3 +560,47 @@
   .map-tree-panel--previews .map-tree-item > .map-tree-actions-button { color: var(--color-subtext1); }
   .map-tree-panel--previews .map-tree-add-btn { color: var(--color-accent); font-size: 28px; }
 }
+
+/* ── Record lists: rows big enough to tap, search always in reach ────── */
+@media (max-width: 900px) {
+  .db-mobile-header, .script-mobile-header { min-height: 44px; gap: 8px; }
+  .db-mobile-category, .db-mobile-records-toggle, .script-mobile-header > button { min-height: 38px; border-radius: 9px; font-size: 14px; }
+  .script-mobile-current { font-size: 15px; }
+  .script-editor-wrapper.scripts-open .script-list-panel { top: 45px; }
+  .db-list-search, .script-list-search, .pbs-entity-editor.records-open .pbs-entity-list input {
+    box-sizing: border-box;
+    flex: 0 0 auto;
+    min-height: 44px !important;
+    margin: 6px 10px;
+    padding: 0 12px !important;
+    border-radius: 10px !important;
+    font-size: 16px !important;
+  }
+  .pbs-entity-editor.records-open .pbs-entity-list input { margin: 0; }
+  .db-content .db-list-item, .script-list-item, .pbs-entity-list [role="option"] {
+    min-height: 48px;
+    padding: 0 14px !important;
+    font-size: 16px !important;
+  }
+  .db-list-id { font-size: 13px; }
+  .db-list-panel .db-list-toolbar button { min-height: 40px; padding: 0 14px; border-radius: 9px; font-size: 14px; }
+  .script-list-header { min-height: 44px; padding: 2px 10px; font-size: 16px; }
+  .script-list-add-btn { min-width: 44px; min-height: 40px; font-size: 22px; }
+  .script-list-item { padding-right: 0 !important; }
+  .script-list-more, .pbs-entity-delete {
+    display: block;
+    flex: 0 0 48px;
+    min-height: 48px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font-size: 22px !important;
+  }
+  .pbs-entity-list [role="option"] { padding-right: 0 !important; }
+  .pbs-entity-add { min-height: 44px; border-radius: 10px !important; font-size: 15px !important; }
+  .script-rename-input { flex: 1; min-width: 0; min-height: 40px; font-size: 16px; }
+  .script-context-menu { min-width: 172px; }
+  .db-bottom-bar, .pbs-entity-bottom-bar { min-height: 48px; }
+  .db-save-btn, .db-cancel-btn, .pbs-entity-bottom-bar .pbs-btn { min-width: 76px; min-height: 40px; border-radius: 9px; font-size: 14px; }
+  .script-code-editor .cm-editor { font-size: 14px; }
+}

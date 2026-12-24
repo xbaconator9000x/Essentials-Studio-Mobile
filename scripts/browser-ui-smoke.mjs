@@ -632,8 +632,8 @@ try {
   await dbModal.waitFor({ state: "visible", timeout: 30_000 });
   // Keep the actual database form full-width. The native category selector
   // and temporary searchable list replace the old 200px-tall list stack.
+  // Choosing a category goes straight to its records.
   await dbModal.getByRole("combobox", { name: "Database category" }).selectOption("Tilesets");
-  await dbModal.getByRole("button", { name: "Browse database records" }).click();
   const activeDbList = dbModal.locator(".db-list-panel:visible").first();
   await activeDbList.waitFor({ state: "visible", timeout: 30_000 });
   const dbMetrics = await dbModal.evaluate(element => ({
@@ -657,6 +657,12 @@ try {
   await projectTools.getByRole("button", { name: "Ruby Scripts" }).click();
   const scriptModal = page.locator(".script-editor-wrapper");
   await scriptModal.waitFor({ state: "visible", timeout: 30_000 });
+  // With no script chosen yet, the phone opens on the list, not a blank page.
+  const scriptList = scriptModal.locator(".script-list-panel");
+  await scriptList.waitFor({ state: "visible" });
+  await page.screenshot({ path: join(evidence, "browser-mobile-ruby-script-picker.png"), fullPage: true });
+  await scriptList.locator(".script-list-item").first().click();
+  await scriptList.waitFor({ state: "hidden" });
   const scriptMetrics = await scriptModal.evaluate(element => ({
     listDisplay: getComputedStyle(element.querySelector(".script-list-panel")).display,
     codeWidth: element.querySelector(".script-code-panel")?.getBoundingClientRect().width ?? 0,
@@ -665,12 +671,6 @@ try {
     "Ruby editor must devote the phone width to CodeMirror, not a permanently visible list: " +
     JSON.stringify(scriptMetrics));
   await page.screenshot({ path: join(evidence, "browser-mobile-ruby-editor.png"), fullPage: true });
-  await scriptModal.getByRole("button", { name: "Browse Ruby scripts" }).click();
-  const scriptList = scriptModal.locator(".script-list-panel");
-  await scriptList.waitFor({ state: "visible" });
-  await page.screenshot({ path: join(evidence, "browser-mobile-ruby-script-picker.png"), fullPage: true });
-  await scriptList.locator(".script-list-item").first().click();
-  await scriptList.waitFor({ state: "hidden" });
   await scriptModal.getByRole("button", { name: "Cancel" }).click();
   await scriptModal.waitFor({ state: "hidden", timeout: 15_000 });
   assert.deepEqual(pageErrors, [], "Portrait tool navigation must not produce uncaught React errors");

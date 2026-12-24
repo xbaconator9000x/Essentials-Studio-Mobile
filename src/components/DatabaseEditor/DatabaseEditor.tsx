@@ -10,6 +10,9 @@
  * saves or reverts all database tabs at once, matching the original
  * RMXP editor's window-level save behavior.
  */
+import { usePhoneLayout } from "../../hooks/usePhoneLayout";
+import { useBackToClose } from "../../hooks/useBackToClose";
+import { confirmEditor } from "../../services/editorDialog";
 import { useState, useCallback } from "react";
 import { DatabaseNamesProvider } from "./DatabaseContext";
 import { useProjectSave } from "../../context/ProjectSaveContext";
@@ -53,26 +56,39 @@ const TABS = [
 
 type TabName = (typeof TABS)[number];
 
+/** Essentials reads only these. Items, moves, trainers and the rest are PBS data. */
+const ESSENTIALS_TABS: readonly TabName[] = ["Common Events", "Tilesets", "Animations", "System"];
+const OTHER_TABS = TABS.filter((tab) => !ESSENTIALS_TABS.includes(tab));
+/** The one category that is a single form rather than a list of records. */
+const hasRecords = (tab: TabName) => tab !== "System";
+
 interface Props {
   projectPath: string;
   onClose?: () => void;
 }
 
 export function DatabaseEditor({ projectPath, onClose }: Props) {
-  const [activeTab, setActiveTab] = useState<TabName>("Actors");
+  const [activeTab, setActiveTab] = useState<TabName>("Common Events");
   const { dirtyIds, saveAll, discardAll } = useProjectSave();
   const [saving, setSaving] = useState(false);
-  const [recordsOpen, setRecordsOpen] = useState(false);
+  // Phones show one thing at a time: the list first, then the chosen record.
+  const phone = usePhoneLayout();
+  const [recordsOpen, setRecordsOpen] = useState(phone);
+  useBackToClose(() => setRecordsOpen(true), phone && !recordsOpen && hasRecords(activeTab));
 
   // Check if any database editor is dirty
   const hasAnyDirty = Array.from(dirtyIds).some(id => id.startsWith("db-"));
 
+  // A failed save must keep this screen open with the edits still in it.
+  const [saveError, setSaveError] = useState<string | null>(null);
   const handleApply = useCallback(async (): Promise<boolean> => {
     setSaving(true);
+    setSaveError(null);
     try {
       await saveAll("db-");
       return true;
-    } catch {
+    } catch (cause) {
+      setSaveError(cause instanceof Error ? cause.message : String(cause));
       return false;
     } finally {
       setSaving(false);
@@ -80,8 +96,8 @@ export function DatabaseEditor({ projectPath, onClose }: Props) {
   }, [saveAll]);
 
   // Confirm before discarding unsaved edits, then discard and close.
-  const requestClose = useCallback(() => {
-    if (hasAnyDirty && !window.confirm("You have unsaved database changes. Discard them and close?")) return;
+  const requestClose = useCallback(async () => {
+    if (hasAnyDirty && !(await confirmEditor("You have unsaved database changes. Discard them and close?"))) return;
     discardAll("db-");
     onClose?.();
   }, [hasAnyDirty, discardAll, onClose]);
@@ -100,17 +116,23 @@ export function DatabaseEditor({ projectPath, onClose }: Props) {
         <div className="db-mobile-header" role="group" aria-label="Mobile database navigation">
           <select className="db-mobile-category" aria-label="Database category" value={activeTab}
             onChange={(event) => {
-              setActiveTab(event.target.value as TabName);
-              setRecordsOpen(false);
+              const tab = event.target.value as TabName;
+              setActiveTab(tab);
+              setRecordsOpen(hasRecords(tab));
             }}>
-            {TABS.map(tab => <option key={tab} value={tab}>{tab}</option>)}
+            <optgroup label="Used by Essentials">
+              {ESSENTIALS_TABS.map(tab => <option key={tab} value={tab}>{tab}</option>)}
+            </optgroup>
+            <optgroup label="Not used by Essentials">
+              {OTHER_TABS.map(tab => <option key={tab} value={tab}>{tab}</option>)}
+            </optgroup>
           </select>
-          <button type="button" className="db-mobile-records-toggle"
+          {hasRecords(activeTab) && <button type="button" className="db-mobile-records-toggle"
             aria-label={recordsOpen ? "Close database record picker" : "Browse database records"}
             aria-expanded={recordsOpen}
             onClick={() => setRecordsOpen(open => !open)}>
             {recordsOpen ? "Close list" : "Records"}
-          </button>
+          </button>}
         </div>
         <div className="db-tabs">
           {TABS.map((tab) => {
@@ -144,12 +166,13 @@ export function DatabaseEditor({ projectPath, onClose }: Props) {
         <div style={{ display: activeTab === "Common Events" ? "contents" : "none" }}><CommonEventsTab projectPath={projectPath} /></div>
         <div style={{ display: activeTab === "System" ? "contents" : "none" }}><SystemTab projectPath={projectPath} /></div>
 
+        {saveError && <div className="db-save-error" role="alert">Not saved: {saveError}</div>}
         {/* Unified OK / Cancel / Apply bar */}
         <div className="db-bottom-bar">
           <button className="db-save-btn" onClick={async () => { if (await handleApply()) onClose?.(); }} disabled={saving}>
             OK
           </button>
-          <button className="db-cancel-btn" onClick={requestClose}>
+          <button className="db-cancel-btn" onClick={() => void requestClose()}>
             Cancel
           </button>
           <button className="db-save-btn" onClick={handleApply} disabled={!hasAnyDirty || saving}>
