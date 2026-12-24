@@ -32,7 +32,9 @@ export interface UseDatabaseResult<T> {
 
 export function useDatabase<K extends DatabaseFilename>(
   projectPath: string,
-  filename: K
+  filename: K,
+  /** Record to open on, instead of the first. */
+  initialId?: number,
 ): UseDatabaseResult<DatabaseFiles[K]> {
   type T = DatabaseFiles[K];
 
@@ -42,6 +44,7 @@ export function useDatabase<K extends DatabaseFilename>(
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const filenameRef = useRef(filename);
+  const initialIdRef = useRef(initialId);
 
   // Snapshot of last saved/loaded state for cancel support
   const snapshotRef = useRef<(T | null)[]>([]);
@@ -65,6 +68,12 @@ export function useDatabase<K extends DatabaseFilename>(
         if (cancelled) return;
         setItems(data);
         snapshotRef.current = data;
+        const wanted = initialIdRef.current;
+        initialIdRef.current = undefined;
+        if (wanted !== undefined && data[wanted] != null) {
+          setSelectedId(wanted);
+          return;
+        }
         // Auto-select first real item
         for (let i = 1; i < data.length; i++) {
           if (data[i] != null) {

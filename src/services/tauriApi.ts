@@ -32,7 +32,7 @@ const DEMO_READ_COMMANDS = new Set([
   "get_map_properties", "list_asset_files", "get_asset_path",
   "list_tileset_names", "load_script_list", "load_script_source",
   "load_database", "load_system", "list_pbs_files", "load_pbs_file",
-  "read_raw_pbs_file", "is_audio_playing",
+  "read_raw_pbs_file", "is_audio_playing", "load_map_events", "load_all_script_sources",
 ]);
 
 /** Browser development uses the local token-protected Vite proxy. Demo is read-only. */
@@ -758,6 +758,10 @@ async function mockInvoke(
         { id: 7, title: "Scene_Map" }, { id: 8, title: "Main" },
       ] satisfies ScriptEntry[];
 
+    case "load_map_events":
+      return { width: 20, height: 15, events: [] };
+    case "load_all_script_sources":
+      return [];
     case "load_script_source": {
       const sid = args?.scriptId as number;
       const mockSrc: Record<number, string> = {
@@ -884,4 +888,24 @@ async function mockInvoke(
     default:
       throw new Error(`Unknown mock command: ${cmd}`);
   }
+}
+
+// ── Project-wide reads and renames ───────────────────────────────────────────
+
+export interface MapEvents { width: number; height: number; events: RpgEvent[] }
+
+/** A map's size and every event with all of its pages. */
+export async function loadMapEvents(projectPath: string, mapId: number): Promise<MapEvents> {
+  return invoke<MapEvents>("load_map_events", { projectPath, mapId });
+}
+
+export async function loadAllScriptSources(projectPath: string): Promise<ScriptData[]> {
+  return invoke<ScriptData[]>("load_all_script_sources", { projectPath });
+}
+
+/** List the sprites, icons and cries named after a record, and rename them when `apply` is set. */
+export async function renameRecordAssets(
+  projectPath: string, kind: string, from: string, to: string, apply: boolean,
+): Promise<string[]> {
+  return invoke<string[]>("rename_record_assets", { projectPath, kind, from, to, apply });
 }

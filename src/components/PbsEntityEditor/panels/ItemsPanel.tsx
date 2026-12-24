@@ -9,6 +9,7 @@ import { EntityListPanel } from "../shared/EntityListPanel";
 import { ChipListEditor } from "../shared/ChipListEditor";
 import { buildAssetUrl } from "../../../services/assetUrl";
 import { CheckField, Field, IdInput, OptionSelect, Row2, inp } from "../shared/form";
+import { RecordIdField } from "../shared/RecordIdField";
 
 const getId = (it: ItemEntry) => it.id;
 
@@ -78,9 +79,7 @@ export function ItemsPanel() {
             </div>
 
             <Row2>
-              <Field label="Internal ID">
-                <input value={selected.id} onChange={(e) => update(selected.id, { id: e.target.value })} style={inp} />
-              </Field>
+              <RecordIdField kind="item" id={selected.id} taken={items.map(getId)} onChange={(id) => update(selected.id, { id })} />
               <Field label="Name">
                 <input value={selected.name} onChange={(e) => update(selected.id, { name: e.target.value })} style={inp} />
               </Field>

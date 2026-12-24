@@ -14,6 +14,7 @@ import { TypeChip } from "../shared/TypeChip";
 import { ChipListEditor } from "../shared/ChipListEditor";
 import { CheckField, Field, Row2, inp } from "../shared/form";
 import { EntityListPanel } from "../shared/EntityListPanel";
+import { RecordIdField } from "../shared/RecordIdField";
 
 const getId = (t: TypeEntry) => t.id;
 
@@ -165,9 +166,7 @@ export function TypesPanel() {
             </div>
 
             <Row2>
-              <Field label="Internal ID">
-                <input value={selected.id} onChange={(e) => update(selected.id, { id: e.target.value })} style={inp} />
-              </Field>
+              <RecordIdField kind="type" id={selected.id} taken={items.map(getId)} onChange={(id) => update(selected.id, { id })} />
               <Field label="Name">
                 <input value={selected.name} onChange={(e) => update(selected.id, { name: e.target.value })} style={inp} />
               </Field>

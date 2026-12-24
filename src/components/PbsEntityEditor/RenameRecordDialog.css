@@ -1,0 +1,44 @@
+.rename-record-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1250;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(env(safe-area-inset-top, 0px), 16px) 12px max(env(safe-area-inset-bottom, 0px), 12px);
+  background: rgb(0 0 0 / 45%);
+}
+.rename-record {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 480px;
+  max-height: 100%;
+  padding: 18px;
+  border-radius: 16px;
+  background: var(--color-base);
+  color: var(--color-text);
+  font-size: 15px;
+}
+.rename-record h2 { margin: 0; font-size: 19px; overflow-wrap: anywhere; }
+.rename-record label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 600; }
+.rename-record input {
+  min-height: 46px;
+  padding: 0 12px;
+  border: 1px solid var(--color-surface1);
+  border-radius: 10px;
+  background: var(--color-crust);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 16px;
+}
+.rename-record-info { min-height: 0; overflow-y: auto; }
+.rename-record p { margin: 0 0 8px; }
+.rename-record ul { margin: 0; padding: 0; list-style: none; }
+.rename-record li { padding: 6px 0; border-top: 1px solid var(--color-surface0); font-size: 13px; overflow-wrap: anywhere; }
+.rename-record li strong { display: block; }
+.rename-record-problem { color: var(--color-red, #d20f39); }
+.rename-record-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.rename-record-actions button { min-height: 44px; padding: 0 20px; border-radius: 10px; font-size: 15px; }

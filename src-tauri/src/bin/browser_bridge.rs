@@ -2,7 +2,7 @@
 //! Reuses the editor's native Rust project/PBS/Marshal commands; no alternate serializer.
 //! A selected, extracted project root is the ONLY accessible project directory.
 use base64::{engine::general_purpose::STANDARD, Engine as _};
-use essentials_studio_lib::commands::{database, pbs, project, project_archive, scripts};
+use essentials_studio_lib::commands::{database, pbs, project, project_archive, references, scripts};
 use serde::{de::DeserializeOwned, Serialize};
 use serde_json::{json, Value};
 use std::{
@@ -69,7 +69,7 @@ fn pbs_file(root: &Path, filename: &str, require_existing: bool) -> Result<(), S
         || !filename.ends_with(".txt")
         || !filename[..filename.len() - 4]
             .chars()
-            .all(|c| c.is_ascii_alphanumeric() || c == '_')
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | ' '))
     {
         return Err("Invalid PBS filename".into());
     }
@@ -229,6 +229,19 @@ async fn dispatch(command: &str, args: &Value, root: &Path) -> Result<Value, Str
             map_file(root, id)?;
             serial(project::load_event(path, id, required(args, "eventId")?).await)
         }
+        "load_map_events" => {
+            let id: i64 = required(args, "mapId")?;
+            map_file(root, id)?;
+            serial(references::load_map_events(path, id).await)
+        }
+        "load_all_script_sources" => {
+            inside(root, Path::new("Data/Scripts.rxdata"))?;
+            serial(scripts::load_all_script_sources(path).await)
+        }
+        "rename_record_assets" => serial(references::rename_record_assets(
+            path, required(args, "kind")?, required(args, "from")?,
+            required(args, "to")?, required(args, "apply")?,
+        ).await),
         "save_event" => {
             let id: i64 = required(args, "mapId")?;
             map_file(root, id)?;

@@ -21,8 +21,8 @@ fn validate_filename(filename: &str) -> Result<(), String> {
         return Err("PBS filename must end with .txt".to_string());
     }
     let stem = &filename[..filename.len() - 4];
-    if stem.is_empty() || !stem.chars().all(|c| c.is_alphanumeric() || c == '_') {
-        return Err("PBS filename must contain only alphanumeric characters and underscores".to_string());
+    if stem.is_empty() || !stem.chars().all(|c| c.is_alphanumeric() || matches!(c, '_' | '-' | ' ')) {
+        return Err("PBS filename must contain only letters, numbers, spaces, hyphens and underscores".to_string());
     }
     Ok(())
 }

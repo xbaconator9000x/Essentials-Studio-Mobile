@@ -64,16 +64,18 @@ const hasRecords = (tab: TabName) => tab !== "System";
 
 interface Props {
   projectPath: string;
+  /** Common event to open on. */
+  initialCommonEvent?: number;
   onClose?: () => void;
 }
 
-export function DatabaseEditor({ projectPath, onClose }: Props) {
+export function DatabaseEditor({ projectPath, initialCommonEvent, onClose }: Props) {
   const [activeTab, setActiveTab] = useState<TabName>("Common Events");
   const { dirtyIds, saveAll, discardAll } = useProjectSave();
   const [saving, setSaving] = useState(false);
   // Phones show one thing at a time: the list first, then the chosen record.
   const phone = usePhoneLayout();
-  const [recordsOpen, setRecordsOpen] = useState(phone);
+  const [recordsOpen, setRecordsOpen] = useState(phone && initialCommonEvent === undefined);
   useBackToClose(() => setRecordsOpen(true), phone && !recordsOpen && hasRecords(activeTab));
 
   // Check if any database editor is dirty
@@ -163,7 +165,7 @@ export function DatabaseEditor({ projectPath, onClose }: Props) {
         <div style={{ display: activeTab === "States" ? "contents" : "none" }}><StatesTab projectPath={projectPath} /></div>
         <div style={{ display: activeTab === "Animations" ? "contents" : "none" }}><AnimationsTab projectPath={projectPath} /></div>
         <div style={{ display: activeTab === "Tilesets" ? "contents" : "none" }}><TilesetsTab projectPath={projectPath} /></div>
-        <div style={{ display: activeTab === "Common Events" ? "contents" : "none" }}><CommonEventsTab projectPath={projectPath} /></div>
+        <div style={{ display: activeTab === "Common Events" ? "contents" : "none" }}><CommonEventsTab projectPath={projectPath} initialId={initialCommonEvent} /></div>
         <div style={{ display: activeTab === "System" ? "contents" : "none" }}><SystemTab projectPath={projectPath} /></div>
 
         {saveError && <div className="db-save-error" role="alert">Not saved: {saveError}</div>}

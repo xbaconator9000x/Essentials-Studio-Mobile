@@ -14,14 +14,18 @@ interface Props<T> {
   /** Optional render function for item prefix (e.g. sprite icon) */
   renderPrefix?: (item: T) => React.ReactNode;
   onSelect: (id: string) => void;
-  onAdd: () => void;
-  onDelete: (id: string) => void;
+  /** Leave out for lists that can't grow or shrink here. */
+  onAdd?: () => void;
+  onDelete?: (id: string) => void;
   loading?: boolean;
   dirty?: boolean;
   addLabel?: string;
   /** Shown above the add button, such as a choice of what to add. */
   addControl?: React.ReactNode;
 }
+
+/** Name of the extra file a record came from, if it isn't in the main one. */
+const sourceOf = (item: unknown) => (item as { sourceFile?: string }).sourceFile;
 
 export function EntityListPanel<T>({
   items, selectedId, getId, getLabel, renderPrefix,
@@ -133,7 +137,8 @@ export function EntityListPanel<T>({
               }}>
                 {getLabel(item)}
               </span>
-              <button
+              {sourceOf(item) && <span className="pbs-entity-source" title={sourceOf(item)}>{sourceOf(item)!.replace(/^[a-z]+_|\.txt$/g, "")}</span>}
+              {onDelete && (<button
                 className="pbs-entity-delete"
                 aria-label={`Delete ${getLabel(item)}`}
                 onClick={async (e) => {
@@ -147,7 +152,7 @@ export function EntityListPanel<T>({
                 }}
               >
                 ×
-              </button>
+              </button>)}
             </div>
           );
         })}
@@ -155,7 +160,7 @@ export function EntityListPanel<T>({
       </div>
 
       {/* Add button */}
-      <div className="pbs-entity-add-row" style={{ padding: "6px 8px", borderTop: "1px solid #ccd0da", display: "flex", flexDirection: "column", gap: 6 }}>
+      {onAdd && (<div className="pbs-entity-add-row" style={{ padding: "6px 8px", borderTop: "1px solid #ccd0da", display: "flex", flexDirection: "column", gap: 6 }}>
         {addControl}
         <button
           className="pbs-entity-add"
@@ -168,7 +173,7 @@ export function EntityListPanel<T>({
         >
           {addLabel}
         </button>
-      </div>
+      </div>)}
     </div>
   );
 }

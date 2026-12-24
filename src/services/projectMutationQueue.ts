@@ -26,6 +26,7 @@ export const SERIAL_PROJECT_COMMANDS = new Set([
   "save_system",
   "save_pbs_file",
   "write_raw_pbs_file",
+  "rename_record_assets",
   "save_private_project_sprite",
   "import_private_project_sprite",
   // Archive creation must snapshot a quiescent project. The subsequent

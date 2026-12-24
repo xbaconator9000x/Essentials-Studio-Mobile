@@ -7,6 +7,7 @@ import { mergeConnections, parseConnections } from "../src/services/mapConnectio
 
 const files = vi.hoisted(() => ({ current: {} as Record<string, string>, writes: [] as string[] }));
 vi.mock("../src/services/tauriApi", () => ({
+  listPbsFiles: async () => Object.keys(files.current).sort(),
   readRawPbsFile: async (_: string, name: string) => files.current[name] ?? "",
   writeRawPbsFile: async (_: string, name: string, text: string) => {
     files.writes.push(name);
@@ -314,5 +315,70 @@ describe("maps, metadata, items and connections", () => {
     expect(mergeConnections(text, all)).toBe(text);
     expect(mergeConnections(text, [{ ...all[0], offset1: 3 }]))
       .toBe(`# Header\n${SEP}\n# A to B\n1,N,3,2,S,0\n`);
+  });
+});
+
+describe("extra files from packs", () => {
+  const PACK = `[THICKLE]\nName = Thickle Plus\nTypes = GRASS\nHatchSteps = 1\n${SEP}\n[PACKMON]\nName = Packmon\nTypes = ICE\nNote = keep\n`;
+  beforeEach(() => {
+    files.current["dungeon_tilesets.txt"] = "";
+    files.current["pokemon_My Pack.txt"] = PACK;
+    files.current["pokemon_forms_My Pack.txt"] = "[SPROUTLE,7]\nFormName = Packed\n";
+  });
+
+  it("shows the record the game would use and saves it to its own file", async () => {
+    const mons = await loadPokemon("");
+    expect(mons.map((mon) => mon.name)).toEqual(["Sproutle", "Thickle Plus", "Packmon"]);
+    expect(mons[0].forms.map((form) => form.formNumber)).toEqual([2, 5, 7]);
+    await savePokemon("", mons);
+    expect(files.writes).toEqual([]);
+
+    mons[2].name = "Renamed";
+    mons[0].forms[2].formName = "Boxed";
+    await savePokemon("", mons);
+    expect(files.writes).toEqual(["pokemon_My Pack.txt", "pokemon_forms_My Pack.txt"]);
+    expect(files.current["pokemon_My Pack.txt"]).toBe(PACK.replace("Name = Packmon", "Name = Renamed"));
+  });
+
+  it("deletes a replaced record from both files", async () => {
+    await savePokemon("", (await loadPokemon("")).filter((mon) => mon.id !== "THICKLE"));
+    expect(files.current["pokemon.txt"]).not.toContain("[THICKLE]");
+    expect(files.current["pokemon_My Pack.txt"]).toBe(PACK.slice(PACK.indexOf("[PACKMON]")));
+  });
+
+  it("puts new records in the main file", async () => {
+    const mons = await loadPokemon("");
+    mons.push({ ...structuredClone(mons[1]), id: "NEWMON", name: "Newmon", sourceFile: undefined });
+    await savePokemon("", mons);
+    expect(files.writes).toEqual(["pokemon.txt"]);
+  });
+
+  it("replaces and deletes encounter lists by map", async () => {
+    files.current["encounters_My Pack.txt"] = "[2] # Meadow\nWater,2\n    100,PACKMON,5\n";
+    const maps = await loadEncounters("", new Map());
+    expect(maps.map((map) => map.tables[0].type)).toEqual(["Land", "Water"]);
+    await saveEncounters("", maps);
+    expect(files.writes).toEqual([]);
+    await saveEncounters("", maps.slice(0, 1));
+    expect(files.current["encounters.txt"]).toContain("[002,1]");
+    expect(files.current["encounters.txt"]).not.toContain("[002] ");
+    expect(files.current["encounters_My Pack.txt"]).not.toContain("PACKMON");
+  });
+
+  it("ignores extra files in versions that do not read them", async () => {
+    delete files.current["dungeon_tilesets.txt"];
+    expect((await loadPokemon("")).map((mon) => mon.name)).toEqual(["Sproutle", "Thickle"]);
+  });
+});
+
+describe("older field names", () => {
+  it("edits a move's power under the name the file uses", async () => {
+    files.current["moves.txt"] = files.current["moves.txt"].replace("Power", "BaseDamage");
+    const moves = await loadMoves("");
+    expect(moves[0].power).toBe(50);
+    moves[0].power = 60;
+    await saveMoves("", moves);
+    expect(files.current["moves.txt"]).toContain("BaseDamage = 60");
+    expect(files.current["moves.txt"]).not.toContain("Power");
   });
 });

@@ -5,6 +5,7 @@
  */
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useEditorRegistration } from "../context/ProjectSaveContext";
+import { takePendingSelection } from "../services/pbsTargets";
 import { savePbsSnapshot, snapshotPbsEntities } from "../services/pbsSaveGuards";
 
 export interface UseEntityEditorResult<T> {
@@ -74,7 +75,9 @@ export function useEntityEditor<T>(
         setItems(data);
         snapshotRef.current = snapshotPbsEntities(data);
         loadedRef.current = true;
-        if (data.length > 0) setSelectedId(getId(data[0]));
+        const wanted = takePendingSelection(registrationId);
+        const first = data.find((item) => getId(item) === wanted) ?? data[0];
+        if (first) setSelectedId(getId(first));
       })
       .catch((err) => {
         if (!cancelled) setError(String(err));
