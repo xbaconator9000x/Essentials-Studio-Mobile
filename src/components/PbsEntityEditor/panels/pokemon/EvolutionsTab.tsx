@@ -1,6 +1,6 @@
-import { useId } from "react";
+import { EVOLUTION_METHODS } from "../../../../services/pbsOptions";
 import type { Evolution } from "../../../../types/pbsEntityTypes";
-import { evInp } from "./shared";
+import { IdInput, evInp } from "../../shared/form";
 
 export function EvolutionsTab({
   evolutions,
@@ -11,32 +11,12 @@ export function EvolutionsTab({
   pokemonNames: string[];
   onChange: (evos: Evolution[]) => void;
 }) {
-  const dlId = useId();
-  const METHODS = [
-    // Level-up methods
-    "Level", "LevelMale", "LevelFemale",
-    "LevelDay", "LevelNight", "LevelMorning", "LevelAfternoon", "LevelEvening",
-    "LevelNoWeather", "LevelSun", "LevelRain", "LevelSnow", "LevelSandstorm",
-    "LevelCycling", "LevelSurfing", "LevelDiving", "LevelDarkness", "LevelDarkInParty",
-    "AttackGreater", "AtkDefEqual", "DefenseGreater",
-    "Silcoon", "Cascoon",
-    // Happiness
-    "Happiness", "HappinessDay", "HappinessNight",
-    // Item-use methods
-    "Item", "ItemMale", "ItemFemale", "ItemDay", "ItemNight", "ItemMorning",
-    // Trade methods
-    "Trade", "TradeItem", "TradeSpecies",
-    // Party/move methods
-    "HasMove", "HasMoveType", "HasInParty", "InArea", "Location",
-    // Other
-    "Beauty", "LevelAmie", "Shedinja", "None",
-  ];
-  const methodDlId = useId();
+
+  const edit = (index: number, patch: Partial<Evolution>) =>
+    onChange(evolutions.map((evo, i) => (i === index ? { ...evo, ...patch } : evo)));
 
   return (
     <div>
-      <datalist id={dlId}>{pokemonNames.map((n) => <option key={n} value={n} />)}</datalist>
-      <datalist id={methodDlId}>{METHODS.map((m) => <option key={m} value={m} />)}</datalist>
 
       <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
         {evolutions.map((evo, i) => (
@@ -44,15 +24,15 @@ export function EvolutionsTab({
             <span style={{ fontSize: 10, color: "#8c8fa1", width: 16 }}>→</span>
             <div style={{ display: "flex", flexDirection: "column", gap: 2, flex: 1 }}>
               <div style={{ display: "flex", gap: 4 }}>
-                <input list={dlId} value={evo.species ?? ""} onChange={(e) => { const next = [...evolutions]; next[i] = { ...evo, species: e.target.value }; onChange(next); }} placeholder="Species" style={{ ...evInp, flex: 1 }} />
-                <input list={methodDlId} value={evo.method ?? ""} onChange={(e) => { const next = [...evolutions]; next[i] = { ...evo, method: e.target.value }; onChange(next); }} placeholder="Method" style={{ ...evInp, flex: 1 }} />
-                <input value={evo.parameter ?? ""} onChange={(e) => { const next = [...evolutions]; next[i] = { ...evo, parameter: e.target.value }; onChange(next); }} placeholder="Param (level/item/etc)" style={{ ...evInp, flex: 1 }} />
+                <IdInput label="Pokémon" options={pokemonNames} value={evo.species} onChange={(value) => edit(i, { species: value })} placeholder="Species" style={{ ...evInp, flex: 1 }} />
+                <IdInput label="Method" options={EVOLUTION_METHODS} value={evo.method} onChange={(value) => edit(i, { method: value })} placeholder="Method" style={{ ...evInp, flex: 1 }} />
+                <input value={evo.parameter ?? ""} onChange={(e) => edit(i, { parameter: e.target.value })} aria-label="Level, item or other detail" placeholder="Level, item…" style={{ ...evInp, flex: 1 }} />
               </div>
             </div>
-            <button onClick={() => onChange(evolutions.filter((_, j) => j !== i))} style={{ background: "none", border: "none", cursor: "pointer", color: "#fe640b", fontSize: 13 }}>×</button>
+            <button className="pbs-row-remove" aria-label="Remove" onClick={() => onChange(evolutions.filter((_, j) => j !== i))} style={{ background: "none", border: "none", cursor: "pointer", color: "#fe640b", fontSize: 13 }}>×</button>
           </div>
         ))}
-        <button onClick={() => onChange([...evolutions, { species: "", method: "Level", parameter: "" }])} style={{ alignSelf: "flex-start", fontSize: 11, padding: "3px 10px", background: "#1e66f5", color: "#fff", border: "none", borderRadius: 3, cursor: "pointer" }}>
+        <button className="pbs-add-button" onClick={() => onChange([...evolutions, { species: "", method: "Level", parameter: "" }])} style={{ alignSelf: "flex-start", fontSize: 11, padding: "3px 10px", background: "#1e66f5", color: "#fff", border: "none", borderRadius: 3, cursor: "pointer" }}>
           + Add Evolution
         </button>
       </div>

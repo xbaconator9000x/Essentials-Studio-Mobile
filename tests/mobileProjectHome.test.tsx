@@ -26,11 +26,19 @@ describe("unsaved summary", () => {
 
 describe("phone project home", () => {
   const setup = (unsaved: string[], currentMapId: number | null = 12) => {
-    const props = { onContinue: vi.fn(), onSave: vi.fn() };
+    const props = { onContinue: vi.fn(), onSave: vi.fn(), onOpenPbs: vi.fn(), onOpenDatabase: vi.fn(), onOpenScripts: vi.fn(), onOpenSprites: vi.fn() };
     render(<MobileProjectHome currentMapId={currentMapId} currentMapName="Route 1" thumbnails={null}
       unsaved={unsaved} busy={false} {...props} />);
     return props;
   };
+
+  it("opens the data editors, even before a map has been opened", () => {
+    const props = setup([], null);
+    fireEvent.click(screen.getByRole("button", { name: /Game data/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Scripts/ }));
+    expect(props.onOpenPbs).toHaveBeenCalledOnce();
+    expect(props.onOpenScripts).toHaveBeenCalledOnce();
+  });
 
   it("returns to the open map and hides the unsaved card when everything is saved", () => {
     const { onContinue } = setup([]);

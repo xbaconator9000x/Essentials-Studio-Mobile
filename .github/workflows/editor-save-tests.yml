@@ -20,7 +20,7 @@ on:
       - 'package.json'
       - 'package-lock.json'
       - 'src/services/pbsSaveGuards.ts'
-      - 'src/services/pbsPreservation.ts'
+      - 'src/services/pbsText.ts'
       - 'src/services/pbsDistributor.ts'
       - 'src/components/PbsEditor/usePbsFile.ts'
       - 'src/components/PbsEditor/PbsEditor.tsx'
@@ -28,7 +28,6 @@ on:
       - 'src/components/PbsEntityEditor/PbsEntityEditor.tsx'
       - 'src/components/PbsEntityEditor/panels/SettingsPanel.tsx'
       - 'tests/pbsSaveGuards.test.mjs'
-      - 'tests/pbsPreservation.test.mjs'
       - 'src/services/projectOpenGuards.ts'
       - 'src/services/importOpenGuards.ts'
       - 'tests/importOpenGuards.test.mjs'
@@ -52,7 +51,7 @@ on:
       - 'package.json'
       - 'package-lock.json'
       - 'src/services/pbsSaveGuards.ts'
-      - 'src/services/pbsPreservation.ts'
+      - 'src/services/pbsText.ts'
       - 'src/services/pbsDistributor.ts'
       - 'src/components/PbsEditor/usePbsFile.ts'
       - 'src/components/PbsEditor/PbsEditor.tsx'
@@ -60,7 +59,6 @@ on:
       - 'src/components/PbsEntityEditor/PbsEntityEditor.tsx'
       - 'src/components/PbsEntityEditor/panels/SettingsPanel.tsx'
       - 'tests/pbsSaveGuards.test.mjs'
-      - 'tests/pbsPreservation.test.mjs'
       - 'src/services/projectOpenGuards.ts'
       - 'src/services/importOpenGuards.ts'
       - 'tests/importOpenGuards.test.mjs'
@@ -83,6 +81,6 @@ jobs:
       - name: Install frontend dependencies
         run: npm ci
       - name: Verify save errors propagate and dirty state remains set
-        run: node --experimental-strip-types --test tests/saveGuards.test.mjs tests/projectOpenGuards.test.mjs tests/importOpenGuards.test.mjs tests/pbsSaveGuards.test.mjs tests/pbsPreservation.test.mjs tests/eventSaveGuards.test.mjs tests/eventMultiLineEdit.test.mjs tests/editorDialog.test.mjs
+        run: node --experimental-strip-types --test tests/saveGuards.test.mjs tests/projectOpenGuards.test.mjs tests/importOpenGuards.test.mjs tests/pbsSaveGuards.test.mjs tests/eventSaveGuards.test.mjs tests/eventMultiLineEdit.test.mjs tests/editorDialog.test.mjs
       - name: Verify rendered event editor Save All integration
         run: npx vitest run tests/eventEditorSaveIntegration.test.tsx

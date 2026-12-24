@@ -11,13 +11,23 @@ interface Props {
   busy: boolean;
   onContinue: () => void;
   onSave: () => void;
+  onOpenPbs: () => void;
+  onOpenDatabase: () => void;
+  onOpenScripts: () => void;
+  onOpenSprites: () => void;
 }
 
 /** Top of the phone project screen: back to work, and what is not saved yet. */
 export function MobileProjectHome({
   currentMapId, currentMapName, thumbnails, unsaved, busy, onContinue, onSave,
+  onOpenPbs, onOpenDatabase, onOpenScripts, onOpenSprites,
 }: Props) {
-  if (currentMapId === null && unsaved.length === 0) return null;
+  const editors = [
+    ["Game data", "Pokémon, trainers, items", onOpenPbs],
+    ["Database", "Common events, tilesets", onOpenDatabase],
+    ["Scripts", "Ruby code", onOpenScripts],
+    ["Sprites", "Draw and edit", onOpenSprites],
+  ] as const;
   return (
     <div className="project-home">
       {currentMapId !== null && (
@@ -39,6 +49,14 @@ export function MobileProjectHome({
           <button type="button" disabled={busy} onClick={onSave}>Save now</button>
         </div>
       )}
+      <div className="project-home-editors" role="group" aria-label="Project editors">
+        {editors.map(([name, about, open]) => (
+          <button key={name} type="button" disabled={busy} onClick={open}>
+            <strong>{name}</strong>
+            <span>{about}</span>
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

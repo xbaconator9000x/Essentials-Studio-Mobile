@@ -3,22 +3,30 @@
  * - Left: list of maps
  * - Right: Properties tab + Region Map Pin tab (draggable canvas overlay)
  */
-import { useCallback, useState, useRef, useEffect } from "react";
+import { useCallback, useMemo, useState, useRef, useEffect } from "react";
 import { useEntityEditor } from "../../../hooks/useEntityEditor";
 import { useEditorRegistration } from "../../../context/ProjectSaveContext";
 import { loadMapMeta } from "../../../services/pbsUnified";
 import { saveMapMeta } from "../../../services/pbsDistributor";
 import { usePbsEntityContext } from "../PbsEntityContext";
 import type { MapMetaEntry } from "../../../types/pbsEntityTypes";
+import { mergeConnections, parseConnections } from "../../../services/mapConnections";
+import type { MapConnection } from "../../../services/mapConnections";
+import { ENVIRONMENTS, WEATHERS } from "../../../services/pbsOptions";
+import { CheckField, Field, OptionSelect, inp } from "../shared/form";
 import { EntityListPanel } from "../shared/EntityListPanel";
 import { ChipListEditor } from "../shared/ChipListEditor";
 import { readRawPbsFile, writeRawPbsFile } from "../../../services/tauriApi";
 import { buildAssetUrl } from "../../../services/assetUrl";
 
-const ENVIRONMENTS = ["None", "Grass", "TallGrass", "Rock", "Cave", "Sand", "Underwater", "Snow", "Ice", "Volcano", "Sky"] as const;
-const MAP_FLAG_OPTIONS = ["DisableBoxLink", "HideEncountersInPokedex", "MossRock", "IcedRock", "Magnetized", "HiveQueen", "NoTeleport", "NoSurf"] as const;
+const MAP_FLAG_OPTIONS = ["DisableBoxLink", "HideEncountersInPokedex", "MossRock", "IceRock", "Magnetic", "DistortionWorld", "BugContest", "BugContestReception", "ScaleWildEncounterLevels"];
+const SQUARE = 16; // Town map positions count 16 pixel squares.
 
 const getId = (m: MapMetaEntry) => String(m.mapId);
+
+const center = ([x, y]: [number, number]) => [(x + 0.5) * SQUARE, (y + 0.5) * SQUARE];
+const square = (x: number, y: number): [number, number] =>
+  [Math.max(0, Math.floor(x / SQUARE)), Math.max(0, Math.floor(y / SQUARE))];
 
 // ── Region Map Pin Editor (canvas overlay) ────────────────────────────────────
 
@@ -26,13 +34,13 @@ function RegionPinCanvas({
   projectPath,
   entries,
   selectedMapId,
-  regionIndex = 0,
+  regionIndex,
   onUpdatePin,
 }: {
   projectPath: string;
   entries: MapMetaEntry[];
   selectedMapId?: number;
-  regionIndex?: number;
+  regionIndex: number;
   onUpdatePin: (mapId: number, pos: [number, number]) => void;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -40,6 +48,10 @@ function RegionPinCanvas({
   const [dragging, setDragging] = useState<number | null>(null);
   const [imgDims, setImgDims] = useState<[number, number]>([480, 320]);
   const imgRef = useRef<HTMLImageElement | null>(null);
+
+  const pins = useMemo(
+    () => entries.filter((entry) => entry.mapPosition && (entry.region ?? 0) === regionIndex), [entries, regionIndex],
+  );
 
   // PE v21 uses mapRegion0.png, mapRegion1.png, etc. inside Town Map folder
   const townMapPath = buildAssetUrl(`${projectPath}/Graphics/UI/Town Map/mapRegion${regionIndex}.png`);
@@ -69,9 +81,8 @@ function RegionPinCanvas({
     if (imgRef.current && imgLoaded) ctx.drawImage(imgRef.current, 0, 0, w, h);
     else { ctx.fillStyle = "#2d2d3f"; ctx.fillRect(0, 0, w, h); }
 
-    for (const entry of entries) {
-      if (!entry.mapPosition) continue;
-      const [x, y] = entry.mapPosition;
+    for (const entry of pins) {
+      const [x, y] = center(entry.mapPosition!);
       const isSelected = entry.mapId === selectedMapId;
       ctx.beginPath();
       ctx.arc(x, y, isSelected ? 7 : 5, 0, Math.PI * 2);
@@ -84,10 +95,10 @@ function RegionPinCanvas({
       ctx.font = `${isSelected ? "bold " : ""}9px sans-serif`;
       ctx.fillText(String(entry.mapId), x + 7, y + 4);
     }
-  }, [entries, imgLoaded, imgDims, selectedMapId]);
+  }, [pins, imgLoaded, imgDims, selectedMapId]);
 
   // Convert mouse event position to image-space coordinates
-  const getPos = (e: React.MouseEvent<HTMLCanvasElement>): [number, number] => {
+  const getPos = (e: React.PointerEvent<HTMLCanvasElement>): [number, number] => {
     const canvas = canvasRef.current!;
     const rect = canvas.getBoundingClientRect();
     // Scale from CSS display size back to canvas logical size (image coords)
@@ -97,10 +108,10 @@ function RegionPinCanvas({
   };
 
   const findPin = (x: number, y: number): number | null => {
-    for (const entry of entries) {
-      if (!entry.mapPosition) continue;
-      const dx = entry.mapPosition[0] - x;
-      const dy = entry.mapPosition[1] - y;
+    for (const entry of pins) {
+      const [px, py] = center(entry.mapPosition!);
+      const dx = px - x;
+      const dy = py - y;
       if (Math.sqrt(dx * dx + dy * dy) < 8) return entry.mapId;
     }
     return null;
@@ -121,23 +132,24 @@ function RegionPinCanvas({
         style={{
           border: "1px solid #ccd0da", borderRadius: 4,
           cursor: dragging != null ? "grabbing" : "crosshair",
-          display: "block", maxWidth: "100%",
+          display: "block", maxWidth: "100%", touchAction: "none",
         }}
-        onMouseDown={(e) => {
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId);
           const [x, y] = getPos(e);
           const pinId = findPin(x, y);
           if (pinId != null) { setDragging(pinId); }
           else if (selectedMapId != null) {
-            onUpdatePin(selectedMapId, [x, y]);
+            onUpdatePin(selectedMapId, square(x, y));
           }
         }}
-        onMouseMove={(e) => {
+        onPointerMove={(e) => {
           if (dragging == null) return;
           const [x, y] = getPos(e);
-          onUpdatePin(dragging, [x, y]);
+          onUpdatePin(dragging, square(x, y));
         }}
-        onMouseUp={() => setDragging(null)}
-        onMouseLeave={() => setDragging(null)}
+        onPointerUp={() => setDragging(null)}
+        onPointerCancel={() => setDragging(null)}
       />
     </div>
   );
@@ -156,17 +168,18 @@ export function WorldPanel() {
   const { items, selectedId, selected, loading, error, select, update, add, remove } =
     useEntityEditor("pbs-world", getId, loadFn, saveFn);
 
+  const [newMap, setNewMap] = useState("");
+  const freeMaps = [...mapNames].filter(([id]) => !items.some((entry) => entry.mapId === id)).sort(([a], [b]) => a - b);
   const handleAdd = () => {
-    const mapId = Math.max(0, ...items.map((m) => m.mapId)) + 1;
-    add({
-      mapId, mapName: mapNames.get(mapId) ?? `Map ${mapId}`,
-      outdoor: false, showArea: false, canBicycle: false, canFly: false, canDigEscape: false,
-    });
+    const mapId = Number(newMap) || freeMaps[0]?.[0];
+    if (!mapId) return;
+    add({ mapId, mapName: mapNames.get(mapId) ?? `Map ${mapId}` });
+    setNewMap("");
   };
 
   const updatePin = (mapId: number, pos: [number, number]) => {
     const entry = items.find((m) => m.mapId === mapId);
-    if (entry) update(String(mapId), { mapPosition: pos });
+    if (entry) update(String(mapId), { mapPosition: pos, region: regionIndex });
   };
 
   return (
@@ -181,11 +194,16 @@ export function WorldPanel() {
         onDelete={remove}
         loading={loading}
         addLabel="+ Add Map"
+        addControl={freeMaps.length > 0 && (
+          <select aria-label="Map to add" value={newMap} onChange={(e) => setNewMap(e.target.value)} style={inp}>
+            {freeMaps.map(([id, name]) => <option key={id} value={id}>{id} — {name}</option>)}
+          </select>
+        )}
       />
 
       <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden" }}>
         {/* Tab bar */}
-        <div style={{ display: "flex", borderBottom: "1px solid #ccd0da", padding: "4px 12px 0", background: "#dce0e8", flexShrink: 0 }}>
+        <div className="pbs-tabs" style={{ display: "flex", borderBottom: "1px solid #ccd0da", padding: "4px 12px 0", background: "#dce0e8", flexShrink: 0 }}>
           {(["props", "pins", "connections"] as const).map((t) => (
             <button key={t} onClick={() => setTab(t)} style={{
               padding: "4px 12px", fontSize: 11, background: tab === t ? "#eff1f5" : "transparent",
@@ -238,61 +256,47 @@ export function WorldPanel() {
                     Map {selected.mapId} — {selected.mapName}
                   </div>
 
-                  {/* Boolean flags */}
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
+                  <Field label="Name shown in game">
+                    <input value={selected.mapName} onChange={(e) => update(getId(selected), { mapName: e.target.value })} style={inp} />
+                  </Field>
+
+                  <div className="pbs-check-list" style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
                     {([
-                      ["outdoor", "Outdoor"],
-                      ["showArea", "Show Area Name"],
-                      ["canBicycle", "Bicycle"],
-                      ["bicycleAlways", "Bicycle (Always)"],
-                      ["bicycleBridge", "Bicycle (Bridge only)"],
-                      ["canFly", "Fly"],
-                      ["canDigEscape", "Dig/Escape Rope"],
-                      ["safariBattle", "Safari Battle"],
-                      ["darkMap", "Dark Map"],
+                      ["outdoor", "Outdoors"],
+                      ["showArea", "Show area name on entry"],
+                      ["canBicycle", "Bicycle allowed"],
+                      ["bicycleAlways", "Bicycle forced"],
+                      ["darkMap", "Dark (needs Flash)"],
+                      ["safariMap", "Safari Zone"],
+                      ["dungeon", "Random dungeon"],
+                      ["snapEdges", "Stop camera at map edges"],
+                      ["noReflections", "No reflections"],
+                      ["stillReflections", "Still reflections"],
                     ] as [keyof MapMetaEntry, string][]).map(([key, label]) => (
-                      <label key={key} style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 12, color: "#4c4f69" }}>
-                        <input
-                          type="checkbox"
-                          checked={!!selected[key]}
-                          onChange={(e) => update(getId(selected), { [key]: e.target.checked || undefined })}
-                        />
-                        {label}
-                      </label>
+                      <CheckField key={key} label={label} checked={!!selected[key]}
+                        onChange={(checked) => update(getId(selected), { [key]: checked || undefined })} />
                     ))}
                   </div>
 
-                  <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+                  <div className="pbs-field-row" style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
                     <Field label="Environment">
-                      <select
-                        value={selected.environment ?? ""}
-                        onChange={(e) => update(getId(selected), { environment: e.target.value || undefined })}
-                        style={inp}
-                      >
-                        <option value="">—</option>
-                        {ENVIRONMENTS.map((v) => <option key={v}>{v}</option>)}
-                      </select>
+                      <OptionSelect value={selected.environment} options={ENVIRONMENTS} blank="Decided by terrain"
+                        onChange={(v) => update(getId(selected), { environment: v || undefined })} />
+                    </Field>
+                    <Field label="Battle Background">
+                      <input value={selected.battleBack ?? ""} placeholder="e.g. field" style={inp}
+                        onChange={(e) => update(getId(selected), { battleBack: e.target.value || undefined })} />
                     </Field>
                     <Field label="Weather">
-                      <select
-                        value={selected.weather ?? ""}
-                        onChange={(e) => update(getId(selected), { weather: e.target.value || undefined })}
-                        style={inp}
-                      >
-                        <option value="">None</option>
-                        {["Sun", "Rain", "LightRain", "Snow", "Blizzard", "Sandstorm", "Hail", "Fog"].map((w) => (
-                          <option key={w}>{w}</option>
-                        ))}
-                      </select>
+                      <OptionSelect value={selected.weather} options={WEATHERS} blank="None"
+                        onChange={(v) => update(getId(selected), { weather: v || undefined, weatherChance: v ? selected.weatherChance ?? 100 : undefined })} />
                     </Field>
-                    <Field label="Chance (%)">
-                      <input
-                        type="number"
-                        value={selected.weatherChance ?? ""}
-                        onChange={(e) => update(getId(selected), { weatherChance: parseInt(e.target.value, 10) || undefined })}
-                        style={{ ...inp, width: 70 }}
-                      />
-                    </Field>
+                    {selected.weather && (
+                      <Field label="Weather chance (%)">
+                        <input type="number" min={0} max={100} value={selected.weatherChance ?? 100} style={inp}
+                          onChange={(e) => update(getId(selected), { weatherChance: parseInt(e.target.value, 10) || 0 })} />
+                      </Field>
+                    )}
                   </div>
 
                   <Field label="Healing Spot (Map ID, X, Y)">
@@ -317,64 +321,43 @@ export function WorldPanel() {
                     </div>
                   </Field>
 
-                  <Field label="Region Map Position (x, y)">
-                    <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-                      <input
-                        type="number"
-                        value={selected.mapPosition?.[0] ?? ""}
-                        onChange={(e) => update(getId(selected), { mapPosition: [parseInt(e.target.value, 10) || 0, selected.mapPosition?.[1] ?? 0] })}
-                        style={{ ...inp, width: 70 }}
-                      />
-                      <span style={{ color: "#8c8fa1" }}>×</span>
-                      <input
-                        type="number"
-                        value={selected.mapPosition?.[1] ?? ""}
-                        onChange={(e) => update(getId(selected), { mapPosition: [selected.mapPosition?.[0] ?? 0, parseInt(e.target.value, 10) || 0] })}
-                        style={{ ...inp, width: 70 }}
-                      />
-                    </div>
-                  </Field>
-
-                  <Field label="Battle Background (ground, sky)">
-                    <div style={{ display: "flex", gap: 6 }}>
-                      <input
-                        value={selected.battleBacks?.ground ?? ""}
-                        onChange={(e) => update(getId(selected), { battleBacks: { ...selected.battleBacks, ground: e.target.value } })}
-                        placeholder="Ground"
-                        style={inp}
-                      />
-                      <input
-                        value={selected.battleBacks?.sky ?? ""}
-                        onChange={(e) => update(getId(selected), { battleBacks: { ...selected.battleBacks, sky: e.target.value } })}
-                        placeholder="Sky"
-                        style={inp}
-                      />
-                    </div>
-                  </Field>
-
-                  <div style={{ display: "flex", gap: 12 }}>
-                    <Field label="Default Fly Destination (Map ID)">
-                      <input
-                        type="number"
-                        value={selected.defaultFlyTo ?? ""}
-                        onChange={(e) => update(getId(selected), { defaultFlyTo: parseInt(e.target.value, 10) || undefined })}
-                        style={{ ...inp, width: 80 }}
-                      />
+                  <div className="pbs-field-row" style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+                    {(["Town map number", "Town map X (square)", "Town map Y (square)"] as const).map((label, part) => (
+                      <Field key={label} label={label}>
+                        <input type="number" min={0} style={inp}
+                          value={selected.mapPosition ? [selected.region ?? 0, ...selected.mapPosition][part] : ""}
+                          onChange={(e) => {
+                            const next = [selected.region ?? 0, ...(selected.mapPosition ?? [0, 0])];
+                            next[part] = parseInt(e.target.value, 10) || 0;
+                            update(getId(selected), { region: next[0], mapPosition: [next[1], next[2]] });
+                          }} />
+                      </Field>
+                    ))}
+                    <Field label="Dive map">
+                      <OptionSelect value={selected.diveMap ? String(selected.diveMap) : undefined} blank="None"
+                        options={[...mapNames].sort(([a], [b]) => a - b).map(([id, name]) => [String(id), `${id} — ${name}`] as const)}
+                        onChange={(v) => update(getId(selected), { diveMap: Number(v) || undefined })} />
                     </Field>
-                    <Field label="Parent Map ID">
-                      <input
-                        type="number"
-                        value={selected.parent ?? ""}
-                        onChange={(e) => update(getId(selected), { parent: parseInt(e.target.value, 10) || undefined })}
-                        style={{ ...inp, width: 80 }}
-                      />
-                    </Field>
+                  </div>
+
+                  <div className="pbs-field-row" style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+                    {([
+                      ["wildBattleBGM", "Wild battle music"],
+                      ["trainerBattleBGM", "Trainer battle music"],
+                      ["wildVictoryBGM", "Wild victory music"],
+                      ["trainerVictoryBGM", "Trainer victory music"],
+                    ] as [keyof MapMetaEntry, string][]).map(([key, label]) => (
+                      <Field key={key} label={label}>
+                        <input value={(selected[key] as string | undefined) ?? ""} placeholder="Game default" style={inp}
+                          onChange={(e) => update(getId(selected), { [key]: e.target.value || undefined })} />
+                      </Field>
+                    ))}
                   </div>
 
                   <Field label="Map Flags">
                     <ChipListEditor
                       values={selected.mapFlags ?? []}
-                      options={[...MAP_FLAG_OPTIONS]}
+                      options={MAP_FLAG_OPTIONS}
                       onChange={(v) => update(getId(selected), { mapFlags: v.length ? v : undefined })}
                       placeholder="e.g. DisableBoxLink…"
                     />
@@ -391,42 +374,8 @@ export function WorldPanel() {
 
 // ── Map Connections Editor ────────────────────────────────────────────────────
 
-interface MapConnection {
-  map1: number;
-  dir1: string;
-  offset1: number;
-  map2: number;
-  dir2: string;
-  offset2: number;
-}
-
 const DIRS = ["N", "S", "E", "W"] as const;
 const OPPOSITE: Record<string, string> = { N: "S", S: "N", E: "W", W: "E" };
-
-function parseConnections(raw: string): MapConnection[] {
-  return raw.split("\n")
-    .map((l) => l.replace(/#.*$/, "").trim())
-    .filter(Boolean)
-    .map((line) => {
-      const p = line.split(",").map((s) => s.trim());
-      if (p.length < 6) return null;
-      return {
-        map1: parseInt(p[0], 10),
-        dir1: p[1],
-        offset1: parseInt(p[2], 10),
-        map2: parseInt(p[3], 10),
-        dir2: p[4],
-        offset2: parseInt(p[5], 10),
-      };
-    })
-    .filter((c): c is MapConnection => c !== null && !isNaN(c.map1) && !isNaN(c.map2));
-}
-
-function serializeConnections(conns: MapConnection[]): string {
-  return conns
-    .map((c) => `${c.map1},${c.dir1},${c.offset1},${c.map2},${c.dir2},${c.offset2}`)
-    .join("\n") + (conns.length ? "\n" : "");
-}
 
 // ── Connections: visual canvas diagram ───────────────────────────────────────
 
@@ -645,8 +594,13 @@ function ConnectionsEditor({ projectPath, mapNames, entries }: { projectPath: st
       throw new Error(msg);
     }
     try {
-      await writeRawPbsFile(projectPath, "map_connections.txt", serializeConnections(connections));
-      snapshotRef.current = connections;
+      const text = await readRawPbsFile(projectPath, "map_connections.txt");
+      const merged = mergeConnections(text, connections);
+      if (merged !== text) await writeRawPbsFile(projectPath, "map_connections.txt", merged);
+      // Line numbers move when rows are added or removed, so read them again.
+      const saved = parseConnections(merged);
+      setConnections(saved);
+      snapshotRef.current = saved;
       setDirty(false);
     } catch (e) { setError(String(e)); throw e; }
   };
@@ -685,7 +639,7 @@ function ConnectionsEditor({ projectPath, mapNames, entries }: { projectPath: st
       {error && <div style={{ color: "#d20f39", fontSize: 12 }}>{error}</div>}
       <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
         <span style={{ fontSize: 12, fontWeight: 700, color: "#4c4f69" }}>Map Connections ({connections.length})</span>
-        <button onClick={add} style={{ fontSize: 11, padding: "3px 10px", background: "#1e66f5", color: "#fff", border: "none", borderRadius: 3, cursor: "pointer" }}>+ Add</button>
+        <button className="pbs-add-button" onClick={add} style={{ fontSize: 11, padding: "3px 10px", background: "#1e66f5", color: "#fff", border: "none", borderRadius: 3, cursor: "pointer" }}>+ Add</button>
         {dirty && <button onClick={save} style={{ fontSize: 11, padding: "3px 10px", background: "#40a02b", color: "#fff", border: "none", borderRadius: 3, cursor: "pointer" }}>Save</button>}
         <div style={{ marginLeft: "auto", display: "flex", gap: 4 }}>
           {(["table", "visual"] as const).map((mode) => (
@@ -703,7 +657,7 @@ function ConnectionsEditor({ projectPath, mapNames, entries }: { projectPath: st
         <ConnectionsDiagram connections={connections} mapNames={mapNames} entries={entries} />
       ) : (
         <div style={{ overflowX: "auto" }}>
-          <table style={{ borderCollapse: "collapse", fontSize: 11, width: "100%" }}>
+          <table className="pbs-connections" style={{ borderCollapse: "collapse", fontSize: 11, width: "100%" }}>
             <thead>
               <tr style={{ background: "#dce0e8" }}>
                 {["Map A", "Dir", "Offset", "Map B", "Dir", "Offset", ""].map((h, i) => (
@@ -715,35 +669,35 @@ function ConnectionsEditor({ projectPath, mapNames, entries }: { projectPath: st
               {connections.map((c, i) => (
                 <tr key={i} style={{ background: i % 2 === 0 ? "#fff" : "#f8f9fc" }}>
                   <td style={{ padding: "3px 6px" }}>
-                    <select value={c.map1} onChange={(e) => update(i, { map1: parseInt(e.target.value, 10) })} style={cellSel}>
+                    <select aria-label="First map" value={c.map1} onChange={(e) => update(i, { map1: parseInt(e.target.value, 10) })} style={cellSel}>
                       {mapIds.map((id) => <option key={id} value={id}>{mapLabel(id)}</option>)}
                       {!mapNames.has(c.map1) && <option value={c.map1}>{c.map1}</option>}
                     </select>
                   </td>
                   <td style={{ padding: "3px 6px" }}>
-                    <select value={c.dir1} onChange={(e) => { const d = e.target.value; update(i, { dir1: d, dir2: OPPOSITE[d] ?? c.dir2 }); }} style={{ ...cellSel, width: 52 }}>
+                    <select aria-label="Side of first map" value={c.dir1} onChange={(e) => { const d = e.target.value; update(i, { dir1: d, dir2: OPPOSITE[d] ?? c.dir2 }); }} style={{ ...cellSel, width: 52 }}>
                       {DIRS.map((d) => <option key={d}>{d}</option>)}
                     </select>
                   </td>
                   <td style={{ padding: "3px 6px" }}>
-                    <input type="number" value={c.offset1} onChange={(e) => update(i, { offset1: parseInt(e.target.value, 10) || 0 })} style={{ ...cellSel, width: 60 }} />
+                    <input type="number" aria-label="First map offset" value={c.offset1} onChange={(e) => update(i, { offset1: parseInt(e.target.value, 10) || 0 })} style={{ ...cellSel, width: 60 }} />
                   </td>
                   <td style={{ padding: "3px 6px" }}>
-                    <select value={c.map2} onChange={(e) => update(i, { map2: parseInt(e.target.value, 10) })} style={cellSel}>
+                    <select aria-label="Second map" value={c.map2} onChange={(e) => update(i, { map2: parseInt(e.target.value, 10) })} style={cellSel}>
                       {mapIds.map((id) => <option key={id} value={id}>{mapLabel(id)}</option>)}
                       {!mapNames.has(c.map2) && <option value={c.map2}>{c.map2}</option>}
                     </select>
                   </td>
                   <td style={{ padding: "3px 6px" }}>
-                    <select value={c.dir2} onChange={(e) => update(i, { dir2: e.target.value })} style={{ ...cellSel, width: 52 }}>
+                    <select aria-label="Side of second map" value={c.dir2} onChange={(e) => update(i, { dir2: e.target.value })} style={{ ...cellSel, width: 52 }}>
                       {DIRS.map((d) => <option key={d}>{d}</option>)}
                     </select>
                   </td>
                   <td style={{ padding: "3px 6px" }}>
-                    <input type="number" value={c.offset2} onChange={(e) => update(i, { offset2: parseInt(e.target.value, 10) || 0 })} style={{ ...cellSel, width: 60 }} />
+                    <input type="number" aria-label="Second map offset" value={c.offset2} onChange={(e) => update(i, { offset2: parseInt(e.target.value, 10) || 0 })} style={{ ...cellSel, width: 60 }} />
                   </td>
                   <td style={{ padding: "3px 6px" }}>
-                    <button onClick={() => remove(i)} style={{ background: "none", border: "none", cursor: "pointer", color: "#fe640b", fontSize: 14 }}>×</button>
+                    <button className="pbs-row-remove" aria-label="Remove" onClick={() => remove(i)} style={{ background: "none", border: "none", cursor: "pointer", color: "#fe640b", fontSize: 14 }}>×</button>
                   </td>
                 </tr>
               ))}
@@ -761,17 +715,4 @@ function ConnectionsEditor({ projectPath, mapNames, entries }: { projectPath: st
 const cellSel: React.CSSProperties = {
   padding: "2px 5px", fontSize: 11, border: "1px solid #ccd0da", borderRadius: 3,
   background: "#fff", color: "#4c4f69", boxSizing: "border-box", width: "100%",
-};
-
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
-      <label style={{ fontSize: 11, fontWeight: 600, color: "#5c5f77" }}>{label}</label>
-      {children}
-    </div>
-  );
-}
-const inp: React.CSSProperties = {
-  padding: "4px 8px", fontSize: 12, border: "1px solid #ccd0da", borderRadius: 4,
-  background: "#fff", color: "#4c4f69", width: "100%", boxSizing: "border-box",
 };

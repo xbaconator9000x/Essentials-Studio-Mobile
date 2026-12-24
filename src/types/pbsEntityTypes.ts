@@ -37,8 +37,10 @@ export interface PokemonMetrics {
 }
 
 export interface PokemonForm {
+  /** The number after the species in `[PIKACHU,2]`. Files may skip numbers. */
+  formNumber: number;
   formName: string;
-  type1: string;
+  type1?: string;       // unset: same types as the base species
   type2?: string;
   baseStats?: BaseStats;
   abilities?: string[];
@@ -62,7 +64,7 @@ export interface PokemonEntry {
   evYield: string;      // raw PBS "STAT_NAME,n[,STAT_NAME,n]" e.g. "SPECIAL_ATTACK,1"
   abilities: string[];
   hiddenAbility?: string;
-  genderRatio: string;  // AlwaysMale | AlwaysFemale | FemaleOneEighth | etc.
+  genderRatio: string;  // AlwaysMale | FemaleOneEighth | Female25Percent | etc.
   catchRate: number;
   happiness: number;
   expYield: number;
@@ -122,7 +124,7 @@ export interface ItemEntry {
   id: string;
   name: string;
   namePlural: string;
-  pocket: number;        // 1=Items 2=Medicine 3=PokéBalls 4=TMs 5=Berries 6=Mail 7=BattleItems 8=KeyItems
+  pocket: string;        // a number up to v21.1, a name such as Medicine from v22
   price: number;
   sellPrice?: number;    // defaults to half of price
   bpPrice?: number;      // Battle Points cost
@@ -186,11 +188,11 @@ export interface TrainerTypeEntry {
   name: string;
   gender: string;         // Male | Female | Unknown
   baseMoney: number;
-  skillLevel: number;
+  skillLevel?: number;    // unset: Essentials uses the base money
   battleBGM?: string;
   victoryBGM?: string;    // was victorySE — wiki says VictoryBGM
   introBGM?: string;      // was introSE — wiki says IntroBGM
-  maxSize?: number;
+  pokeBall?: string;
   flags?: string[];       // AI flags
 }
 
@@ -218,38 +220,41 @@ export interface EncounterEntry {
 
 // ── World (Map Metadata) ───────────────────────────────────────────────────────
 
-export interface BattleBack {
-  ground?: string;
-  sky?: string;
-}
-
 export interface MapMetaEntry {
   mapId: number;
-  mapName: string;          // from map list
-  outdoor: boolean;
-  showArea: boolean;
-  canBicycle: boolean;
-  bicycleAlways?: boolean;  // cycling always allowed (overrides outdoor restriction)
-  bicycleBridge?: boolean;  // cycling only on bridge tiles
-  canFly: boolean;
-  canDigEscape: boolean;
-  healingSpot?: [number, number, number]; // [mapId, x, y] — Poké Center teleport destination
+  mapName: string;          // name shown in game
+  outdoor?: boolean;
+  showArea?: boolean;
+  canBicycle?: boolean;
+  bicycleAlways?: boolean;  // cycling is forced on this map
+  safariMap?: boolean;
+  darkMap?: boolean;
+  dungeon?: boolean;        // randomly generated layout
+  snapEdges?: boolean;
+  noReflections?: boolean;
+  stillReflections?: boolean;
+  healingSpot?: [number, number, number]; // [mapId, x, y]
   weather?: string;
   weatherChance?: number;
-  environment?: string;     // None|Grass|TallGrass|Rock|Cave|Sand|Underwater|Snow|Ice|Volcano|Sky
-  mapPosition?: [number, number]; // region map pin (x, y)
-  mapSize?: [number, number];     // width, height for connection display
-  battleBacks?: BattleBack;
-  defaultFlyTo?: number;
-  parent?: number;
-  safariBattle?: boolean;
-  darkMap?: boolean;
-  mapFlags?: string[];      // DisableBoxLink | HideEncountersInPokedex | MossRock | etc.
+  environment?: string;
+  region?: number;          // which town map the position is on
+  mapPosition?: [number, number]; // town map square
+  mapSize?: string;         // "width,mask", kept as text: the mask can start with 0
+  battleBack?: string;
+  diveMap?: number;
+  locationSign?: string;    // v22
+  wildBattleBGM?: string;
+  trainerBattleBGM?: string;
+  wildVictoryBGM?: string;
+  trainerVictoryBGM?: string;
+  wildCaptureME?: string;
+  mapFlags?: string[];
 }
 
 // ── Global Metadata ───────────────────────────────────────────────────────────
 
 export interface PlayerChar {
+  number: number;           // section number, 1 for player A
   trainerType: string;
   walkCharset: string;
   runCharset?: string;
@@ -258,19 +263,17 @@ export interface PlayerChar {
   diveCharset?: string;
   fishCharset?: string;
   surfFishCharset?: string;
-  home?: [number, number, number, string]; // [mapId, x, y, direction] override
+  home?: [number, number, number, string]; // [mapId, x, y, direction 2/4/6/8] override
 }
 
 export interface MetadataEntry {
   startingMap: number;
   startingX: number;
   startingY: number;
-  startingDirection: string;  // Up | Down | Left | Right (or numeric)
+  startingDirection: string;  // 2 down, 4 left, 6 right, 8 up
   startMoney?: number;
   startItemStorage?: string[];
   storageCreator?: string;
-  regionMaps: string[];
-  townMapBitmap?: string;
   wildBattleBGM?: string;
   trainerBattleBGM?: string;
   wildVictoryBGM?: string;

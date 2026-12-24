@@ -1,5 +1,5 @@
-import { useId } from "react";
 import type { LearnMove } from "../../../../types/pbsEntityTypes";
+import { IdInput } from "../../shared/form";
 
 export function LearnsetTable({
   moves,
@@ -10,7 +10,6 @@ export function LearnsetTable({
   moveNames: string[];
   onChange: (m: LearnMove[]) => void;
 }) {
-  const dlId = useId();
   // Display sorted by level, but keep each row's identity tied to its index in
   // the backing `moves` array. Editing operates on that original index, and rows
   // are keyed by it, so a re-sort never reassigns an edit to a different move.
@@ -30,8 +29,7 @@ export function LearnsetTable({
 
   return (
     <div>
-      <datalist id={dlId}>{moveNames.map((n) => <option key={n} value={n} />)}</datalist>
-      <div style={{ maxHeight: 240, overflowY: "auto", border: "1px solid #ccd0da", borderRadius: 4 }}>
+      <div style={{ overflowY: "auto", border: "1px solid #ccd0da", borderRadius: 4 }}>
         <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 11 }}>
           <thead>
             <tr style={{ background: "#e6e9ef", position: "sticky", top: 0 }}>
@@ -52,22 +50,19 @@ export function LearnsetTable({
                   />
                 </td>
                 <td style={{ padding: "2px 8px" }}>
-                  <input
-                    list={dlId}
-                    value={m.move}
-                    onChange={(e) => updateMove(i, { move: e.target.value })}
+                  <IdInput label="Move" options={moveNames} value={m.move} onChange={(value) => updateMove(i, { move: value })}
                     style={{ width: "100%", padding: "1px 4px", fontSize: 11, border: "1px solid #ccd0da", borderRadius: 3, background: "#fff", color: "#4c4f69", boxSizing: "border-box" }}
                   />
                 </td>
                 <td style={{ padding: "2px 4px", textAlign: "center" }}>
-                  <button onClick={() => removeMove(i)} style={{ background: "none", border: "none", cursor: "pointer", color: "#fe640b", fontSize: 13 }}>×</button>
+                  <button className="pbs-row-remove" aria-label="Remove" onClick={() => removeMove(i)} style={{ background: "none", border: "none", cursor: "pointer", color: "#fe640b", fontSize: 13 }}>×</button>
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      <button onClick={addMove} style={{ marginTop: 6, fontSize: 11, padding: "3px 10px", background: "#1e66f5", color: "#fff", border: "none", borderRadius: 3, cursor: "pointer" }}>
+      <button className="pbs-add-button" onClick={addMove} style={{ marginTop: 6, fontSize: 11, padding: "3px 10px", background: "#1e66f5", color: "#fff", border: "none", borderRadius: 3, cursor: "pointer" }}>
         + Add move
       </button>
     </div>

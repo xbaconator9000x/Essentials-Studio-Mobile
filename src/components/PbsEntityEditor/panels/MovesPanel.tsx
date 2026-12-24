@@ -1,4 +1,4 @@
-import { useCallback, useId } from "react";
+import { useCallback } from "react";
 import { useEntityEditor } from "../../../hooks/useEntityEditor";
 import { loadMoves } from "../../../services/pbsUnified";
 import { saveMoves } from "../../../services/pbsDistributor";
@@ -7,6 +7,7 @@ import type { MoveEntry } from "../../../types/pbsEntityTypes";
 import { EntityListPanel } from "../shared/EntityListPanel";
 import { TypeChip } from "../shared/TypeChip";
 import { ChipListEditor } from "../shared/ChipListEditor";
+import { Field, IdInput, Row2, inp } from "../shared/form";
 
 const getId = (m: MoveEntry) => m.id;
 
@@ -53,8 +54,6 @@ const FUNCTION_CODES = [
 export function MovesPanel() {
   const { projectPath, pbsIndex } = usePbsEntityContext();
   const typeNames = pbsIndex.get("types.txt") ?? [];
-  const typesDatalisId = useId();
-  const funcCodeDlId = useId();
 
   const loadFn = useCallback(() => loadMoves(projectPath), [projectPath]);
   const saveFn = useCallback((items: MoveEntry[]) => saveMoves(projectPath, items), [projectPath]);
@@ -113,8 +112,7 @@ export function MovesPanel() {
             <Row2>
               <Field label="Type">
                 <>
-                  <datalist id={typesDatalisId}>{typeNames.map((t) => <option key={t} value={t} />)}</datalist>
-                  <input list={typesDatalisId} value={selected.type} onChange={(e) => update(selected.id, { type: e.target.value })} style={inp} />
+                  <IdInput label="Type" options={typeNames} value={selected.type} onChange={(value) => update(selected.id, { type: value })} style={inp} />
                 </>
               </Field>
               <Field label="Category">
@@ -151,8 +149,7 @@ export function MovesPanel() {
                 </select>
               </Field>
               <Field label="Function Code">
-                <datalist id={funcCodeDlId}>{FUNCTION_CODES.map((c) => <option key={c} value={c} />)}</datalist>
-                <input list={funcCodeDlId} value={selected.functionCode} onChange={(e) => update(selected.id, { functionCode: e.target.value })} style={inp} />
+                <IdInput label="Function code" options={FUNCTION_CODES} value={selected.functionCode} onChange={(value) => update(selected.id, { functionCode: value })} style={inp} />
               </Field>
               <Field label="Effect Chance (%)">
                 <input
@@ -187,22 +184,5 @@ export function MovesPanel() {
   );
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
-      <label style={{ fontSize: 11, fontWeight: 600, color: "#5c5f77" }}>{label}</label>
-      {children}
-    </div>
-  );
-}
 
-function Row2({ children }: { children: React.ReactNode }) {
-  return <div style={{ display: "flex", gap: 12 }}>{children}</div>;
-}
 
-const inp: React.CSSProperties = {
-  padding: "4px 8px", fontSize: 12,
-  border: "1px solid #ccd0da", borderRadius: 4,
-  background: "#fff", color: "#4c4f69",
-  width: "100%", boxSizing: "border-box",
-};

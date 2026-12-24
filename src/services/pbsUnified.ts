@@ -1,28 +1,32 @@
 /**
- * PBS Unified Loader — merges raw PbsSection[] from PBS files into typed entities.
- * Handles PE v21.1 actual field names and formats.
+ * PBS Unified Loader — merges raw PBS sections into typed entities.
+ *
+ * The `read*` functions are pure so saving can re-read a file and compare it
+ * with the editor. Field names cover Essentials v20 to v22.
  */
-import { loadPbsFile, readRawPbsFile } from "./tauriApi";
-import type { PbsField } from "../types/pbsTypes";
+import { readRawPbsFile } from "./tauriApi";
+import { assertCurrentPbsLayout, normalizePbsHeader, parsePbsText } from "./pbsText";
+import { parseEncounters } from "./pbsEncounters";
+import type { PbsField, PbsSection } from "../types/pbsTypes";
 import type {
   PokemonEntry, MoveEntry, AbilityEntry, ItemEntry, TypeEntry,
   TrainerEntry, TrainerTypeEntry, EncounterEntry,
   MapMetaEntry, MetadataEntry, PlayerChar,
-  BaseStats, LearnMove, Evolution, PokemonForm, TrainerPokemon, EncounterTable,
+  BaseStats, LearnMove, Evolution, PokemonForm, TrainerPokemon,
 } from "../types/pbsEntityTypes";
 
 // ── Field helpers ─────────────────────────────────────────────────────────────
 
 // Loaders call field*(sec.fields, ...) dozens of times per section. A naive
 // .find() is O(n) per call; cache a key→value Map per fields array (keyed on the
-// array's identity so it's GC'd with the section). First match wins, matching the
-// previous .find() semantics for keys that appear more than once.
+// array's identity so it's GC'd with the section). The last copy of a repeated key
+// wins, as it does in the Essentials compiler.
 const fieldMapCache = new WeakMap<PbsField[], Map<string, string>>();
 function fieldMap(fields: PbsField[]): Map<string, string> {
   let m = fieldMapCache.get(fields);
   if (!m) {
     m = new Map();
-    for (const f of fields) if (!m.has(f.key)) m.set(f.key, f.value);
+    for (const f of fields) m.set(f.key, f.value);
     fieldMapCache.set(fields, m);
   }
   return m;
@@ -36,11 +40,27 @@ function fieldOr(fields: PbsField[], key: string, fallback: string): string {
   return fieldMap(fields).get(key) ?? fallback;
 }
 
-function fieldNum(fields: PbsField[], key: string, fallback = 0): number {
-  const v = fieldMap(fields).get(key);
-  if (!v) return fallback;
-  const n = parseFloat(v);
+function fieldNum(fields: PbsField[], key: string, fallback: number): number;
+function fieldNum(fields: PbsField[], key: string): number | undefined;
+function fieldNum(fields: PbsField[], key: string, fallback?: number): number | undefined {
+  const n = parseFloat(field(fields, key));
   return isNaN(n) ? fallback : n;
+}
+
+/** First of several names a field has had across versions. */
+function fieldAny(fields: PbsField[], ...keys: string[]): string {
+  return keys.map((key) => field(fields, key)).find(Boolean) ?? "";
+}
+
+/** Read one PBS file, refusing layouts this editor would misread. */
+export function readPbsSections(filename: string, text: string): PbsSection[] {
+  const parsed = parsePbsText(text);
+  assertCurrentPbsLayout(filename, text, parsed);
+  return parsed.sections;
+}
+
+async function loadSections(projectPath: string, filename: string): Promise<PbsSection[]> {
+  return readPbsSections(filename, await readRawPbsFile(projectPath, filename));
 }
 
 function fieldBool(fields: PbsField[], key: string): boolean {
@@ -71,6 +91,12 @@ export function parseBaseStats(csv: string): BaseStats {
   };
 }
 
+/** IVs and EVs may give one number for every stat. */
+function parseSpread(csv: string): BaseStats {
+  const stats = csv.split(",");
+  return parseBaseStats(Array.from({ length: 6 }, (_, i) => stats[i]?.trim() || stats[0]).join(","));
+}
+
 export function serializeBaseStats(s: BaseStats): string {
   // Write in PE order: HP, Atk, Def, Spe, SpAtk, SpDef
   return `${s.hp},${s.atk},${s.def},${s.spe},${s.spa},${s.spd}`;
@@ -91,18 +117,32 @@ export function serializeMoves(moves: LearnMove[]): string {
   return moves.map((m) => `${m.level},${m.move}`).join(",");
 }
 
-/** Parse "SPECIES,Method,Param,..." evolution string */
+/** Parse "SPECIES,Method,Param,...". The parameter may be blank: "ALAKAZAM,Trade,". */
 export function parseEvolutions(raw: string): Evolution[] {
-  const parts = raw.split(",").map((p) => p.trim()).filter(Boolean);
+  if (!raw.trim()) return [];
+  const parts = raw.split(",").map((p) => p.trim());
   const evolutions: Evolution[] = [];
-  for (let i = 0; i + 2 < parts.length; i += 3) {
-    evolutions.push({ species: parts[i], method: parts[i + 1], parameter: parts[i + 2] });
+  for (let i = 0; i + 1 < parts.length; i += 3) {
+    evolutions.push({ species: parts[i], method: parts[i + 1], parameter: parts[i + 2] ?? "" });
   }
   return evolutions;
 }
 
+/** v22 writes one `Evolution` line per evolution; earlier versions use one list. */
+function readEvolutions(fields: PbsField[]): Evolution[] {
+  const joined = field(fields, "Evolutions");
+  if (joined) return parseEvolutions(joined);
+  return fields.filter((f) => f.key === "Evolution").flatMap((f) => parseEvolutions(f.value));
+}
+
 export function serializeEvolutions(evolutions: Evolution[]): string {
   return evolutions.map((e) => `${e.species},${e.method},${e.parameter}`).join(",");
+}
+
+/** One "SPECIES,Method[,Param]" value per evolution, as v22 writes them. */
+export function splitEvolutions(joined: string): string[] {
+  return parseEvolutions(joined).map((e) =>
+    [e.species, e.method, e.parameter].filter(Boolean).join(","));
 }
 
 /** Parse trainer header "TYPE,Name[,Version]" */
@@ -178,94 +218,16 @@ export function parseTrainerTeam(fields: PbsField[]): TrainerPokemon[] {
           current.shadow = f.value.toLowerCase() === "yes" || f.value.toLowerCase() === "true";
           break;
         case "IV":
-          current.ivs = parseBaseStats(f.value);
+          current.ivs = parseSpread(f.value);
           break;
         case "EV":
-          current.evs = parseBaseStats(f.value);
+          current.evs = parseSpread(f.value);
           break;
       }
     }
   }
   if (current) team.push(current);
   return team;
-}
-
-// ── Encounters raw parser ─────────────────────────────────────────────────────
-
-/**
- * Parse PE v21.1 encounters.txt raw format.
- * Format:
- *   [MapID] # optional comment          — or [MapID,Version]
- *   EncounterType[,density]             — density is optional
- *       probability,SPECIES,minLevel[,maxLevel]
- */
-export function parseEncountersRaw(text: string): EncounterEntry[] {
-  const entries: EncounterEntry[] = [];
-  let current: EncounterEntry | null = null;
-  let currentTable: EncounterTable | null = null;
-
-  const ENCOUNTER_TYPES = new Set([
-    "Land", "LandMorning", "LandDay", "LandAfternoon", "LandEvening", "LandNight", "LandDusk",
-    "Water", "Cave", "CaveNight",
-    "OldRod", "GoodRod", "SuperRod",
-    "BugContest", "RockSmash",
-    "Headbutt", "HeadbuttLow", "HeadbuttHigh",
-    "PokeRadar",
-    "Swarm", "SwarmMorning", "SwarmDay", "SwarmNight",
-  ]);
-
-  for (const rawLine of text.split("\n")) {
-    const line = rawLine.trimEnd();
-    const trimmed = line.trim();
-
-    if (!trimmed || trimmed.startsWith("#")) continue;
-
-    // Section header: [MapID] or [MapID,Version]
-    const headerMatch = trimmed.match(/^\[(\d+)(?:,(\d+))?\]/);
-    if (headerMatch) {
-      if (currentTable && current) current.tables.push(currentTable);
-      if (current) entries.push(current);
-      currentTable = null;
-      const mapId = parseInt(headerMatch[1], 10);
-      const mapVersion = headerMatch[2] ? parseInt(headerMatch[2], 10) : undefined;
-      current = { mapId, mapVersion, mapName: `Map ${mapId}`, tables: [] };
-      continue;
-    }
-
-    if (!current) continue;
-
-    const isIndented = rawLine.startsWith(" ") || rawLine.startsWith("\t");
-    if (!isIndented) {
-      if (currentTable) current.tables.push(currentTable);
-      currentTable = null;
-
-      // Type line — "TypeName" or "TypeName,density"
-      const parts = trimmed.split(",");
-      const typeName = parts[0].trim();
-      const density = parts[1] ? parseInt(parts[1].trim(), 10) : undefined;
-      if (ENCOUNTER_TYPES.has(typeName)) {
-        currentTable = { type: typeName, density, slots: [] };
-      }
-      continue;
-    }
-
-    // Indented slot line
-    if (currentTable) {
-      const parts = trimmed.split(",").map((p) => p.trim());
-      const prob = parseInt(parts[0] ?? "0", 10);
-      const species = parts[1] ?? "";
-      const minLevel = parseInt(parts[2] ?? "1", 10);
-      const maxLevel = parseInt(parts[3] ?? parts[2] ?? "1", 10);
-      if (species && !isNaN(prob)) {
-        currentTable.slots.push({ probability: prob, species, minLevel, maxLevel });
-      }
-    }
-  }
-
-  if (currentTable && current) current.tables.push(currentTable);
-  if (current) entries.push(current);
-
-  return entries;
 }
 
 // ── Loaders ───────────────────────────────────────────────────────────────────
@@ -282,21 +244,28 @@ const TYPE_COLORS: Record<string, string> = {
 /** Load pokemon.txt + pokemon_forms.txt + pokemon_metrics.txt → PokemonEntry[] */
 export async function loadPokemon(projectPath: string): Promise<PokemonEntry[]> {
   const [baseSections, formSections, metricSections] = await Promise.all([
-    loadPbsFile(projectPath, "pokemon.txt"),
-    loadPbsFile(projectPath, "pokemon_forms.txt"),
-    loadPbsFile(projectPath, "pokemon_metrics.txt"),
+    loadSections(projectPath, "pokemon.txt"),
+    loadSections(projectPath, "pokemon_forms.txt"),
+    loadSections(projectPath, "pokemon_metrics.txt"),
   ]);
+  return readPokemon(baseSections, formSections, metricSections);
+}
+
+export function readPokemon(
+  baseSections: PbsSection[], formSections: PbsSection[], metricSections: PbsSection[],
+): PokemonEntry[] {
 
   // Build form map: SPECIES -> form list
   const formMap = new Map<string, PokemonForm[]>();
   for (const sec of formSections) {
-    const [speciesId] = sec.header.split(",").map((s) => s.trim());
-    if (!speciesId) continue;
+    const [speciesId, formNumber] = normalizePbsHeader(sec.header).split(",");
+    if (!speciesId || !formNumber) continue;
     const typesRaw = field(sec.fields, "Types");
     const types = typesRaw.split(",").map((s) => s.trim()).filter(Boolean);
     const form: PokemonForm = {
-      formName: fieldOr(sec.fields, "FormName", `Form ${sec.header.split(",")[1] ?? "0"}`),
-      type1: types[0] ?? "NORMAL",
+      formNumber: parseInt(formNumber, 10),
+      formName: field(sec.fields, "FormName"),
+      type1: types[0] || undefined,
       type2: types[1] || undefined,
       megaStone: field(sec.fields, "MegaStone") || undefined,
       pokedex: field(sec.fields, "Pokedex") || undefined,
@@ -315,8 +284,8 @@ export async function loadPokemon(projectPath: string): Promise<PokemonEntry[]> 
     if (weightRaw) form.weight = parseFloat(weightRaw);
     const movesRaw = field(sec.fields, "Moves");
     if (movesRaw) form.moves = parseMoves(movesRaw);
-    const evoRaw = field(sec.fields, "Evolutions");
-    if (evoRaw) form.evolutions = parseEvolutions(evoRaw);
+    const evolutions = readEvolutions(sec.fields);
+    if (evolutions.length) form.evolutions = evolutions;
     if (!formMap.has(speciesId)) formMap.set(speciesId, []);
     formMap.get(speciesId)!.push(form);
   }
@@ -324,8 +293,9 @@ export async function loadPokemon(projectPath: string): Promise<PokemonEntry[]> 
   // Build metrics map
   const metricsMap = new Map<string, PokemonEntry["metrics"]>();
   for (const sec of metricSections) {
-    const [speciesId] = sec.header.split(",").map((s) => s.trim());
-    if (!speciesId) continue;
+    // `[PICHU,2]` positions one form. Only the species' own entry is edited here.
+    const speciesId = normalizePbsHeader(sec.header);
+    if (!speciesId || speciesId.includes(",")) continue;
     const foParts = fieldOr(sec.fields, "FrontSprite", "0,0").split(",").map((s) => parseInt(s.trim(), 10));
     const boParts = fieldOr(sec.fields, "BackSprite", "0,0").split(",").map((s) => parseInt(s.trim(), 10));
     metricsMap.set(speciesId, {
@@ -360,21 +330,21 @@ export async function loadPokemon(projectPath: string): Promise<PokemonEntry[]> 
       evYield: field(sec.fields, "EVs"),
       abilities: fieldList(sec.fields, "Abilities"),
       hiddenAbility: field(sec.fields, "HiddenAbilities") || undefined,
-      genderRatio: fieldOr(sec.fields, "GenderRate", "FemaleOneEighth"),
+      genderRatio: fieldAny(sec.fields, "GenderRatio", "GenderRate") || "Female50Percent",
       catchRate: parseInt(fieldOr(sec.fields, "CatchRate", "45"), 10),
       happiness: parseInt(fieldOr(sec.fields, "Happiness", "70"), 10),
-      expYield: parseInt(fieldOr(sec.fields, "BaseEXP", "64"), 10),
+      expYield: parseInt(fieldAny(sec.fields, "BaseExp", "BaseEXP") || "100", 10),
       growthRate: fieldOr(sec.fields, "GrowthRate", "Medium"),
       eggGroups: fieldList(sec.fields, "EggGroups"),
-      hatchSteps: parseInt(fieldOr(sec.fields, "StepsToHatch", "1"), 10),
+      hatchSteps: parseInt(fieldAny(sec.fields, "HatchSteps", "StepsToHatch") || "1", 10),
       height: parseFloat(fieldOr(sec.fields, "Height", "0.1")),
       weight: parseFloat(fieldOr(sec.fields, "Weight", "0.1")),
       moves: parseMoves(field(sec.fields, "Moves")),
       tutorMoves: fieldList(sec.fields, "TutorMoves"),
       eggMoves: fieldList(sec.fields, "EggMoves"),
-      evolutions: parseEvolutions(field(sec.fields, "Evolutions")),
+      evolutions: readEvolutions(sec.fields),
       color: fieldOr(sec.fields, "Color", "Red"),
-      shape: fieldOr(sec.fields, "Shape", "Quadruped"),
+      shape: fieldOr(sec.fields, "Shape", "Head"),
       habitat: field(sec.fields, "Habitat") || undefined,
       category: field(sec.fields, "Category") || undefined,
       pokedex: field(sec.fields, "Pokedex") || undefined,
@@ -392,7 +362,10 @@ export async function loadPokemon(projectPath: string): Promise<PokemonEntry[]> 
 
 /** Load moves.txt → MoveEntry[] */
 export async function loadMoves(projectPath: string): Promise<MoveEntry[]> {
-  const sections = await loadPbsFile(projectPath, "moves.txt");
+  return readMoves(await loadSections(projectPath, "moves.txt"));
+}
+
+export function readMoves(sections: PbsSection[]): MoveEntry[] {
   return sections.map((sec) => ({
     id: sec.header,
     name: fieldOr(sec.fields, "Name", sec.header),
@@ -412,7 +385,10 @@ export async function loadMoves(projectPath: string): Promise<MoveEntry[]> {
 
 /** Load abilities.txt → AbilityEntry[] */
 export async function loadAbilities(projectPath: string): Promise<AbilityEntry[]> {
-  const sections = await loadPbsFile(projectPath, "abilities.txt");
+  return readAbilities(await loadSections(projectPath, "abilities.txt"));
+}
+
+export function readAbilities(sections: PbsSection[]): AbilityEntry[] {
   return sections.map((sec) => ({
     id: sec.header,
     name: fieldOr(sec.fields, "Name", sec.header),
@@ -423,7 +399,10 @@ export async function loadAbilities(projectPath: string): Promise<AbilityEntry[]
 
 /** Load items.txt → ItemEntry[] */
 export async function loadItems(projectPath: string): Promise<ItemEntry[]> {
-  const sections = await loadPbsFile(projectPath, "items.txt");
+  return readItems(await loadSections(projectPath, "items.txt"));
+}
+
+export function readItems(sections: PbsSection[]): ItemEntry[] {
   return sections.map((sec) => {
     const price = parseInt(fieldOr(sec.fields, "Price", "0"), 10);
     const sellRaw = field(sec.fields, "SellPrice");
@@ -433,7 +412,7 @@ export async function loadItems(projectPath: string): Promise<ItemEntry[]> {
       id: sec.header,
       name: fieldOr(sec.fields, "Name", sec.header),
       namePlural: fieldOr(sec.fields, "NamePlural", fieldOr(sec.fields, "Name", sec.header)),
-      pocket: parseInt(fieldOr(sec.fields, "Pocket", "1"), 10),
+      pocket: field(sec.fields, "Pocket"),
       price,
       sellPrice: sellRaw ? parseInt(sellRaw, 10) : undefined,
       bpPrice: bpRaw ? parseInt(bpRaw, 10) : undefined,
@@ -449,7 +428,10 @@ export async function loadItems(projectPath: string): Promise<ItemEntry[]> {
 
 /** Load types.txt → TypeEntry[] */
 export async function loadTypes(projectPath: string): Promise<TypeEntry[]> {
-  const sections = await loadPbsFile(projectPath, "types.txt");
+  return readTypes(await loadSections(projectPath, "types.txt"));
+}
+
+export function readTypes(sections: PbsSection[]): TypeEntry[] {
   return sections.map((sec) => ({
     id: sec.header,
     name: fieldOr(sec.fields, "Name", sec.header),
@@ -469,52 +451,52 @@ export async function loadTrainers(projectPath: string): Promise<{
   trainers: TrainerEntry[];
   trainerTypes: TrainerTypeEntry[];
 }> {
-  const [trainerSections, typeSections] = await Promise.all([
-    loadPbsFile(projectPath, "trainers.txt"),
-    loadPbsFile(projectPath, "trainer_types.txt"),
+  const [trainers, types] = await Promise.all([
+    loadSections(projectPath, "trainers.txt"),
+    loadSections(projectPath, "trainer_types.txt"),
   ]);
+  return { trainers: readTrainers(trainers), trainerTypes: readTrainerTypes(types) };
+}
 
-  const trainerTypes: TrainerTypeEntry[] = typeSections.map((sec) => ({
+export function readTrainerTypes(sections: PbsSection[]): TrainerTypeEntry[] {
+  return sections.map((sec) => ({
     id: sec.header,
     name: fieldOr(sec.fields, "Name", sec.header),
     gender: fieldOr(sec.fields, "Gender", "Unknown"),
     baseMoney: fieldNum(sec.fields, "BaseMoney", 30),
-    skillLevel: fieldNum(sec.fields, "SkillLevel", 2),
+    skillLevel: fieldNum(sec.fields, "SkillLevel"),
     battleBGM: field(sec.fields, "BattleBGM") || undefined,
-    victoryBGM: field(sec.fields, "VictoryBGM") || field(sec.fields, "VictorySE") || undefined,
-    introBGM: field(sec.fields, "IntroBGM") || field(sec.fields, "IntroSE") || undefined,
-    maxSize: field(sec.fields, "MaxSize") ? parseInt(field(sec.fields, "MaxSize"), 10) : undefined,
+    victoryBGM: field(sec.fields, "VictoryBGM") || undefined,
+    introBGM: field(sec.fields, "IntroBGM") || undefined,
+    pokeBall: field(sec.fields, "PokeBall") || undefined,
     flags: fieldList(sec.fields, "Flags").length ? fieldList(sec.fields, "Flags") : undefined,
   }));
+}
 
-  const trainers: TrainerEntry[] = trainerSections.map((sec) => {
+export function readTrainers(sections: PbsSection[]): TrainerEntry[] {
+  return sections.map((sec) => {
     const { type, name, version } = parseTrainerHeader(sec.header);
     return {
       id: sec.header,
       trainerType: type,
       name,
       version,
-      loseText: fieldOr(sec.fields, "LoseText", "..."),
+      loseText: field(sec.fields, "LoseText"),
       items: fieldList(sec.fields, "Items"),
       team: parseTrainerTeam(sec.fields),
     };
   });
-
-  return { trainers, trainerTypes };
 }
 
-/** Load encounters.txt using raw parser → EncounterEntry[] */
+/** Load encounters.txt → EncounterEntry[] */
 export async function loadEncounters(
   projectPath: string,
   mapNames: Map<number, string>
 ): Promise<EncounterEntry[]> {
-  const raw = await readRawPbsFile(projectPath, "encounters.txt");
-  const entries = parseEncountersRaw(raw);
-  for (const e of entries) {
-    const name = mapNames.get(e.mapId);
-    if (name) e.mapName = name;
-  }
-  return entries;
+  const text = await readRawPbsFile(projectPath, "encounters.txt");
+  return parseEncounters(text).entries.map((entry) => ({
+    ...entry, mapName: mapNames.get(entry.mapId) ?? entry.mapName,
+  }));
 }
 
 /** Load map_metadata.txt → MapMetaEntry[] */
@@ -522,123 +504,105 @@ export async function loadMapMeta(
   projectPath: string,
   mapNames: Map<number, string>
 ): Promise<MapMetaEntry[]> {
-  const sections = await loadPbsFile(projectPath, "map_metadata.txt");
-  return sections.map((sec) => {
-    const mapId = parseInt(sec.header, 10);
+  const text = await readRawPbsFile(projectPath, "map_metadata.txt");
+  // Up to v19 this data lived in metadata.txt, which the game would keep using.
+  if (!text) await loadSections(projectPath, "metadata.txt");
+  return readMapMeta(readPbsSections("map_metadata.txt", text), mapNames);
+}
 
-    // MapPosition = regionMapIndex,x,y  (3 values)
-    const posRaw = field(sec.fields, "MapPosition");
-    const posParts = posRaw ? posRaw.split(",").map((s) => parseInt(s.trim(), 10)) : null;
-    const mapPos: [number, number] | undefined =
-      posParts && posParts.length >= 3 ? [posParts[1], posParts[2]] : undefined;
-
-    const sizeRaw = field(sec.fields, "MapSize");
-    const sizeParts = sizeRaw ? sizeRaw.split(",").map((s) => parseInt(s.trim(), 10)) : null;
-    const mapSize: [number, number] | undefined =
-      sizeParts && sizeParts.length >= 2 ? [sizeParts[0], sizeParts[1]] : undefined;
-
-    const battleback = field(sec.fields, "BattleBack");
-
-    // HealingSpot = mapId,x,y
-    const healRaw = field(sec.fields, "HealingSpot");
-    const healParts = healRaw ? healRaw.split(",").map((s) => parseInt(s.trim(), 10)) : null;
-    const healingSpot: [number, number, number] | undefined =
-      healParts && healParts.length >= 3 ? [healParts[0], healParts[1], healParts[2]] : undefined;
-
-    // Weather = type,chance  or just type
-    const weatherRaw = field(sec.fields, "Weather");
-    const weatherParts = weatherRaw ? weatherRaw.split(",") : [];
-
-    // Flags
-    const mapFlags = fieldList(sec.fields, "Flags");
-
+export function readMapMeta(sections: PbsSection[], mapNames: Map<number, string>): MapMetaEntry[] {
+  return sections.map(({ header, fields }) => {
+    const mapId = parseInt(header, 10);
+    const text = (key: string) => field(fields, key) || undefined;
+    const flag = (key: string) => fieldBool(fields, key) || undefined;
+    const numbers = (key: string) => fieldList(fields, key).map((value) => parseInt(value, 10));
+    const position = numbers("MapPosition");
+    const heal = numbers("HealingSpot");
+    const weather = fieldList(fields, "Weather");
+    const flags = fieldList(fields, "Flags");
     return {
       mapId,
-      mapName: field(sec.fields, "Name") || mapNames.get(mapId) || `Map ${mapId}`,
-      outdoor: fieldBool(sec.fields, "Outdoor"),
-      showArea: fieldBool(sec.fields, "ShowArea"),
-      canBicycle: fieldBool(sec.fields, "Bicycle"),
-      bicycleAlways: fieldBool(sec.fields, "BicycleAlways") || undefined,
-      bicycleBridge: fieldBool(sec.fields, "BicycleBridge") || undefined,
-      canFly: fieldBool(sec.fields, "Fly"),
-      canDigEscape: fieldBool(sec.fields, "Diving") || fieldBool(sec.fields, "DigEscape"),
-      healingSpot,
-      weather: weatherParts[0] || undefined,
-      weatherChance: weatherParts[1] ? parseInt(weatherParts[1].trim(), 10) : undefined,
-      environment: field(sec.fields, "Environment") || undefined,
-      mapPosition: mapPos,
-      mapSize,
-      battleBacks: battleback ? { ground: battleback } : undefined,
-      defaultFlyTo: field(sec.fields, "DefaultFlyTo") ? parseInt(field(sec.fields, "DefaultFlyTo"), 10) : undefined,
-      parent: field(sec.fields, "Parent") ? parseInt(field(sec.fields, "Parent"), 10) : undefined,
-      safariBattle: fieldBool(sec.fields, "SafariBattle") || undefined,
-      darkMap: fieldBool(sec.fields, "DarkMap") || undefined,
-      mapFlags: mapFlags.length ? mapFlags : undefined,
+      mapName: field(fields, "Name") || mapNames.get(mapId) || `Map ${mapId}`,
+      outdoor: flag("Outdoor"),
+      showArea: flag("ShowArea"),
+      canBicycle: flag("Bicycle"),
+      bicycleAlways: flag("BicycleAlways"),
+      safariMap: flag("SafariMap"),
+      darkMap: flag("DarkMap"),
+      dungeon: flag("Dungeon"),
+      snapEdges: flag("SnapEdges"),
+      noReflections: flag("NoReflections"),
+      stillReflections: flag("StillReflections"),
+      healingSpot: heal.length >= 3 ? [heal[0], heal[1], heal[2]] : undefined,
+      weather: weather[0],
+      weatherChance: weather[1] ? parseInt(weather[1], 10) : undefined,
+      environment: text("Environment"),
+      region: position.length >= 3 ? position[0] : undefined,
+      mapPosition: position.length >= 3 ? [position[1], position[2]] : undefined,
+      mapSize: text("MapSize"),
+      battleBack: text("BattleBack"),
+      diveMap: fieldNum(fields, "DiveMap"),
+      locationSign: text("LocationSign"),
+      wildBattleBGM: text("WildBattleBGM"),
+      trainerBattleBGM: text("TrainerBattleBGM"),
+      wildVictoryBGM: text("WildVictoryBGM"),
+      trainerVictoryBGM: text("TrainerVictoryBGM"),
+      wildCaptureME: text("WildCaptureME"),
+      mapFlags: flags.length ? flags : undefined,
     };
   });
 }
 
 /**
  * Load metadata.txt → MetadataEntry
- * PE v21.1:
  *   [0] — global settings
  *   [1], [2], ... — player character definitions
  */
 export async function loadMetadata(projectPath: string): Promise<MetadataEntry> {
-  const sections = await loadPbsFile(projectPath, "metadata.txt");
+  return readMetadata(await loadSections(projectPath, "metadata.txt"));
+}
 
-  const globalSec = sections.find((s) => s.header === "0") ?? sections[0];
-  const charSections = sections.filter((s) => s.header !== "0" && /^\d+$/.test(s.header));
+export function readMetadata(sections: PbsSection[]): MetadataEntry {
+  const numbered = sections.map((sec) => ({ number: parseInt(sec.header, 10), fields: sec.fields }));
+  const fields = numbered.find((sec) => sec.number === 0)?.fields ?? [];
+  const home = field(fields, "Home").split(",").map((part) => part.trim());
+  const text = (key: string) => field(fields, key) || undefined;
+  const startItems = fieldList(fields, "StartItemStorage");
 
-  const empty: MetadataEntry = {
-    startingMap: 1, startingX: 0, startingY: 0, startingDirection: "Down",
-    playerChars: [], storageCreator: "", regionMaps: [],
-  };
-  if (!globalSec) return empty;
-
-  // Home = mapId,x,y[,direction]
-  const homeRaw = field(globalSec.fields, "Home");
-  const homeParts = homeRaw ? homeRaw.split(",").map((s) => s.trim()) : [];
-
-  // Player characters
-  const playerChars: PlayerChar[] = charSections.map((s) => {
-    const homeCharRaw = field(s.fields, "Home");
-    const homeCharParts = homeCharRaw ? homeCharRaw.split(",").map((p) => p.trim()) : [];
+  const playerChars: PlayerChar[] = numbered.filter((sec) => sec.number > 0).map((sec) => {
+    const own = (key: string) => field(sec.fields, key) || undefined;
+    const spot = fieldList(sec.fields, "Home");
     return {
-      trainerType: field(s.fields, "TrainerType"),
-      walkCharset: field(s.fields, "WalkCharset"),
-      runCharset: field(s.fields, "RunCharset") || undefined,
-      cycleCharset: field(s.fields, "CycleCharset") || undefined,
-      surfCharset: field(s.fields, "SurfCharset") || undefined,
-      diveCharset: field(s.fields, "DiveCharset") || undefined,
-      fishCharset: field(s.fields, "FishCharset") || undefined,
-      surfFishCharset: field(s.fields, "SurfFishCharset") || undefined,
-      home: homeCharParts.length >= 3
-        ? [parseInt(homeCharParts[0], 10), parseInt(homeCharParts[1], 10), parseInt(homeCharParts[2], 10), homeCharParts[3] ?? "Down"]
+      number: sec.number,
+      trainerType: field(sec.fields, "TrainerType"),
+      walkCharset: field(sec.fields, "WalkCharset"),
+      runCharset: own("RunCharset"),
+      cycleCharset: own("CycleCharset"),
+      surfCharset: own("SurfCharset"),
+      diveCharset: own("DiveCharset"),
+      fishCharset: own("FishCharset"),
+      surfFishCharset: own("SurfFishCharset"),
+      home: spot.length >= 3
+        ? [parseInt(spot[0], 10), parseInt(spot[1], 10), parseInt(spot[2], 10), spot[3] ?? "2"]
         : undefined,
     };
   });
 
-  // StartItemStorage = ITEM1,ITEM2,...
-  const startItems = fieldList(globalSec.fields, "StartItemStorage");
-
   return {
-    startingMap: parseInt(homeParts[0] ?? "1", 10),
-    startingX: parseInt(homeParts[1] ?? "0", 10),
-    startingY: parseInt(homeParts[2] ?? "0", 10),
-    startingDirection: homeParts[3] ?? "Down",
-    startMoney: field(globalSec.fields, "StartMoney") ? parseInt(field(globalSec.fields, "StartMoney"), 10) : undefined,
+    startingMap: parseInt(home[0], 10) || 1,
+    startingX: parseInt(home[1], 10) || 0,
+    startingY: parseInt(home[2], 10) || 0,
+    startingDirection: home[3] || "2",
+    startMoney: fieldNum(fields, "StartMoney"),
     startItemStorage: startItems.length ? startItems : undefined,
-    storageCreator: field(globalSec.fields, "StorageCreator"),
-    regionMaps: fieldList(globalSec.fields, "RegionMap"),
-    townMapBitmap: field(globalSec.fields, "TownMapBitmap") || undefined,
-    wildBattleBGM: field(globalSec.fields, "WildBattleBGM") || undefined,
-    trainerBattleBGM: field(globalSec.fields, "TrainerBattleBGM") || undefined,
-    wildVictoryBGM: field(globalSec.fields, "WildVictoryBGM") || undefined,
-    trainerVictoryBGM: field(globalSec.fields, "TrainerVictoryBGM") || undefined,
-    wildCaptureME: field(globalSec.fields, "WildCaptureME") || undefined,
-    surfBGM: field(globalSec.fields, "SurfBGM") || undefined,
-    bicycleBGM: field(globalSec.fields, "BicycleBGM") || undefined,
+    storageCreator: text("StorageCreator"),
+    wildBattleBGM: text("WildBattleBGM"),
+    trainerBattleBGM: text("TrainerBattleBGM"),
+    wildVictoryBGM: text("WildVictoryBGM"),
+    trainerVictoryBGM: text("TrainerVictoryBGM"),
+    wildCaptureME: text("WildCaptureME"),
+    surfBGM: text("SurfBGM"),
+    bicycleBGM: text("BicycleBGM"),
     playerChars,
   };
 }

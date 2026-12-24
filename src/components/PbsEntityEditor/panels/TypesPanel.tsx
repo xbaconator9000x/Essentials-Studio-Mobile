@@ -12,6 +12,8 @@ import { usePbsEntityContext } from "../PbsEntityContext";
 import type { TypeEntry } from "../../../types/pbsEntityTypes";
 import { TypeChip } from "../shared/TypeChip";
 import { ChipListEditor } from "../shared/ChipListEditor";
+import { CheckField, Field, Row2, inp } from "../shared/form";
+import { EntityListPanel } from "../shared/EntityListPanel";
 
 const getId = (t: TypeEntry) => t.id;
 
@@ -138,42 +140,18 @@ export function TypesPanel() {
 
   return (
     <div style={{ display: "flex", flex: 1, overflow: "hidden" }}>
-      {/* Left list */}
-      <div style={{
-        width: 160, flexShrink: 0,
-        display: "flex", flexDirection: "column",
-        borderRight: "1px solid #ccd0da", background: "#e6e9ef",
-      }}>
-        <div style={{ flex: 1, overflowY: "auto" }}>
-          {loading && <div style={{ padding: 12, fontSize: 11, color: "#8c8fa1" }}>Loading...</div>}
-          {items.map((t) => (
-            <div
-              key={t.id}
-              onClick={() => select(t.id)}
-              style={{
-                display: "flex", alignItems: "center", gap: 6,
-                padding: "6px 8px", cursor: "pointer",
-                background: t.id === selectedId ? "#1e66f5" : "transparent",
-              }}
-            >
-              <TypeChip typeId={t.id} />
-              <button
-                onClick={(e) => { e.stopPropagation(); remove(t.id); }}
-                style={{
-                  marginLeft: "auto", background: "none", border: "none",
-                  cursor: "pointer", color: t.id === selectedId ? "#fff" : "#acb0be",
-                  fontSize: 13, padding: 0,
-                }}
-              >×</button>
-            </div>
-          ))}
-        </div>
-        <div style={{ padding: "6px 8px", borderTop: "1px solid #ccd0da" }}>
-          <button onClick={handleAdd} style={{ width: "100%", padding: "4px 0", fontSize: 11, background: "#1e66f5", color: "#fff", border: "none", borderRadius: 3, cursor: "pointer" }}>
-            + Add Type
-          </button>
-        </div>
-      </div>
+      <EntityListPanel
+        items={items}
+        selectedId={selectedId}
+        getId={getId}
+        getLabel={(t) => t.name}
+        renderPrefix={(t) => <TypeChip typeId={t.id} />}
+        onSelect={select}
+        onAdd={handleAdd}
+        onDelete={remove}
+        loading={loading}
+        addLabel="+ Add Type"
+      />
 
       {/* Right panel */}
       <div style={{ flex: 1, overflow: "auto", padding: 16 }}>
@@ -205,14 +183,8 @@ export function TypesPanel() {
                 />
               </Field>
               <div style={{ display: "flex", flexDirection: "column", gap: 6, justifyContent: "flex-end", paddingBottom: 2 }}>
-                <label style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 12, color: "#4c4f69" }}>
-                  <input type="checkbox" checked={!!selected.isPseudoType} onChange={(e) => update(selected.id, { isPseudoType: e.target.checked || undefined })} />
-                  Pseudo-type (e.g. ???)
-                </label>
-                <label style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 12, color: "#8c8fa1" }} title="Only relevant in Gen 3 mode (MOVE_CATEGORY_PER_MOVE=false)">
-                  <input type="checkbox" checked={selected.isSpecial} onChange={(e) => update(selected.id, { isSpecial: e.target.checked })} />
-                  Special split (Gen 3 only)
-                </label>
+                <CheckField label="Pseudo-type (such as ???)" checked={!!selected.isPseudoType} onChange={(v) => update(selected.id, { isPseudoType: v || undefined })} />
+                <CheckField label="Special (Gen 3 style games only)" checked={selected.isSpecial} onChange={(v) => update(selected.id, { isSpecial: v })} />
               </div>
             </div>
 
@@ -248,13 +220,13 @@ function MultiTypeSelect({ selected: sel, all, onChange }: {
     onChange(sel.includes(id) ? sel.filter((s) => s !== id) : [...sel, id]);
   };
   return (
-    <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
+    <div className="pbs-toggle-list" style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
       {all.map((id) => {
         const active = sel.includes(id);
         return (
           <button
             key={id}
-            onClick={() => toggle(id)}
+            type="button" aria-pressed={active} onClick={() => toggle(id)}
             style={{
               padding: "2px 7px", fontSize: 11, borderRadius: 3, cursor: "pointer",
               border: active ? "2px solid #1e66f5" : "2px solid transparent",
@@ -271,18 +243,3 @@ function MultiTypeSelect({ selected: sel, all, onChange }: {
   );
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
-      <label style={{ fontSize: 11, fontWeight: 600, color: "#5c5f77" }}>{label}</label>
-      {children}
-    </div>
-  );
-}
-function Row2({ children }: { children: React.ReactNode }) {
-  return <div style={{ display: "flex", gap: 12 }}>{children}</div>;
-}
-const inp: React.CSSProperties = {
-  padding: "4px 8px", fontSize: 12, border: "1px solid #ccd0da", borderRadius: 4,
-  background: "#fff", color: "#4c4f69", width: "100%", boxSizing: "border-box",
-};
