@@ -1,3 +1,4 @@
+import { getDefaultCommandParams } from "../../../services/eventCommandDefaults.ts";
 import type { EventCommand } from "../../../types";
 
 /** Maps parent command codes to their continuation codes */
@@ -46,11 +47,27 @@ export function getBlockEnd(list: EventCommand[], index: number): number {
   return j - 1;
 }
 
+/** Continuations shown as their own rows, but still owned by the command above. */
+const ROW_CONTINUATIONS: Record<number, number> = { 209: 509, 302: 605 };
+
+function getRowContinuationRange(list: EventCommand[], index: number): { start: number; end: number } | null {
+  let start = index;
+  while (start > 0 && Object.values(ROW_CONTINUATIONS).includes(list[start].code)
+    && list[start - 1].indent === list[index].indent) start--;
+  const continuation = ROW_CONTINUATIONS[list[start].code];
+  if (continuation === undefined) return null;
+  let end = start;
+  while (list[end + 1]?.code === continuation && list[end + 1].indent === list[start].indent) end++;
+  return end >= index ? { start, end } : null;
+}
+
 export function getCommandBlockRange(
   list: EventCommand[],
   index: number,
 ): { start: number; end: number } | null {
   if (!Number.isInteger(index) || index < 0 || index >= list.length) return null;
+  const rows = getRowContinuationRange(list, index);
+  if (rows) return rows;
   for (const block of toVisualBlocks(list)) {
     const end = block.kind === "multi" ? block.contIndices.at(-1) ?? block.rawIndex : block.rawIndex;
     if (index >= block.rawIndex && index <= end) {
@@ -60,49 +77,74 @@ export function getCommandBlockRange(
   return null;
 }
 
-/** Select an entire balanced conditional or loop when its opening marker is
+/**
+ * RMXP commands that own indented branches. Every branch ends with its own
+ * code 0 one level deeper, and `close` ends the whole block.
+ * Choices and battles start each branch with a marker, so their first marker
+ * follows the opener directly. A battle that cannot be escaped or lost has no
+ * branches at all and is then an ordinary command.
+ */
+interface BranchBlock { close: number; arms: ReadonlySet<number>; startsWithArm: boolean }
+const BRANCH_BLOCKS: ReadonlyMap<number, BranchBlock> = new Map([
+  [111, { close: 412, arms: new Set([411]), startsWithArm: false }],
+  [112, { close: 413, arms: new Set<number>(), startsWithArm: false }],
+  [102, { close: 404, arms: new Set([402, 403]), startsWithArm: true }],
+  [301, { close: 604, arms: new Set([601, 602, 603]), startsWithArm: true }],
+]);
+const ARM_CODES: ReadonlySet<number> = new Set([411, 402, 403, 601, 602, 603]);
+const CLOSE_CODES: ReadonlySet<number> = new Set([412, 413, 404, 604]);
+
+/** The block kind opened at `index`, or null for an ordinary command. */
+function getOpenedBlock(list: readonly EventCommand[], index: number): BranchBlock | null {
+  const block = BRANCH_BLOCKS.get(list[index]?.code);
+  if (!block) return null;
+  if (!block.startsWithArm) return block;
+  const next = list[index + 1];
+  return next && next.indent === list[index].indent && (block.arms.has(next.code) || next.code === block.close)
+    ? block : null;
+}
+
+/** Select an entire balanced branch block when its opening command is
  * selected. A malformed structure is never modified. Nested structures and
- * Else markers are retained as part of the parent's subtree.
+ * branch markers are retained as part of the parent's subtree.
  */
 export function getStructuralCommandRange(
   list: EventCommand[], index: number,
 ): { start: number; end: number } | null {
-  const parent = list[index];
-  if (!parent || (parent.code !== 111 && parent.code !== 112)) return null;
+  const opened = getOpenedBlock(list, index);
+  if (!opened) return null;
+  const baseIndent = list[index].indent;
   // Track the exact opener depth and type. RMXP branch markers have their
   // own indentation; accepting merely matching code numbers can silently
   // transplant an incorrectly nested Else/End/Repeat into another event.
-  const stack: { close: number; indent: number; elseSeen: boolean; terminated: boolean }[] = [
-    { close: parent.code === 111 ? 412 : 413, indent: parent.indent, elseSeen: false, terminated: false },
-  ];
+  interface Frame { block: BranchBlock; indent: number; seen: Set<number>; terminated: boolean; awaitingArm: boolean }
+  const frame = (block: BranchBlock, indent: number): Frame =>
+    ({ block, indent, seen: new Set(), terminated: false, awaitingArm: block.startsWithArm });
+  const stack = [frame(opened, baseIndent)];
   for (let i = index + 1; i < list.length; i++) {
     const cmd = list[i];
     const current = stack[stack.length - 1];
-    if (cmd.indent < parent.indent) return null;
-    if (cmd.code === 111 || cmd.code === 112) {
-      if (cmd.indent !== current.indent + 1 || current.terminated) return null;
-      stack.push({ close: cmd.code === 111 ? 412 : 413, indent: cmd.indent, elseSeen: false, terminated: false });
-    } else if (cmd.code === 411) {
-      // Each Then child list must end in its own code-zero terminator.
-      // A balanced 412 alone does not make an RMXP branch serializable.
-      const previous = list[i - 1];
-      if (current.close !== 412 || current.elseSeen || cmd.indent !== current.indent
-        || previous?.code !== 0 || previous.indent !== current.indent + 1) return null;
-      current.elseSeen = true;
+    // Each branch must end in its own code 0 before the next marker. A
+    // matching end marker alone does not make an RMXP branch serializable.
+    if (ARM_CODES.has(cmd.code)) {
+      if (!current.block.arms.has(cmd.code) || cmd.indent !== current.indent
+        || !(current.awaitingArm || current.terminated)) return null;
+      // Only "When [choice]" may repeat.
+      if (cmd.code !== 402 && current.seen.has(cmd.code)) return null;
+      current.seen.add(cmd.code);
+      current.awaitingArm = false;
       current.terminated = false;
-    } else if (cmd.code === 412 || cmd.code === 413) {
-      const previous = list[i - 1];
-      if (current.close !== cmd.code || current.indent !== cmd.indent
-        || previous?.code !== 0 || previous.indent !== current.indent + 1) return null;
+    } else if (CLOSE_CODES.has(cmd.code)) {
+      if (cmd.code !== current.block.close || cmd.indent !== current.indent || !current.terminated) return null;
       stack.pop();
-      if (!stack.length) return { start: index, end: i };
-    } else if (cmd.indent !== current.indent + 1 || current.terminated) {
-      // A code-zero child-list terminator must be the final command of its arm.
-      // Every ordinary command and child-list terminator belongs exactly one
-      // level below its current opener. Deeper jumps are malformed RMXP trees.
-      return null;
-    } else if (cmd.code === 0) {
-      current.terminated = true;
+      if (stack.length === 0) return { start: index, end: i };
+    } else {
+      // Every other command sits exactly one level below its opener, inside a
+      // branch that has not ended. Anything else is a malformed RMXP tree.
+      if (current.awaitingArm || current.terminated || cmd.indent !== current.indent + 1) return null;
+      const nested = getOpenedBlock(list, i);
+      if (nested) stack.push(frame(nested, cmd.indent));
+      else if (cmd.code === 0) current.terminated = true;
     }
   }
   return null;
@@ -177,8 +219,34 @@ export function getEditableCommandRange(
   if (!Number.isInteger(index) || index < 0 || index >= list.length) return null;
   const structural = getStructuralCommandRange(list, index);
   if (structural) return structural;
-  if (STRUCTURAL_EVENT_CODES.has(list[index].code)) return null;
+  // Never fall back to a single command for part of a branch block: removing
+  // or moving it alone would orphan the rest.
+  if (getOpenedBlock(list, index) || STRUCTURAL_EVENT_CODES.has(list[index].code)) return null;
   return getCommandBlockRange(list, index);
+}
+
+/** The command that opened the block at the given depth, looking back from
+ * `index`. Markers such as Else and When belong to that same opener. */
+function findOpener(list: EventCommand[], index: number, openerIndent: number): number {
+  for (let i = index - 1; i >= 0; i--) {
+    if (list[i].indent > openerIndent || (ARM_CODES.has(list[i].code) && list[i].indent === openerIndent)) continue;
+    return getOpenedBlock(list, i) && list[i].indent === openerIndent ? i : -1;
+  }
+  return -1;
+}
+
+/** Every block around a nested command must be complete, up to the page level.
+ * A sound inner block inside a broken outer one is still not safe to edit. */
+function hasBalancedAncestors(list: EventCommand[], index: number): boolean {
+  let child = index;
+  while (list[child].indent > 0) {
+    const opener = findOpener(list, child, list[child].indent - 1);
+    if (opener === -1) return false;
+    const range = getStructuralCommandRange(list, opener);
+    if (!range || range.end <= child) return false;
+    child = opener;
+  }
+  return true;
 }
 
 export function getCommandInsertionIndex(list: EventCommand[], selectedIndex: number): number {
@@ -198,34 +266,23 @@ export function getCommandInsertionIndex(list: EventCommand[], selectedIndex: nu
     // malformed RMXP branch and make its corruption harder to repair.
     if (selectedIndex === endIndex) return selectedIndex;
     if (list[selectedIndex].indent === 0) return -1;
-    for (let start = selectedIndex - 1; start >= 0; start--) {
-      const candidate = list[start];
-      if (candidate.indent >= list[selectedIndex].indent) continue;
-      if (candidate.code !== 111 && candidate.code !== 112) return -1;
-      const range = getStructuralCommandRange(list, start);
-      return range && range.end > selectedIndex ? selectedIndex : -1;
-    }
-    return -1;
+    return hasBalancedAncestors(list, selectedIndex) ? selectedIndex : -1;
   }
   // Nested ordinary commands also require a valid enclosing control-flow tree.
   // Previously selecting a child (rather than its opener or terminator) could
   // bypass structural validation and splice into an incomplete Then/Else/loop.
-  if (list[selectedIndex].indent > 0) {
-    let enclosing = false;
-    for (let start = selectedIndex - 1; start >= 0; start--) {
-      if (list[start].indent >= list[selectedIndex].indent) continue;
-      if (list[start].code !== 111 && list[start].code !== 112) return -1;
-      const parentRange = getStructuralCommandRange(list, start);
-      if (!parentRange || parentRange.end < selectedIndex) return -1;
-      enclosing = true;
-      break;
-    }
-    if (!enclosing) return -1;
+  if (list[selectedIndex].indent > 0 && !hasBalancedAncestors(list, selectedIndex)) return -1;
+  // At an end marker, insert after the block. At Else, When or If Win, insert
+  // as the first command of that branch.
+  const selectedCode = list[selectedIndex].code;
+  if (CLOSE_CODES.has(selectedCode) || ARM_CODES.has(selectedCode)) {
+    const opener = findOpener(list, selectedIndex, list[selectedIndex].indent);
+    const range = opener === -1 ? null : getStructuralCommandRange(list, opener);
+    return range && range.end >= selectedIndex ? selectedIndex + 1 : -1;
   }
   // Never fall back to a single-command range for an incomplete control-flow
   // opener or an isolated branch marker: that would splice into an invalid tree.
-  if (STRUCTURAL_EVENT_CODES.has(list[selectedIndex].code)
-    && !getStructuralCommandRange(list, selectedIndex)) return -1;
+  if (getOpenedBlock(list, selectedIndex) && !getStructuralCommandRange(list, selectedIndex)) return -1;
   // Insert after the entire balanced subtree, never between its opener and
   // child list. A malformed opener remains non-editable until repaired.
   const range = getStructuralCommandRange(list, selectedIndex) ?? getCommandBlockRange(list, selectedIndex);
@@ -247,8 +304,6 @@ function getAdjacentCommandRanges(
   const selected = getEditableCommandRange(list, index);
   if (!selected) return null;
   const depth = list[selected.start].indent;
-  const structural = list[selected.start].code === 111 || list[selected.start].code === 112;
-  if (structural && !getStructuralCommandRange(list, selected.start)) return null;
 
   if (direction === "down") {
     const start = selected.end + 1;
@@ -323,24 +378,10 @@ export function cloneCommandBlock(list: EventCommand[], index: number): EventCom
   });
 }
 
-/** Get default parameters for a new command */
+/** Get default parameters for a new command on an event page */
 export function getDefaultParams(code: number): unknown[] {
-  switch (code) {
-    case 101: return ["", 0, 0, 2];
-    case 108: return [""];
-    case 111: return [0, 1, 0]; // Conditional: Switch [1] == ON
-    case 117: return [1]; // Call Common Event 1
-    case 118: return ["label"]; // Label
-    case 119: return ["label"]; // Jump to Label
-    case 121: return [1, 1, 0]; // Control Switches: [1] = ON
-    case 122: return [1, 1, 0, 0, 0]; // Control Variables
-    case 123: return ["A", 0]; // Self Switch A = ON
-    case 201: return [0, 1, 0, 0, 0]; // Transfer: Map 1 (0,0)
-    case 241: return [{ __class: "RPG::AudioFile", name: "", volume: 100, pitch: 100 }];
-    case 250: return [{ __class: "RPG::AudioFile", name: "", volume: 80, pitch: 100 }];
-    case 355: return [""];
-    default: return [];
-  }
+  if (code === 101) return ["", 0, 0, 2];
+  return getDefaultCommandParams(code);
 }
 
 export function getCommandIcon(code: number): string {
@@ -372,7 +413,7 @@ export function prepareCommandBlockPaste(block: EventCommand[], destinationInden
   // A clipboard must represent exactly one complete RMXP statement. Never
   // reintroduce orphan continuations, child terminators or partial control-flow
   // trees through paste, even if a caller supplies a malformed clipboard.
-  if ([0, 401, 408, 655, 411, 412, 413].includes(block[0].code)) return [];
+  if (isOwnedCommand(block[0].code)) return [];
   const range = getEditableCommandRange(block, 0);
   if (!range || range.start !== 0 || range.end !== block.length - 1) return [];
   return block.map((cmd) => {
@@ -407,7 +448,7 @@ export function createEventCommand(
   code: number, indent: number, defaultParams?: unknown[],
 ): EventCommand | null {
   if (!Number.isInteger(code) || code <= 0 || !Number.isInteger(indent) || indent < 0) return null;
-  if ((STRUCTURAL_EVENT_CODES.has(code) && code !== 111 && code !== 112) || code === 401 || code === 408 || code === 655) return null;
+  if (isOwnedCommand(code)) return null;
   return {
     code,
     indent,
@@ -423,14 +464,21 @@ export function getCommandInsertionIndent(list: EventCommand[], selectedIndex: n
   const last = list.length - 1;
   if (index === last && list[last]?.code === 0 && list[last].indent === 0) return 0;
   if (!Number.isInteger(selectedIndex) || selectedIndex < 0 || selectedIndex >= list.length) return 0;
-  return list[selectedIndex].indent;
+  // Selecting Else or When inserts inside that branch, one level deeper.
+  return list[selectedIndex].indent + (ARM_CODES.has(list[selectedIndex].code) ? 1 : 0);
 }
 
 /** RMXP branch/loop markers are structural, not independent visual commands.
  * Reject edits that would leave orphaned Else/End/Repeat or branch bodies.
  * A future tree-aware editor can replace this guard with whole-structure edits.
  */
-export const STRUCTURAL_EVENT_CODES = new Set([0, 111, 112, 411, 412, 413]);
+export const STRUCTURAL_EVENT_CODES: ReadonlySet<number> = new Set([0, 111, 112, ...ARM_CODES, ...CLOSE_CODES]);
+
+/** Commands that only exist as part of another one and never stand alone. */
+function isOwnedCommand(code: number): boolean {
+  return code === 0 || ARM_CODES.has(code) || CLOSE_CODES.has(code)
+    || Object.values(PARENT_CONT).includes(code) || Object.values(ROW_CONTINUATIONS).includes(code);
+}
 
 export function deleteEditableCommandBlock(
   list: EventCommand[], index: number,
@@ -443,20 +491,83 @@ export function deleteEditableCommandBlock(
   };
 }
 
-/** Construct a balanced RMXP conditional or loop at insertion time.
- * The nested code-zero command closes the child list, while 412/413 closes
- * the outer control-flow construct. Orphan markers are never offered alone.
+/** Construct a command with every branch it needs, so markers such as Else,
+ * When or Repeat are never offered or created on their own.
  */
 export function createEventCommandInsertion(
   code: number, indent: number, defaultParams?: unknown[],
 ): EventCommand[] {
-  if ([0, 411, 412, 413].includes(code)) return [];
   const parent = createEventCommand(code, indent, defaultParams);
   if (!parent) return [];
-  if (code !== 111 && code !== 112) return [parent];
+  const block = BRANCH_BLOCKS.get(code);
+  if (!block) return [parent];
+  if (block.startsWithArm) return syncBranchArms([parent], 0);
+  return [parent, { code: 0, indent: indent + 1, parameters: [] }, { code: block.close, indent, parameters: [] }];
+}
+
+/** Branch markers that the settings of a choice or battle command call for. */
+function getWantedArms(command: EventCommand): EventCommand[] {
+  const { code, indent, parameters } = command;
+  const arm = (armCode: number, armParameters: unknown[] = []) =>
+    ({ code: armCode, indent, parameters: armParameters });
+  if (code === 102) {
+    const choices = Array.isArray(parameters[0]) ? parameters[0] : [];
+    const arms = choices.map((text, index) => arm(402, [index, String(text ?? "")]));
+    // Cancel type 5 runs its own "When Cancel" branch.
+    return parameters[1] === 5 ? [...arms, arm(403)] : arms;
+  }
+  const canEscape = Boolean(parameters[1]);
+  const canLose = Boolean(parameters[2]);
+  if (!canEscape && !canLose) return [];
+  return [arm(601), ...(canEscape ? [arm(602)] : []), ...(canLose ? [arm(603)] : [])];
+}
+
+/**
+ * Make the branches under Show Choices or Battle Processing match its settings
+ * after an edit: renames, adds and removes them. A branch that still holds
+ * commands is never removed, and a malformed block is left exactly as it is.
+ * A command saved without any branches gets a complete set.
+ */
+export function syncBranchArms(list: EventCommand[], index: number): EventCommand[] {
+  const opener = list[index];
+  const block = BRANCH_BLOCKS.get(opener?.code);
+  if (!block?.startsWithArm) return list;
+  const range = getStructuralCommandRange(list, index);
+  if (!range && getOpenedBlock(list, index)) return list;
+
+  const existing: { marker: EventCommand; body: EventCommand[] }[] = [];
+  for (let i = index + 1; range && i < range.end; i++) {
+    if (list[i].indent === opener.indent) existing.push({ marker: list[i], body: [] });
+    else existing[existing.length - 1].body.push(list[i]);
+  }
+  const key = (marker: EventCommand) => marker.code === 402 ? `402:${marker.parameters[0]}` : String(marker.code);
+  const hasCommands = (arm: { body: EventCommand[] }) => arm.body.length > 1;
+
+  // Clearing the last choice removes it, unless its branch is in use.
+  let command = opener;
+  if (opener.code === 102 && Array.isArray(opener.parameters[0])) {
+    const choices = Array.from(opener.parameters[0], (text) => text ?? "");
+    while (choices.length > 1 && choices[choices.length - 1] === ""
+      && !existing.some((arm) => key(arm.marker) === `402:${choices.length - 1}` && hasCommands(arm))) choices.pop();
+    command = { ...opener, parameters: [choices, ...opener.parameters.slice(1)] };
+  }
+
+  const arms = getWantedArms(command).map((marker) => {
+    const kept = existing.find((arm) => key(arm.marker) === key(marker));
+    return kept
+      ? { marker: { ...kept.marker, parameters: marker.parameters }, body: kept.body }
+      : { marker, body: [{ code: 0, indent: opener.indent + 1, parameters: [] }] };
+  });
+  const wanted = new Set(arms.map((arm) => key(arm.marker)));
+  arms.push(...existing.filter((arm) => !wanted.has(key(arm.marker)) && hasCommands(arm)));
+  const order = (marker: EventCommand) => marker.code * 100 + (marker.code === 402 ? Number(marker.parameters[0]) : 0);
+  arms.sort((a, b) => order(a.marker) - order(b.marker));
+
+  const close = range ? list[range.end] : { code: block.close, indent: opener.indent, parameters: [] };
   return [
-    parent,
-    { code: 0, indent: indent + 1, parameters: [] },
-    { code: code === 111 ? 412 : 413, indent, parameters: [] },
+    ...list.slice(0, index),
+    command,
+    ...(arms.length ? [...arms.flatMap((arm) => [arm.marker, ...arm.body]), close] : []),
+    ...list.slice((range?.end ?? index) + 1),
   ];
 }

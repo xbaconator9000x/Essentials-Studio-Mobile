@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 const source = readFileSync(new URL("../src/components/TilesetPalette/TilesetPalette.tsx", import.meta.url), "utf8");
 
 test("recent tiles are invalidated when a project swaps tileset images without replacing metadata", () => {
-  assert.match(source, /setRecentTileIds\(\[\]\);\s*\}, \[tilesetInfo, tilesetImage\]/);
+  assert.match(source, /setRecentTileIds\(\[\]\);\s*\}, \[tilesetInfo\?\.id, tilesetImage\]/);
 });
 
 test("recent shortcuts validate regular tile geometry and populated autotile slots", () => {

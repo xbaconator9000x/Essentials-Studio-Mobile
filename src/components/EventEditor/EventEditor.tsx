@@ -30,6 +30,7 @@ import {
   getCommandInsertionIndex,
   getCommandInsertionIndent,
   createEventCommandInsertion,
+  syncBranchArms,
   moveCommandBlock,
   prepareCommandBlockPaste,
   toVisualBlocks,
@@ -407,7 +408,10 @@ export function EventEditor({
 
   const handleUpdateCommandParam = useCallback(
     (index: number, paramIndex: number, value: unknown) => {
-      updatePage((p) => updateEventCommandParam(p, index, paramIndex, value));
+      updatePage((p) => {
+        const next = updateEventCommandParam(p, index, paramIndex, value);
+        return { ...next, list: syncBranchArms(next.list, index) };
+      });
     },
     [updatePage]
   );
