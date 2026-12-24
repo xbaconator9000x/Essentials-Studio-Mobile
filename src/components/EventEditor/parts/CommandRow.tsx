@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import type { EventCommand } from "../../../types";
 import { getCommandDef, summarizeCommand } from "../../../services/eventCommands";
 import { CommandParamEditor, hasParamEditor } from "../CommandParamEditor";
@@ -12,6 +12,7 @@ export function CommandRow({
   onClick,
   onDoubleClick,
   onParamChange,
+  onAddCommand,
   onStopEditing,
   onRegisterDraftCommit,
   onDraftChange,
@@ -29,6 +30,8 @@ export function CommandRow({
   onClick: () => void;
   onDoubleClick: () => void;
   onParamChange: (paramIndex: number, value: unknown) => void;
+  /** Offered on the empty line that ends every branch and the page. */
+  onAddCommand?: () => void;
   onStopEditing: () => void;
   onRegisterDraftCommit: (commit: (() => void) | null) => void;
   onDraftChange: () => void;
@@ -177,6 +180,8 @@ export function CommandRow({
     );
   }
 
+  const hasEditor = command.code !== 0 && (isTextEditableCommand(command.code) || hasParamEditor(command.code));
+
   return (
     <div className={rowClass} onClick={onClick} onDoubleClick={onDoubleClick}>
       <span className="event-command-indent">
@@ -189,10 +194,17 @@ export function CommandRow({
         {command.code === 0 ? "" : def.name}
       </span>
       <span className="event-command-params">
-        {command.code === 0 ? "" : summary}
+        {command.code === 0 || summary === def.name ? "" : summary}
       </span>
-      {command.code !== 0 &&
-        (isTextEditableCommand(command.code) || hasParamEditor(command.code)) && (
+      {command.code === 0 && onAddCommand && (
+        <button type="button" className="event-command-add-here"
+          aria-label={command.indent > 0 ? "Add command to this branch" : "Add command at the end"}
+          onClick={(event) => {
+            event.stopPropagation();
+            onAddCommand();
+          }}>+ Add command</button>
+      )}
+      {hasEditor && (
           <button
             type="button"
             className="event-command-inline-edit"
@@ -203,7 +215,7 @@ export function CommandRow({
               onDoubleClick();
             }}
           >
-            Edit
+            <span>Edit</span>
           </button>
         )}
     </div>
@@ -368,7 +380,8 @@ export function MultiLineBlock({
   }
 
   return (
-    <div className={blockClass} onClick={onSelect} onDoubleClick={onStartEdit}>
+    <div className={blockClass} style={{ "--command-indent": block.cmd.indent } as CSSProperties}
+      onClick={onSelect} onDoubleClick={onStartEdit}>
       <div className={rowClass} style={{ background: "transparent" }}>
         <span className="event-command-indent">{indentBars}</span>
         <span className="event-command-icon">{icon}</span>
@@ -384,7 +397,7 @@ export function MultiLineBlock({
             onStartEdit();
           }}
         >
-          {block.cmd.code === 101 ? "Edit dialogue" : "Edit"}
+          <span>{block.cmd.code === 101 ? "Edit dialogue" : "Edit"}</span>
         </button>
       </div>
       {allLines.slice(1).map((line, idx) => (

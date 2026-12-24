@@ -208,7 +208,7 @@ export const COMMAND_DEFS: CommandDef[] = [
   // --- Continuations / branch markers (hidden from picker) ---
   { code: 0, name: "(end)", category: "Other", description: "", isBranchEnd: true },
   { code: 401, name: "(text continuation)", category: "Message", description: "", isContinuation: true },
-  { code: 402, name: "When [Choice]", category: "Message", description: "", isContinuation: true },
+  { code: 402, name: "When", category: "Message", description: "", isContinuation: true },
   { code: 403, name: "When Cancel", category: "Message", description: "", isContinuation: true },
   { code: 404, name: "(choice end)", category: "Message", description: "", isBranchEnd: true },
   { code: 408, name: "(comment continuation)", category: "Message", description: "", isContinuation: true },
