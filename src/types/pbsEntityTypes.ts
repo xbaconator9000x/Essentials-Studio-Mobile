@@ -7,6 +7,12 @@
 // ── Shared ────────────────────────────────────────────────────────────────────
 
 /** PE v21.1 stat order in CSV: HP, Atk, Def, Spe, SpAtk, SpDef */
+/** Records can come from an extra file, such as pokemon_Gen_9_Pack.txt. */
+export interface FromPbsFile {
+  /** Unset for the main file. New records go there. */
+  sourceFile?: string;
+}
+
 export interface BaseStats {
   hp: number;
   atk: number;
@@ -29,14 +35,14 @@ export interface Evolution {
   parameter: string;
 }
 
-export interface PokemonMetrics {
+export interface PokemonMetrics extends FromPbsFile {
   frontSpriteOffset: [number, number]; // x, y
   backSpriteOffset: [number, number];
   shadowX: number;
   shadowSize: number; // 0=XS 1=S 2=M 3=L 4=XL
 }
 
-export interface PokemonForm {
+export interface PokemonForm extends FromPbsFile {
   /** The number after the species in `[PIKACHU,2]`. Files may skip numbers. */
   formNumber: number;
   formName: string;
@@ -55,7 +61,7 @@ export interface PokemonForm {
   generation?: number;
 }
 
-export interface PokemonEntry {
+export interface PokemonEntry extends FromPbsFile {
   id: string;           // internal name e.g. BULBASAUR
   name: string;
   type1: string;
@@ -93,7 +99,7 @@ export interface PokemonEntry {
 
 // ── Moves ─────────────────────────────────────────────────────────────────────
 
-export interface MoveEntry {
+export interface MoveEntry extends FromPbsFile {
   id: string;
   name: string;
   type: string;
@@ -111,7 +117,7 @@ export interface MoveEntry {
 
 // ── Abilities ─────────────────────────────────────────────────────────────────
 
-export interface AbilityEntry {
+export interface AbilityEntry extends FromPbsFile {
   id: string;
   name: string;
   description: string;
@@ -120,7 +126,7 @@ export interface AbilityEntry {
 
 // ── Items ─────────────────────────────────────────────────────────────────────
 
-export interface ItemEntry {
+export interface ItemEntry extends FromPbsFile {
   id: string;
   name: string;
   namePlural: string;
@@ -138,7 +144,7 @@ export interface ItemEntry {
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
-export interface TypeEntry {
+export interface TypeEntry extends FromPbsFile {
   id: string;
   name: string;
   iconPosition: number;   // row index in type icon sprite sheet
@@ -173,7 +179,7 @@ export interface TrainerPokemon {
   shadow?: boolean;       // Shadow Pokémon
 }
 
-export interface TrainerEntry {
+export interface TrainerEntry extends FromPbsFile {
   id: string;             // composite: "TYPE,Name,version" — unique key
   trainerType: string;
   name: string;
@@ -183,7 +189,7 @@ export interface TrainerEntry {
   team: TrainerPokemon[];
 }
 
-export interface TrainerTypeEntry {
+export interface TrainerTypeEntry extends FromPbsFile {
   id: string;
   name: string;
   gender: string;         // Male | Female | Unknown
@@ -211,7 +217,7 @@ export interface EncounterTable {
   slots: EncounterSlot[];
 }
 
-export interface EncounterEntry {
+export interface EncounterEntry extends FromPbsFile {
   mapId: number;
   mapVersion?: number;    // [mapId,version] sub-areas
   mapName: string;        // resolved from map list, or "Map {id}" if unknown
@@ -220,7 +226,7 @@ export interface EncounterEntry {
 
 // ── World (Map Metadata) ───────────────────────────────────────────────────────
 
-export interface MapMetaEntry {
+export interface MapMetaEntry extends FromPbsFile {
   mapId: number;
   mapName: string;          // name shown in game
   outdoor?: boolean;

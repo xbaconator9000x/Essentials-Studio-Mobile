@@ -69,7 +69,7 @@ fn pbs_file(root: &Path, filename: &str, require_existing: bool) -> Result<(), S
         || !filename.ends_with(".txt")
         || !filename[..filename.len() - 4]
             .chars()
-            .all(|c| c.is_ascii_alphanumeric() || c == '_')
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | ' '))
     {
         return Err("Invalid PBS filename".into());
     }

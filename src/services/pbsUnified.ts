@@ -4,9 +4,9 @@
  * The `read*` functions are pure so saving can re-read a file and compare it
  * with the editor. Field names cover Essentials v20 to v22.
  */
-import { readRawPbsFile } from "./tauriApi";
-import { assertCurrentPbsLayout, normalizePbsHeader, parsePbsText } from "./pbsText";
-import { parseEncounters } from "./pbsEncounters";
+import { normalizePbsHeader } from "./pbsText";
+import { loadPbsKinds, readPbsFiles, readPbsSections } from "./pbsFiles";
+import { combineEncounters } from "./pbsEncounters";
 import type { PbsField, PbsSection } from "../types/pbsTypes";
 import type {
   PokemonEntry, MoveEntry, AbilityEntry, ItemEntry, TypeEntry,
@@ -50,17 +50,6 @@ function fieldNum(fields: PbsField[], key: string, fallback?: number): number | 
 /** First of several names a field has had across versions. */
 function fieldAny(fields: PbsField[], ...keys: string[]): string {
   return keys.map((key) => field(fields, key)).find(Boolean) ?? "";
-}
-
-/** Read one PBS file, refusing layouts this editor would misread. */
-export function readPbsSections(filename: string, text: string): PbsSection[] {
-  const parsed = parsePbsText(text);
-  assertCurrentPbsLayout(filename, text, parsed);
-  return parsed.sections;
-}
-
-async function loadSections(projectPath: string, filename: string): Promise<PbsSection[]> {
-  return readPbsSections(filename, await readRawPbsFile(projectPath, filename));
 }
 
 function fieldBool(fields: PbsField[], key: string): boolean {
@@ -243,11 +232,8 @@ const TYPE_COLORS: Record<string, string> = {
 
 /** Load pokemon.txt + pokemon_forms.txt + pokemon_metrics.txt → PokemonEntry[] */
 export async function loadPokemon(projectPath: string): Promise<PokemonEntry[]> {
-  const [baseSections, formSections, metricSections] = await Promise.all([
-    loadSections(projectPath, "pokemon.txt"),
-    loadSections(projectPath, "pokemon_forms.txt"),
-    loadSections(projectPath, "pokemon_metrics.txt"),
-  ]);
+  const [baseSections, formSections, metricSections] =
+    await loadPbsKinds(projectPath, "pokemon", "pokemon_forms", "pokemon_metrics");
   return readPokemon(baseSections, formSections, metricSections);
 }
 
@@ -264,6 +250,7 @@ export function readPokemon(
     const types = typesRaw.split(",").map((s) => s.trim()).filter(Boolean);
     const form: PokemonForm = {
       formNumber: parseInt(formNumber, 10),
+      sourceFile: sec.source,
       formName: field(sec.fields, "FormName"),
       type1: types[0] || undefined,
       type2: types[1] || undefined,
@@ -299,6 +286,7 @@ export function readPokemon(
     const foParts = fieldOr(sec.fields, "FrontSprite", "0,0").split(",").map((s) => parseInt(s.trim(), 10));
     const boParts = fieldOr(sec.fields, "BackSprite", "0,0").split(",").map((s) => parseInt(s.trim(), 10));
     metricsMap.set(speciesId, {
+      sourceFile: sec.source,
       frontSpriteOffset: [foParts[0] ?? 0, foParts[1] ?? 0],
       backSpriteOffset:  [boParts[0] ?? 0, boParts[1] ?? 0],
       shadowX:    parseInt(fieldOr(sec.fields, "ShadowX", "0"), 10),
@@ -323,6 +311,7 @@ export function readPokemon(
 
     entries.push({
       id,
+      sourceFile: sec.source,
       name: fieldOr(sec.fields, "Name", id),
       type1: types[0] ?? "NORMAL",
       type2: types[1] || undefined,
@@ -362,16 +351,18 @@ export function readPokemon(
 
 /** Load moves.txt → MoveEntry[] */
 export async function loadMoves(projectPath: string): Promise<MoveEntry[]> {
-  return readMoves(await loadSections(projectPath, "moves.txt"));
+  const [sections] = await loadPbsKinds(projectPath, "moves");
+  return readMoves(sections);
 }
 
 export function readMoves(sections: PbsSection[]): MoveEntry[] {
   return sections.map((sec) => ({
     id: sec.header,
+    sourceFile: sec.source,
     name: fieldOr(sec.fields, "Name", sec.header),
     type: fieldOr(sec.fields, "Type", "NORMAL"),
     category: fieldOr(sec.fields, "Category", "Physical"),
-    power: parseInt(fieldOr(sec.fields, "Power", "0"), 10),
+    power: parseInt(fieldAny(sec.fields, "Power", "BaseDamage") || "0", 10),
     accuracy: parseInt(fieldOr(sec.fields, "Accuracy", "100"), 10),
     pp: parseInt(fieldOr(sec.fields, "TotalPP", "5"), 10),
     target: fieldOr(sec.fields, "Target", "NearOther"),
@@ -385,12 +376,14 @@ export function readMoves(sections: PbsSection[]): MoveEntry[] {
 
 /** Load abilities.txt → AbilityEntry[] */
 export async function loadAbilities(projectPath: string): Promise<AbilityEntry[]> {
-  return readAbilities(await loadSections(projectPath, "abilities.txt"));
+  const [sections] = await loadPbsKinds(projectPath, "abilities");
+  return readAbilities(sections);
 }
 
 export function readAbilities(sections: PbsSection[]): AbilityEntry[] {
   return sections.map((sec) => ({
     id: sec.header,
+    sourceFile: sec.source,
     name: fieldOr(sec.fields, "Name", sec.header),
     description: fieldOr(sec.fields, "Description", ""),
     flags: fieldList(sec.fields, "Flags"),
@@ -399,7 +392,8 @@ export function readAbilities(sections: PbsSection[]): AbilityEntry[] {
 
 /** Load items.txt → ItemEntry[] */
 export async function loadItems(projectPath: string): Promise<ItemEntry[]> {
-  return readItems(await loadSections(projectPath, "items.txt"));
+  const [sections] = await loadPbsKinds(projectPath, "items");
+  return readItems(sections);
 }
 
 export function readItems(sections: PbsSection[]): ItemEntry[] {
@@ -410,6 +404,7 @@ export function readItems(sections: PbsSection[]): ItemEntry[] {
     const consumableRaw = field(sec.fields, "Consumable");
     return {
       id: sec.header,
+      sourceFile: sec.source,
       name: fieldOr(sec.fields, "Name", sec.header),
       namePlural: fieldOr(sec.fields, "NamePlural", fieldOr(sec.fields, "Name", sec.header)),
       pocket: field(sec.fields, "Pocket"),
@@ -428,12 +423,14 @@ export function readItems(sections: PbsSection[]): ItemEntry[] {
 
 /** Load types.txt → TypeEntry[] */
 export async function loadTypes(projectPath: string): Promise<TypeEntry[]> {
-  return readTypes(await loadSections(projectPath, "types.txt"));
+  const [sections] = await loadPbsKinds(projectPath, "types");
+  return readTypes(sections);
 }
 
 export function readTypes(sections: PbsSection[]): TypeEntry[] {
   return sections.map((sec) => ({
     id: sec.header,
+    sourceFile: sec.source,
     name: fieldOr(sec.fields, "Name", sec.header),
     iconPosition: parseInt(fieldOr(sec.fields, "IconPosition", "0"), 10),
     isSpecial: fieldBool(sec.fields, "IsSpecialType"),
@@ -451,22 +448,20 @@ export async function loadTrainers(projectPath: string): Promise<{
   trainers: TrainerEntry[];
   trainerTypes: TrainerTypeEntry[];
 }> {
-  const [trainers, types] = await Promise.all([
-    loadSections(projectPath, "trainers.txt"),
-    loadSections(projectPath, "trainer_types.txt"),
-  ]);
+  const [trainers, types] = await loadPbsKinds(projectPath, "trainers", "trainer_types");
   return { trainers: readTrainers(trainers), trainerTypes: readTrainerTypes(types) };
 }
 
 export function readTrainerTypes(sections: PbsSection[]): TrainerTypeEntry[] {
   return sections.map((sec) => ({
     id: sec.header,
+    sourceFile: sec.source,
     name: fieldOr(sec.fields, "Name", sec.header),
     gender: fieldOr(sec.fields, "Gender", "Unknown"),
     baseMoney: fieldNum(sec.fields, "BaseMoney", 30),
     skillLevel: fieldNum(sec.fields, "SkillLevel"),
     battleBGM: field(sec.fields, "BattleBGM") || undefined,
-    victoryBGM: field(sec.fields, "VictoryBGM") || undefined,
+    victoryBGM: fieldAny(sec.fields, "VictoryBGM", "VictoryME") || undefined,
     introBGM: field(sec.fields, "IntroBGM") || undefined,
     pokeBall: field(sec.fields, "PokeBall") || undefined,
     flags: fieldList(sec.fields, "Flags").length ? fieldList(sec.fields, "Flags") : undefined,
@@ -478,6 +473,7 @@ export function readTrainers(sections: PbsSection[]): TrainerEntry[] {
     const { type, name, version } = parseTrainerHeader(sec.header);
     return {
       id: sec.header,
+      sourceFile: sec.source,
       trainerType: type,
       name,
       version,
@@ -493,8 +489,8 @@ export async function loadEncounters(
   projectPath: string,
   mapNames: Map<number, string>
 ): Promise<EncounterEntry[]> {
-  const text = await readRawPbsFile(projectPath, "encounters.txt");
-  return parseEncounters(text).entries.map((entry) => ({
+  const [files] = await readPbsFiles(projectPath, ["encounters"]);
+  return combineEncounters(files).map((entry) => ({
     ...entry, mapName: mapNames.get(entry.mapId) ?? entry.mapName,
   }));
 }
@@ -504,14 +500,13 @@ export async function loadMapMeta(
   projectPath: string,
   mapNames: Map<number, string>
 ): Promise<MapMetaEntry[]> {
-  const text = await readRawPbsFile(projectPath, "map_metadata.txt");
-  // Up to v19 this data lived in metadata.txt, which the game would keep using.
-  if (!text) await loadSections(projectPath, "metadata.txt");
-  return readMapMeta(readPbsSections("map_metadata.txt", text), mapNames);
+  // Up to v19 this data lived in metadata.txt. Reading that too refuses such projects.
+  const [sections] = await loadPbsKinds(projectPath, "map_metadata", "metadata");
+  return readMapMeta(sections, mapNames);
 }
 
 export function readMapMeta(sections: PbsSection[], mapNames: Map<number, string>): MapMetaEntry[] {
-  return sections.map(({ header, fields }) => {
+  return sections.map(({ header, fields, source }) => {
     const mapId = parseInt(header, 10);
     const text = (key: string) => field(fields, key) || undefined;
     const flag = (key: string) => fieldBool(fields, key) || undefined;
@@ -522,6 +517,7 @@ export function readMapMeta(sections: PbsSection[], mapNames: Map<number, string
     const flags = fieldList(fields, "Flags");
     return {
       mapId,
+      sourceFile: source,
       mapName: field(fields, "Name") || mapNames.get(mapId) || `Map ${mapId}`,
       outdoor: flag("Outdoor"),
       showArea: flag("ShowArea"),
@@ -559,7 +555,9 @@ export function readMapMeta(sections: PbsSection[], mapNames: Map<number, string
  *   [1], [2], ... — player character definitions
  */
 export async function loadMetadata(projectPath: string): Promise<MetadataEntry> {
-  return readMetadata(await loadSections(projectPath, "metadata.txt"));
+  // An extra metadata file would be a pack's own settings, so only the main one is edited.
+  const [[main]] = await readPbsFiles(projectPath, ["metadata"]);
+  return readMetadata(readPbsSections(main.filename, main.text));
 }
 
 export function readMetadata(sections: PbsSection[]): MetadataEntry {

@@ -1,6 +1,8 @@
 export interface PbsSection {
   header: string;
   fields: PbsField[];
+  /** Extra file this came from. Unset for the main file. */
+  source?: string;
 }
 
 export interface PbsField {

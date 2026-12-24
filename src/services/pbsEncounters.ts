@@ -1,4 +1,5 @@
 import type { EncounterEntry, EncounterTable } from "../types/pbsEntityTypes";
+import type { PbsFileText } from "./pbsFiles";
 
 /**
  * encounters.txt has its own layout: a map header, encounter types with an
@@ -67,7 +68,35 @@ function check(entry: EncounterEntry): void {
   }
 }
 
-export function mergeEncounters(text: string, edited: readonly EncounterEntry[]): string {
+/** Maps from every encounter file. A later file's list replaces an earlier one. */
+export function combineEncounters(files: readonly PbsFileText[]): EncounterEntry[] {
+  const result = new Map<string, EncounterEntry>();
+  files.forEach(({ filename, text }, index) => {
+    for (const entry of parseEncounters(text).entries) {
+      const key = encounterKey(entry);
+      result.delete(key);
+      result.set(key, { ...entry, sourceFile: index ? filename : undefined });
+    }
+  });
+  return [...result.values()];
+}
+
+export function mergeEncounterFiles(files: readonly PbsFileText[], edited: readonly EncounterEntry[]) {
+  const shownFrom = new Map(combineEncounters(files).map((entry) => [encounterKey(entry), entry.sourceFile]));
+  const kept = new Set(edited.map(encounterKey));
+  if (kept.size !== edited.length) throw new Error("Two encounter lists use the same map and version");
+  return files.map(({ filename, text }, index) => {
+    const source = index ? filename : undefined;
+    // A replaced list is left alone unless the map's encounters were deleted.
+    const isReplaced = (key: string) => shownFrom.has(key) && shownFrom.get(key) !== source && kept.has(key);
+    const merged = mergeEncounters(text, edited.filter((entry) => entry.sourceFile === source), isReplaced);
+    return { filename, text: merged, changed: merged !== text };
+  });
+}
+
+function mergeEncounters(
+  text: string, edited: readonly EncounterEntry[], leaveAlone: (key: string) => boolean,
+): string {
   const { entries: before, positions } = parseEncounters(text);
   const newline = text.includes("\r\n") ? "\r\n" : "\n";
   const lines = text.split(/\r?\n/);
@@ -78,11 +107,11 @@ export function mergeEncounters(text: string, edited: readonly EncounterEntry[])
     inserted.set(line, [...(inserted.get(line) ?? []), ...added]);
 
   const editedByKey = new Map(edited.map((entry) => [encounterKey(entry), entry]));
-  if (editedByKey.size !== edited.length) throw new Error("Two encounter lists use the same map and version");
   const known = new Set<string>();
 
   before.forEach((old, index) => {
     const key = encounterKey(old);
+    if (leaveAlone(key)) return;
     known.add(key);
     const position = positions[index];
     const entry = editedByKey.get(key);
