@@ -797,6 +797,13 @@ if __name__ == "__main__":
         except Exception:
             pass
         try:
+            # Where every thread was stuck, if Android decided an app had stopped responding.
+            stuck = adb("shell", "dumpsys", "dropbox", "--print", "data_app_anr", timeout=45, check=False).stdout
+            if b"main" in stuck:
+                (EVIDENCE / "app-not-responding.txt").write_bytes(stuck)
+        except Exception:
+            pass
+        try:
             screenshot("final-screen")
         except Exception:
             pass
