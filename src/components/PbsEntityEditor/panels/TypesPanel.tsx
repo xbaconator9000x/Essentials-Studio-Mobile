@@ -34,11 +34,11 @@ function getEffectiveness(attacker: TypeEntry, defenders: TypeEntry[]): Map<stri
 
 function effectivenessColor(mult: number): string {
   if (mult === 0) return "#1e1e2e";       // immune — black
-  if (mult >= 4) return "#e64553";        // 4× — deep red
-  if (mult >= 2) return "#fe640b";        // 2× — orange
+  if (mult >= 4) return "var(--color-red)";        // 4× — deep red
+  if (mult >= 2) return "var(--color-peach)";        // 2× — orange
   if (mult <= 0.25) return "#179299";     // 0.25× — teal
-  if (mult <= 0.5) return "#8839ef";      // 0.5× — purple
-  return "#dce0e8";                        // 1× — neutral gray
+  if (mult <= 0.5) return "var(--color-mauve)";      // 0.5× — purple
+  return "var(--color-crust)";                        // 1× — neutral gray
 }
 
 function effectivenessLabel(mult: number): string {
@@ -59,7 +59,7 @@ function EffectivenessMatrix({ types }: { types: TypeEntry[] }) {
 
   return (
     <div style={{ overflow: "auto", marginTop: 12 }}>
-      <div style={{ fontSize: 11, fontWeight: 600, color: "#5c5f77", marginBottom: 6 }}>
+      <div style={{ fontSize: 11, fontWeight: 600, color: "var(--color-subtext1)", marginBottom: 6 }}>
         Effectiveness Matrix — Attacker (row) → Defender (column)
       </div>
       <div style={{ overflow: "auto", maxHeight: 560 }}>
@@ -73,7 +73,7 @@ function EffectivenessMatrix({ types }: { types: TypeEntry[] }) {
                     transform: "rotate(-60deg) translateX(-4px)",
                     transformOrigin: "bottom left",
                     whiteSpace: "nowrap",
-                    fontSize: 9, fontWeight: 700, color: "#4c4f69",
+                    fontSize: 9, fontWeight: 700, color: "var(--color-text)",
                     width: 60,
                   }}>
                     {t.name}
@@ -87,7 +87,7 @@ function EffectivenessMatrix({ types }: { types: TypeEntry[] }) {
               const row = getEffectiveness(atk, types);
               return (
                 <tr key={atk.id}>
-                  <td style={{ padding: "1px 4px", textAlign: "right", fontSize: 9, fontWeight: 700, color: "#4c4f69", whiteSpace: "nowrap" }}>
+                  <td style={{ padding: "1px 4px", textAlign: "right", fontSize: 9, fontWeight: 700, color: "var(--color-text)", whiteSpace: "nowrap" }}>
                     {atk.name}
                   </td>
                   {types.map((def) => {
@@ -156,13 +156,13 @@ export function TypesPanel() {
 
       {/* Right panel */}
       <div style={{ flex: 1, overflow: "auto", padding: 16 }}>
-        {error && <div style={{ color: "#d20f39", fontSize: 12, marginBottom: 8 }}>{error}</div>}
-        {!selected && !loading && <div style={{ color: "#8c8fa1", fontSize: 12 }}>Select a type.</div>}
+        {error && <div style={{ color: "var(--color-red)", fontSize: 12, marginBottom: 8 }}>{error}</div>}
+        {!selected && !loading && <div style={{ color: "var(--color-overlay0)", fontSize: 12 }}>Select a type.</div>}
         {selected && (
           <div style={{ display: "flex", flexDirection: "column", gap: 12, maxWidth: 520 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 12, borderBottom: "1px solid #ccd0da", paddingBottom: 8 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 12, borderBottom: "1px solid var(--color-surface0)", paddingBottom: 8 }}>
               <TypeChip typeId={selected.id} />
-              <span style={{ fontSize: 15, fontWeight: 700, color: "#4c4f69" }}>{selected.name}</span>
+              <span style={{ fontSize: 15, fontWeight: 700, color: "var(--color-text)" }}>{selected.name}</span>
             </div>
 
             <Row2>
@@ -228,9 +228,9 @@ function MultiTypeSelect({ selected: sel, all, onChange }: {
             type="button" aria-pressed={active} onClick={() => toggle(id)}
             style={{
               padding: "2px 7px", fontSize: 11, borderRadius: 3, cursor: "pointer",
-              border: active ? "2px solid #1e66f5" : "2px solid transparent",
-              background: active ? "#1e66f5" : "#dce0e8",
-              color: active ? "#fff" : "#4c4f69",
+              border: active ? "2px solid var(--color-blue)" : "2px solid transparent",
+              background: active ? "var(--color-blue)" : "var(--color-crust)",
+              color: active ? "#fff" : "var(--color-text)",
               fontWeight: active ? 700 : 400,
             }}
           >

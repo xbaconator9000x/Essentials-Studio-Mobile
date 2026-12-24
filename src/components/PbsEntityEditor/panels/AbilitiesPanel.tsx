@@ -41,15 +41,15 @@ export function AbilitiesPanel() {
 
       {/* Detail panel */}
       <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "auto", padding: 16 }}>
-        {error && <div style={{ color: "#d20f39", fontSize: 12, marginBottom: 8 }}>{error}</div>}
+        {error && <div style={{ color: "var(--color-red)", fontSize: 12, marginBottom: 8 }}>{error}</div>}
         {!selected && !loading && (
-          <div style={{ color: "#8c8fa1", fontSize: 12 }}>Select an ability to edit.</div>
+          <div style={{ color: "var(--color-overlay0)", fontSize: 12 }}>Select an ability to edit.</div>
         )}
         {selected && (
           <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-            <div style={{ fontSize: 15, fontWeight: 700, color: "#4c4f69", borderBottom: "1px solid #ccd0da", paddingBottom: 8 }}>
+            <div style={{ fontSize: 15, fontWeight: 700, color: "var(--color-text)", borderBottom: "1px solid var(--color-surface0)", paddingBottom: 8 }}>
               {selected.name}
-              <span style={{ fontSize: 11, fontWeight: 400, color: "#8c8fa1", marginLeft: 8 }}>{selected.id}</span>
+              <span style={{ fontSize: 11, fontWeight: 400, color: "var(--color-overlay0)", marginLeft: 8 }}>{selected.id}</span>
             </div>
 
             <RecordIdField kind="ability" id={selected.id} taken={items.map(getId)} onChange={(id) => update(selected.id, { id })} />
@@ -84,7 +84,7 @@ export function AbilitiesPanel() {
 
 const inputStyle: React.CSSProperties = {
   padding: "4px 8px", fontSize: 12,
-  border: "1px solid #ccd0da", borderRadius: 4,
-  background: "#fff", color: "#4c4f69",
+  border: "1px solid var(--color-surface0)", borderRadius: 4,
+  background: "var(--color-card)", color: "var(--color-text)",
   width: "100%", boxSizing: "border-box",
 };

@@ -10,7 +10,7 @@ describe("mobile tileset palette", () => {
     const image = new Image();
     image.width = 256;
     image.height = 65;
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({ clearRect: vi.fn(),
       drawImage: vi.fn(), beginPath: vi.fn(), moveTo: vi.fn(), lineTo: vi.fn(), stroke: vi.fn(),
       strokeRect: vi.fn(), fillRect: vi.fn(),
     } as unknown as CanvasRenderingContext2D);
@@ -70,7 +70,7 @@ describe("touch tile navigation", () => {
     const image = new Image();
     image.width = 256;
     image.height = 65; // two complete rows; third row is partial image padding
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({ clearRect: vi.fn(),
       drawImage: vi.fn(), beginPath: vi.fn(), moveTo: vi.fn(), lineTo: vi.fn(), stroke: vi.fn(),
       strokeRect: vi.fn(), fillRect: vi.fn(),
     } as unknown as CanvasRenderingContext2D);
@@ -96,7 +96,7 @@ describe("touch tile navigation", () => {
     const image = new Image();
     image.width = 256;
     image.height = 64;
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({ clearRect: vi.fn(),
       drawImage: vi.fn(), beginPath: vi.fn(), moveTo: vi.fn(), lineTo: vi.fn(), stroke: vi.fn(),
       strokeRect: vi.fn(), fillRect: vi.fn(),
     } as unknown as CanvasRenderingContext2D);
@@ -129,7 +129,7 @@ describe("recent RMXP tile shortcuts", () => {
     const image = new Image();
     image.width = 256;
     image.height = 64;
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({ clearRect: vi.fn(),
       drawImage: vi.fn(), beginPath: vi.fn(), moveTo: vi.fn(), lineTo: vi.fn(), stroke: vi.fn(),
       strokeRect: vi.fn(), fillRect: vi.fn(),
     } as unknown as CanvasRenderingContext2D);
@@ -159,7 +159,7 @@ describe("tileset metadata refresh and RMXP tile-ID limits", () => {
     const image = new Image();
     image.width = 256;
     image.height = 64;
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({ clearRect: vi.fn(),
       drawImage: vi.fn(), beginPath: vi.fn(), moveTo: vi.fn(), lineTo: vi.fn(), stroke: vi.fn(),
       strokeRect: vi.fn(), fillRect: vi.fn(),
     } as unknown as CanvasRenderingContext2D);
@@ -179,7 +179,7 @@ describe("tileset metadata refresh and RMXP tile-ID limits", () => {
     const image = new Image();
     image.width = 256;
     image.height = 140000;
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({ clearRect: vi.fn(),
       drawImage: vi.fn(), beginPath: vi.fn(), moveTo: vi.fn(), lineTo: vi.fn(), stroke: vi.fn(),
       strokeRect: vi.fn(), fillRect: vi.fn(),
     } as unknown as CanvasRenderingContext2D);
@@ -205,7 +205,7 @@ describe("tileset metadata refresh and RMXP tile-ID limits", () => {
     const image = new Image();
     image.width = 256;
     image.height = 140000;
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({ clearRect: vi.fn(),
       drawImage: vi.fn(), beginPath: vi.fn(), moveTo: vi.fn(), lineTo: vi.fn(), stroke: vi.fn(),
       strokeRect: vi.fn(), fillRect: vi.fn(),
     } as unknown as CanvasRenderingContext2D);
@@ -232,7 +232,7 @@ describe("scroll-safe tileset touch and return to painting", () => {
     // faithfully instead of turning a swipe into (undefined, undefined).
     vi.stubGlobal("PointerEvent", MouseEvent);
     const image = new Image(); image.width = 256; image.height = 96;
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({ clearRect: vi.fn(),
       drawImage: vi.fn(), beginPath: vi.fn(), moveTo: vi.fn(), lineTo: vi.fn(),
       stroke: vi.fn(), strokeRect: vi.fn(), fillRect: vi.fn(),
     } as unknown as CanvasRenderingContext2D);
@@ -266,7 +266,7 @@ describe("scroll-safe tileset touch and return to painting", () => {
       tilesetImage={null} autotileImages={[]} selectedTileId={384} onSelectTile={select} onClose={close} />);
     fireEvent.click(screen.getByRole("button", { name: "Auto" }));
     fireEvent.click(screen.getByRole("button", { name: "Autotile 1: Water" }));
-    fireEvent.click(screen.getByRole("button", { name: "Paint with selected tile" }));
+    fireEvent.click(screen.getByRole("button", { name: "Close tileset palette" }));
     expect(select).toHaveBeenCalledExactlyOnceWith(48);
     expect(close).toHaveBeenCalledOnce();
   });
@@ -279,7 +279,7 @@ describe("magnified mobile tile selection", () => {
     const image = new Image();
     image.width = 256;
     image.height = 64;
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({ clearRect: vi.fn(),
       drawImage: vi.fn(), beginPath: vi.fn(), moveTo: vi.fn(), lineTo: vi.fn(), stroke: vi.fn(),
       strokeRect: vi.fn(), fillRect: vi.fn(),
     } as unknown as CanvasRenderingContext2D);
@@ -309,7 +309,7 @@ describe("compact portrait tile controls", () => {
   afterEach(() => { cleanup(); vi.restoreAllMocks(); });
   it("collapses advanced tile navigation without changing native tile selection", () => {
     const image = new Image(); image.width = 256; image.height = 64;
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({ drawImage: vi.fn(), beginPath: vi.fn(), moveTo: vi.fn(), lineTo: vi.fn(), stroke: vi.fn(), strokeRect: vi.fn(), fillRect: vi.fn() } as unknown as CanvasRenderingContext2D);
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({ clearRect: vi.fn(), drawImage: vi.fn(), beginPath: vi.fn(), moveTo: vi.fn(), lineTo: vi.fn(), stroke: vi.fn(), strokeRect: vi.fn(), fillRect: vi.fn() } as unknown as CanvasRenderingContext2D);
     const select = vi.fn();
     render(<TilesetPalette tilesetInfo={{ id: 1, name: "Forest", tileset_name: "Forest", autotile_names: [], passages: [], priorities: [], terrain_tags: [] }} tilesetImage={image} autotileImages={[]} selectedTileId={384} onSelectTile={select} onClose={vi.fn()} />);
     const toggle = screen.getByRole("button", { name: "Tile ID and arrow controls" });

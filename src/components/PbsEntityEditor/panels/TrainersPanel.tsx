@@ -73,15 +73,15 @@ function PokemonCard({
   const optionalNumber = (value: string) => (value === "" ? undefined : parseInt(value, 10) || 0);
   return (
     <div className="pbs-team-card" style={{
-      minWidth: 175, maxWidth: 210, border: "1px solid #ccd0da", borderRadius: 6,
-      background: "#fff", padding: 10, flexShrink: 0, position: "relative",
+      minWidth: 175, maxWidth: 210, border: "1px solid var(--color-surface0)", borderRadius: 6,
+      background: "var(--color-card)", padding: 10, flexShrink: 0, position: "relative",
     }}>
       <button className="pbs-team-remove" aria-label={`Remove ${poke.species || `Pokémon ${idx + 1}`}`} onClick={onRemove} style={{
         position: "absolute", top: 4, right: 4, background: "none", border: "none",
-        cursor: "pointer", color: "#fe640b", fontSize: 14, lineHeight: 1,
+        cursor: "pointer", color: "var(--color-peach)", fontSize: 14, lineHeight: 1,
       }}>×</button>
 
-      <div style={{ fontSize: 10, fontWeight: 700, color: "#8c8fa1", marginBottom: 4 }}>
+      <div style={{ fontSize: 10, fontWeight: 700, color: "var(--color-overlay0)", marginBottom: 4 }}>
         #{idx + 1}
       </div>
 
@@ -100,7 +100,7 @@ function PokemonCard({
         </CardField>
       </div>
       <div style={{ marginTop: 4 }}>
-        <div style={{ fontSize: 10, fontWeight: 600, color: "#5c5f77", marginBottom: 2 }}>Moves</div>
+        <div style={{ fontSize: 10, fontWeight: 600, color: "var(--color-subtext1)", marginBottom: 2 }}>Moves</div>
         <div className="pbs-team-moves">
           {[0, 1, 2, 3].map((mi) => (
             <IdInput
@@ -161,7 +161,7 @@ function PokemonCard({
 function CardField({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div style={{ marginBottom: 4 }}>
-      <div style={{ fontSize: 10, fontWeight: 600, color: "#5c5f77", marginBottom: 1 }}>{label}</div>
+      <div style={{ fontSize: 10, fontWeight: 600, color: "var(--color-subtext1)", marginBottom: 1 }}>{label}</div>
       {children}
     </div>
   );
@@ -265,9 +265,9 @@ export function TrainersPanel() {
       {/* Left tree */}
       <div className="pbs-entity-list" style={{
         width: 220, flexShrink: 0, display: "flex", flexDirection: "column",
-        borderRight: "1px solid #ccd0da", background: "#e6e9ef", overflow: "hidden",
+        borderRight: "1px solid var(--color-surface0)", background: "var(--color-mantle)", overflow: "hidden",
       }}>
-        <div style={{ padding: "6px 8px", borderBottom: "1px solid #ccd0da" }}>
+        <div style={{ padding: "6px 8px", borderBottom: "1px solid var(--color-surface0)" }}>
           <input type="search" aria-label="Search trainers" placeholder="Search..." value={search}
             onChange={(e) => setSearch(e.target.value)} style={cardInp} />
         </div>
@@ -285,8 +285,8 @@ export function TrainersPanel() {
                   onClick={() => { setSelectedTypeId(tt.id); setSelectedTrainerId(null); }}
                   style={{
                     display: "flex", alignItems: "center", gap: 6, padding: "5px 8px",
-                    cursor: "pointer", background: isTypeSel ? "#1e66f5" : "transparent",
-                    color: isTypeSel ? "#fff" : "#4c4f69", fontSize: 12, fontWeight: 600,
+                    cursor: "pointer", background: isTypeSel ? "var(--color-blue)" : "transparent",
+                    color: isTypeSel ? "#fff" : "var(--color-text)", fontSize: 12, fontWeight: 600,
                   }}
                 >
                   <TrainerTypeSprite projectPath={projectPath} id={tt.id} />
@@ -296,13 +296,13 @@ export function TrainersPanel() {
                     className="pbs-entity-delete"
                     aria-label={`Add a trainer to ${tt.name}`}
                     title="Add trainer"
-                    style={{ background: "none", border: "none", cursor: "pointer", color: isTypeSel ? "#fff" : "#1e66f5", fontSize: 14, lineHeight: 1 }}
+                    style={{ background: "none", border: "none", cursor: "pointer", color: isTypeSel ? "#fff" : "var(--color-blue)", fontSize: 14, lineHeight: 1 }}
                   >+</button>
                   <button
                     className="pbs-entity-delete"
                     aria-label={`Delete ${tt.name}`}
                     onClick={(e) => { e.stopPropagation(); void removeType(tt); }}
-                    style={{ background: "none", border: "none", cursor: "pointer", color: isTypeSel ? "rgba(255,255,255,0.6)" : "#acb0be", fontSize: 13, lineHeight: 1 }}
+                    style={{ background: "none", border: "none", cursor: "pointer", color: isTypeSel ? "rgba(255,255,255,0.6)" : "var(--color-surface2)", fontSize: 13, lineHeight: 1 }}
                   >×</button>
                 </div>
                 {/* Trainer children */}
@@ -317,8 +317,8 @@ export function TrainersPanel() {
                       style={{
                         display: "flex", alignItems: "center", gap: 4,
                         padding: "4px 8px", cursor: "pointer", fontSize: 11,
-                        background: isTrSel ? "#1e66f5" : "transparent",
-                        color: isTrSel ? "#fff" : "#4c4f69",
+                        background: isTrSel ? "var(--color-blue)" : "transparent",
+                        color: isTrSel ? "#fff" : "var(--color-text)",
                       }}
                     >
                       <span style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
@@ -331,7 +331,7 @@ export function TrainersPanel() {
                           e.stopPropagation();
                           if (await confirmEditor(`Delete ${tr.name}?`)) trainersEditor.remove(tr.id);
                         }}
-                        style={{ background: "none", border: "none", cursor: "pointer", color: isTrSel ? "rgba(255,255,255,0.6)" : "#acb0be", fontSize: 13 }}
+                        style={{ background: "none", border: "none", cursor: "pointer", color: isTrSel ? "rgba(255,255,255,0.6)" : "var(--color-surface2)", fontSize: 13 }}
                       >×</button>
                     </div>
                   );
@@ -340,8 +340,8 @@ export function TrainersPanel() {
             );
           })}
         </div>
-        <div style={{ padding: "6px 8px", borderTop: "1px solid #ccd0da" }}>
-          <button className="pbs-entity-add" onClick={handleAddType} style={{ width: "100%", padding: "4px 0", fontSize: 11, background: "#1e66f5", color: "#fff", border: "none", borderRadius: 3, cursor: "pointer" }}>
+        <div style={{ padding: "6px 8px", borderTop: "1px solid var(--color-surface0)" }}>
+          <button className="pbs-entity-add" onClick={handleAddType} style={{ width: "100%", padding: "4px 0", fontSize: 11, background: "var(--color-blue)", color: "#fff", border: "none", borderRadius: 3, cursor: "pointer" }}>
             + Add Trainer Type
           </button>
         </div>
@@ -352,9 +352,9 @@ export function TrainersPanel() {
         {/* Trainer Type detail */}
         {selectedType && (
           <div style={{ display: "flex", flexDirection: "column", gap: 12, maxWidth: 480 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 12, borderBottom: "1px solid #ccd0da", paddingBottom: 8 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 12, borderBottom: "1px solid var(--color-surface0)", paddingBottom: 8 }}>
               <TrainerTypeSprite projectPath={projectPath} id={selectedType.id} />
-              <span style={{ fontSize: 15, fontWeight: 700, color: "#4c4f69" }}>{selectedType.name}</span>
+              <span style={{ fontSize: 15, fontWeight: 700, color: "var(--color-text)" }}>{selectedType.name}</span>
             </div>
 
             <div style={{ display: "flex", gap: 12 }}>
@@ -386,7 +386,7 @@ export function TrainersPanel() {
                     {selectedType[key] && (
                       <button
                         onClick={() => previewAudioSafe(projectPath, "BGM", selectedType[key]!, 0.8)}
-                        style={{ padding: "4px 8px", fontSize: 11, background: "#1e66f5", color: "#fff", border: "none", borderRadius: 4, cursor: "pointer" }}
+                        style={{ padding: "4px 8px", fontSize: 11, background: "var(--color-blue)", color: "#fff", border: "none", borderRadius: 4, cursor: "pointer" }}
                       >▶</button>
                     )}
                   </div>
@@ -399,10 +399,10 @@ export function TrainersPanel() {
         {/* Trainer detail */}
         {selectedTrainer && (
           <div>
-            <div style={{ fontSize: 15, fontWeight: 700, color: "#4c4f69", borderBottom: "1px solid #ccd0da", paddingBottom: 8, marginBottom: 12 }}>
-              {trainersEditor.error && <div role="alert" style={{ color: "#d20f39", fontSize: 12 }}>{trainersEditor.error}</div>}
+            <div style={{ fontSize: 15, fontWeight: 700, color: "var(--color-text)", borderBottom: "1px solid var(--color-surface0)", paddingBottom: 8, marginBottom: 12 }}>
+              {trainersEditor.error && <div role="alert" style={{ color: "var(--color-red)", fontSize: 12 }}>{trainersEditor.error}</div>}
               {selectedTrainer.trainerType} — {selectedTrainer.name}
-              {selectedTrainer.version > 0 && <span style={{ fontSize: 11, color: "#8c8fa1", marginLeft: 6 }}>v{selectedTrainer.version}</span>}
+              {selectedTrainer.version > 0 && <span style={{ fontSize: 11, color: "var(--color-overlay0)", marginLeft: 6 }}>v{selectedTrainer.version}</span>}
             </div>
 
             <div style={{ display: "flex", gap: 12, marginBottom: 12 }}>
@@ -425,7 +425,7 @@ export function TrainersPanel() {
 
             {/* Team cards */}
             <div style={{ marginTop: 12 }}>
-              <div style={{ fontSize: 12, fontWeight: 700, color: "#4c4f69", marginBottom: 8 }}>
+              <div style={{ fontSize: 12, fontWeight: 700, color: "var(--color-text)", marginBottom: 8 }}>
                 Team ({selectedTrainer.team.length}/6)
               </div>
               <div className="pbs-team" style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 8 }}>
@@ -444,8 +444,8 @@ export function TrainersPanel() {
                 ))}
                 {selectedTrainer.team.length < 6 && (
                   <button className="pbs-team-add" aria-label="Add Pokémon" onClick={addTeamMember} style={{
-                    minWidth: 80, border: "2px dashed #ccd0da", borderRadius: 6,
-                    background: "transparent", color: "#8c8fa1", cursor: "pointer", fontSize: 24,
+                    minWidth: 80, border: "2px dashed var(--color-surface0)", borderRadius: 6,
+                    background: "transparent", color: "var(--color-overlay0)", cursor: "pointer", fontSize: 24,
                   }}>+</button>
                 )}
               </div>
@@ -454,10 +454,10 @@ export function TrainersPanel() {
         )}
 
         {!selectedType && !selectedTrainer && (typesEditor.error || trainersEditor.error) && (
-          <div role="alert" style={{ color: "#d20f39", fontSize: 12 }}>{typesEditor.error ?? trainersEditor.error}</div>
+          <div role="alert" style={{ color: "var(--color-red)", fontSize: 12 }}>{typesEditor.error ?? trainersEditor.error}</div>
         )}
         {!selectedType && !selectedTrainer && (
-          <div style={{ color: "#8c8fa1", fontSize: 12 }}>Select a trainer type or trainer.</div>
+          <div style={{ color: "var(--color-overlay0)", fontSize: 12 }}>Select a trainer type or trainer.</div>
         )}
       </div>
     </div>

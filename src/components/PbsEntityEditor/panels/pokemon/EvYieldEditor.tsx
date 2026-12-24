@@ -52,14 +52,14 @@ export function EvYieldEditor({ value, onChange }: { value: string; onChange: (v
           />
           <button
             onClick={() => removePair(i)}
-            style={{ background: "none", border: "none", cursor: "pointer", color: "#fe640b", fontSize: 14, lineHeight: 1, padding: "0 2px" }}
+            style={{ background: "none", border: "none", cursor: "pointer", color: "var(--color-peach)", fontSize: 14, lineHeight: 1, padding: "0 2px" }}
           >×</button>
         </div>
       ))}
       {pairs.length < 3 && (
         <button
           onClick={addPair}
-          style={{ fontSize: 10, padding: "2px 8px", background: "none", border: "1px dashed #ccd0da", borderRadius: 3, cursor: "pointer", color: "#8c8fa1", alignSelf: "flex-start" }}
+          style={{ fontSize: 10, padding: "2px 8px", background: "none", border: "1px dashed var(--color-surface0)", borderRadius: 3, cursor: "pointer", color: "var(--color-overlay0)", alignSelf: "flex-start" }}
         >+ Add stat</button>
       )}
     </div>

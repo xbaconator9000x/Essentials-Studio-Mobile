@@ -227,21 +227,21 @@
 
 /* ── Form pieces ───────────────────────────────────────────────────── */
 .pbs-id-button { cursor: pointer; font-family: inherit; }
-.pbs-id-empty { color: #8c8fa1; }
+.pbs-id-empty { color: var(--color-overlay0); }
 .pbs-quiet-button {
-  padding: 4px 10px; border: 1px dashed #acb0be; border-radius: 4px;
-  background: none; color: #5c5f77; font-size: 11px; cursor: pointer;
+  padding: 4px 10px; border: 1px dashed var(--color-surface2); border-radius: 4px;
+  background: none; color: var(--color-subtext1); font-size: 11px; cursor: pointer;
 }
-.pbs-team-more { margin-top: 6px; font-size: 11px; color: #4c4f69; }
+.pbs-team-more { margin-top: 6px; font-size: 11px; color: var(--color-text); }
 .pbs-team-more > summary { padding: 4px 0; font-weight: 600; cursor: pointer; }
 .pbs-stat-spread { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-bottom: 4px; }
-.pbs-stat-spread span { display: block; font-size: 10px; color: #5c5f77; }
+.pbs-stat-spread span { display: block; font-size: 10px; color: var(--color-subtext1); }
 
 .pbs-record-id { display: flex; align-items: center; gap: 8px; min-height: 26px; }
 .pbs-record-id code { overflow: hidden; font-size: 13px; font-weight: 600; text-overflow: ellipsis; }
 .pbs-entity-source { flex: 0 1 auto; max-width: 40%; overflow: hidden; font-size: 10px; opacity: 0.7; text-overflow: ellipsis; white-space: nowrap; }
 .pbs-text-file { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }
-.pbs-text-file-name { padding: 8px 12px; border-bottom: 1px solid #ccd0da; font-size: 13px; font-weight: 600; }
+.pbs-text-file-name { padding: 8px 12px; border-bottom: 1px solid var(--color-surface0); font-size: 13px; font-weight: 600; }
 
 /* The panels style themselves inline for a desktop window. On a phone these
  * rules bring every control up to a size that can be read and tapped. */
@@ -258,7 +258,7 @@
     border-radius: 9px !important;
     font-size: 16px !important;
   }
-  .pbs-entity-panels .pbs-id-button { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border: 1px solid #ccd0da; }
+  .pbs-entity-panels .pbs-id-button { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border: 1px solid var(--color-surface0); }
   .pbs-field { flex: 1 1 calc(50% - 6px); min-width: 0; gap: 4px !important; }
   .pbs-field > span:first-child { font-size: 13px !important; }
   .pbs-field-row { display: flex !important; flex-wrap: wrap; gap: 12px !important; }

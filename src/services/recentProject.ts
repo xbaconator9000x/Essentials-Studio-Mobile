@@ -88,6 +88,20 @@ export function rememberRecentProjectPath(
   rememberLastProjectPath(path, storage);
 }
 
+/** Drop a deleted project from the recent list and from "Reopen last project". */
+export function forgetProjectPath(path: string, storage: ProjectPathStorage | null = browserStorage()): void {
+  if (!storage) return;
+  const gone = projectPathIdentity(path);
+  try {
+    const recent = getRecentProjectPaths(storage).filter((entry) => projectPathIdentity(entry) !== gone);
+    storage.setItem(RECENT_PROJECTS_KEY, JSON.stringify(recent));
+    const last = getLastProjectPath(storage);
+    if (last && projectPathIdentity(last) === gone) storage.setItem(LAST_PROJECT_KEY, recent[0] ?? "");
+  } catch {
+    // Opening a missing project reports its own error.
+  }
+}
+
 function readRecentMapSelections(storage: ProjectPathStorage): RecentMapSelection[] {
   try {
     const stored = storage.getItem(RECENT_MAP_SELECTIONS_KEY);

@@ -518,21 +518,27 @@ try {
   assert.equal(await workspaceActions.getByRole("button", { name: "Export project ZIP" }).isVisible(), true,
     "ZIP export must be directly available on a phone");
   await navigation.getByRole("button", { name: "Maps", exact: true }).click();
-  // Contextual map controls are deliberately collapsed to preserve canvas space.
-  await workspaceActions.getByRole("button", { name: "Show map tools" }).click();
-  await workspaceActions.getByRole("button", { name: "Enable map editing" }).waitFor({ state: "visible" });
-  await workspaceActions.getByRole("button", { name: "Enable map editing" }).click();
-  await page.getByRole("group", { name: "Paint dock" }).waitFor({ state: "visible" });
-  // Contextual commands automatically dismiss the disclosure, returning
-  // vertical space to the actual canvas after each action.
-  await workspaceActions.getByRole("button", { name: "Show map tools" }).click();
-  await workspaceActions.getByRole("button", { name: "Open tile palette" }).click();
+  // Editing is off until asked for, and the map says so.
+  await page.getByRole("button", { name: "Edit map", exact: true }).click();
+  // The tools follow the layer: event tools on Events, paint tools on 1 to 3.
+  await page.getByRole("button", { name: "Events layer", exact: true }).click();
+  await page.getByRole("group", { name: "Event tools" }).waitFor({ state: "visible" });
+  await page.getByRole("button", { name: "Layer 1", exact: true }).click();
+  const paintDock = page.getByRole("group", { name: "Paint dock" });
+  await paintDock.waitFor({ state: "visible" });
+  await paintDock.getByRole("button", { name: "Open tile palette" }).click();
   await page.locator(".tileset-palette").waitFor({ state: "visible" });
-  await workspaceActions.getByRole("button", { name: "Show map tools" }).click();
-  await workspaceActions.getByRole("button", { name: "Hide tile palette" }).click();
+  // The map and the tools both stay in reach while choosing tiles.
+  const paletteLayout = await page.evaluate(() => {
+    const box = selector => document.querySelector(selector).getBoundingClientRect();
+    return { map: box(".tileset-palette").top - box(".map-editor-canvas").top,
+      overDock: box(".tileset-palette").bottom - box(".map-paint-dock").top };
+  });
+  assert.ok(paletteLayout.map >= 240 && paletteLayout.overDock <= 1,
+    "The tile palette must leave the map and the paint tools visible: " + JSON.stringify(paletteLayout));
+  await page.screenshot({ path: join(evidence, "browser-mobile-map-tiles.png"), fullPage: true });
+  await paintDock.getByRole("button", { name: "Hide tile palette" }).click();
   await page.locator(".tileset-palette").waitFor({ state: "hidden" });
-  assert.equal(await workspaceActions.getByRole("button", { name: "Show map tools" }).isVisible(), true,
-    "Map contextual commands must collapse after actions");
   // The loaded-project title and success receipt must not permanently
   // consume screen height. Its identity and save handlers live in one strip.
   const mobileTop = await page.evaluate(() => ({
@@ -545,7 +551,7 @@ try {
     "Successful ZIP receipts must float over the screen instead of consuming editor height");
   const mobileMetrics = await page.evaluate(() => ({
     canvasHeight: document.querySelector(".map-editor-canvas-container")?.getBoundingClientRect().height ?? 0,
-    compactToolbarHeight: document.querySelector(".map-editor-toolbar")?.getBoundingClientRect().height ?? 0,
+    compactToolbarHeight: document.querySelector(".map-phone-bar")?.getBoundingClientRect().height ?? 0,
     commandStripHeight: document.querySelector(".app-mobile-workspace-bar")?.getBoundingClientRect().height ?? 0,
     navHeight: document.querySelector(".app-mobile-nav")?.getBoundingClientRect().height ?? 0,
     saveButtonHeight: document.querySelector('.app-mobile-workspace-actions button[aria-label="Save all changes"]')?.getBoundingClientRect().height ?? 0,
@@ -553,16 +559,15 @@ try {
   }));
   assert.ok(mobileMetrics.canvasHeight >= 460,
     "390x844 portrait editor must retain the majority of the screen as canvas: " + JSON.stringify(mobileMetrics));
-  assert.ok(mobileMetrics.compactToolbarHeight <= 44,
+  assert.ok(mobileMetrics.compactToolbarHeight > 0 && mobileMetrics.compactToolbarHeight <= 44,
     "Compact toolbar must remain one small command line: " + JSON.stringify(mobileMetrics));
   assert.ok(mobileMetrics.commandStripHeight <= 48,
     "Save/ZIP and map context should share a compact row: " + JSON.stringify(mobileMetrics));
   assert.ok(mobileMetrics.navHeight <= 43,
     "Bottom navigation must not consume a giant touch bar: " + JSON.stringify(mobileMetrics));
-  assert.ok(mobileMetrics.saveButtonHeight >= 28 && mobileMetrics.saveButtonHeight <= 36,
+  assert.ok(mobileMetrics.saveButtonHeight >= 36 && mobileMetrics.saveButtonHeight <= 44,
     "Compact Save All must remain visible and actionable: " + JSON.stringify(mobileMetrics));
   await page.screenshot({ path: join(evidence, "browser-mobile-map-workspace.png"), fullPage: true });
-  await workspaceActions.getByRole("button", { name: "Show map tools" }).click();
   await workspaceActions.getByRole("button", { name: "Choose another map" }).click();
   await page.locator(".app-mobile-project-summary").waitFor({ state: "visible" });
   assert.equal(await workspaceActions.getByRole("button", { name: "Save all changes" }).isVisible(), true,
@@ -590,15 +595,19 @@ try {
   await operationFeedback.getByRole("button", { name: "Dismiss operation message" }).click();
   await operationFeedback.waitFor({ state: "hidden" });
 
-  // The Tools screen must expose the actual desktop-backed editors, and
-  // opening them must produce usable portrait layouts without extra writes.
+  // Settings holds settings; the editors open from the Projects screen.
   await navigation.getByRole("button", { name: "Settings", exact: true }).click();
-  const projectTools = page.getByRole("group", { name: "Project data editors" });
-  for (const label of ["Database", "Ruby Scripts", "PBS Data", "Sprite Editor"]) {
-    assert.equal(await projectTools.getByRole("button", { name: label, exact: true }).isVisible(), true,
-      label + " must be reachable from mobile Tools");
+  await page.getByRole("radio", { name: "Dark", exact: true }).click();
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), "dark");
+  await page.screenshot({ path: join(evidence, "browser-mobile-settings-dark.png"), fullPage: true });
+  await page.getByRole("radio", { name: "Light", exact: true }).click();
+  await navigation.getByRole("button", { name: "Projects", exact: true }).click();
+  const projectTools = page.getByRole("group", { name: "Project editors" });
+  for (const label of ["Database", "Scripts", "Game data", "Sprites"]) {
+    assert.equal(await projectTools.getByRole("button", { name: label }).isVisible(), true,
+      label + " must be reachable from the Projects screen");
   }
-  await projectTools.getByRole("button", { name: "PBS Data" }).click();
+  await projectTools.getByRole("button", { name: "Game data" }).click();
   const pbsModal = page.locator(".pbs-entity-editor");
   await pbsModal.waitFor({ state: "visible", timeout: 30_000 });
   const pbsMetrics = await pbsModal.evaluate(element => {
@@ -655,7 +664,7 @@ try {
   await dbModal.getByRole("button", { name: "Cancel" }).click();
   await dbModal.waitFor({ state: "hidden", timeout: 15_000 });
 
-  await projectTools.getByRole("button", { name: "Ruby Scripts" }).click();
+  await projectTools.getByRole("button", { name: "Scripts" }).click();
   const scriptModal = page.locator(".script-editor-wrapper");
   await scriptModal.waitFor({ state: "visible", timeout: 30_000 });
   // With no script chosen yet, the phone opens on the list, not a blank page.
@@ -678,7 +687,6 @@ try {
 
   // Lock editing here so the rotation below can show that the choice survives.
   await navigation.getByRole("button", { name: "Maps", exact: true }).click();
-  await workspaceActions.getByRole("button", { name: "Show map tools" }).click();
   await workspaceActions.getByRole("button", { name: "Switch map to view mode" }).click();
 
   // A landscape phone is ~844 CSS px wide, despite being only 390px tall.
@@ -690,20 +698,15 @@ try {
   await navigation.getByRole("button", { name: "Maps", exact: true }).click();
   // Editing was locked above. Rotating and
   // navigating must preserve that safe view-only state until explicitly armed.
-  await workspaceActions.getByRole("button", { name: "Show map tools" }).click();
   await workspaceActions.getByRole("button", { name: "Enable map editing" })
     .waitFor({ state: "visible", timeout: 15_000 });
   await workspaceActions.getByRole("button", { name: "Enable map editing" }).click();
-  // Enabling editing collapses the contextual toolbar. Reopen it before
-  // checking the persisted armed state and closing the disclosure.
-  await workspaceActions.getByRole("button", { name: "Show map tools" }).click();
   await workspaceActions.getByRole("button", { name: "Switch map to view mode" })
     .waitFor({ state: "visible", timeout: 15_000 });
-  await workspaceActions.getByRole("button", { name: "Hide map tools" }).click();
   const landscapeMetrics = await page.evaluate(() => {
     const measure = selector => document.querySelector(selector)?.getBoundingClientRect();
     const canvas = measure(".map-editor-canvas-container");
-    const toolbar = measure(".map-editor-toolbar");
+    const toolbar = measure(".map-phone-bar");
     const strip = measure(".app-mobile-workspace-bar");
     const nav = measure(".app-mobile-nav");
     const actions = [...document.querySelectorAll(".app-mobile-workspace-actions > button")];
@@ -719,14 +722,14 @@ try {
       }),
     };
   });
-  assert.ok(landscapeMetrics.canvasHeight >= 95,
+  assert.ok(landscapeMetrics.canvasHeight >= 200,
     "Landscape phone must retain usable map canvas: " + JSON.stringify(landscapeMetrics));
   assert.ok(landscapeMetrics.toolbarHeight <= 92 &&
     landscapeMetrics.commandStripHeight <= 58,
     "Landscape app bars must not obstruct the canvas: " + JSON.stringify(landscapeMetrics));
   assert.ok(landscapeMetrics.actionsWithinViewport,
     "All landscape Save/Export/Edit/Tiles actions must fit within the phone viewport");
-  for (const label of ["Save all changes", "Export project ZIP", "Show map tools"]) {
+  for (const label of ["Save all changes", "Export project ZIP", "Choose another map"]) {
     assert.equal(await workspaceActions.getByRole("button", { name: label }).isVisible(), true,
       label + " must remain visible after landscape rotation");
   }
@@ -751,23 +754,16 @@ try {
   };
   await assertRenderedMap();
   await page.screenshot({ path: join(evidence, "browser-landscape-map-workspace.png"), fullPage: true });
-  await workspaceActions.getByRole("button", { name: "Show map tools" }).click();
-  assert.equal(await workspaceActions.getByRole("button", { name: "Choose another map" }).isVisible(), true,
-    "Landscape contextual map switching must be accessible through Map tools");
-  await workspaceActions.getByRole("button", { name: "Open tile palette" }).click();
+  await paintDock.getByRole("button", { name: "Open tile palette" }).click();
   await page.locator(".tileset-palette").waitFor({ state: "visible" });
   await page.screenshot({ path: join(evidence, "browser-landscape-map-tiles.png"), fullPage: true });
-  // Opening Tiles is a contextual command and deliberately closes the menu.
-  // Reopen it before requesting Hide; this exercises the actual one-tap
-  // disclosure path, rather than waiting for a button that is not mounted.
-  await workspaceActions.getByRole("button", { name: "Show map tools" }).click();
-  await workspaceActions.getByRole("button", { name: "Hide tile palette" }).click();
+  await paintDock.getByRole("button", { name: "Hide tile palette" }).click();
   await page.locator(".tileset-palette").waitFor({ state: "hidden" });
 
-  await navigation.getByRole("button", { name: "Settings", exact: true }).click();
-  await projectTools.getByRole("button", { name: "PBS Data" }).waitFor({ state: "visible" });
+  await navigation.getByRole("button", { name: "Projects", exact: true }).click();
+  await projectTools.getByRole("button", { name: "Game data" }).waitFor({ state: "visible" });
   await page.screenshot({ path: join(evidence, "browser-landscape-project-editors.png"), fullPage: true });
-  await projectTools.getByRole("button", { name: "PBS Data" }).click();
+  await projectTools.getByRole("button", { name: "Game data" }).click();
   await pbsModal.waitFor({ state: "visible", timeout: 30_000 });
   const landscapePbs = await pbsModal.evaluate(element => ({
     width: element.getBoundingClientRect().width,
@@ -783,7 +779,7 @@ try {
   assert.equal(await workspaceActions.getByRole("button", { name: "Save all changes" }).isVisible(), true,
     "Rotating back to portrait must preserve the mobile Save All path");
   assert.deepEqual(pageErrors, [], "Landscape rotation and editor navigation must not produce uncaught React errors");
-  // Settings was the active section before rotation. A hidden map canvas
+  // Projects was the active section before rotation. A hidden map canvas
   // correctly has no layout bounds until the user returns to Maps.
   await navigation.getByRole("button", { name: "Maps", exact: true }).click();
   await page.locator(".map-editor-canvas").waitFor({ state: "visible" });

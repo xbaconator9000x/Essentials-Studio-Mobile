@@ -40,11 +40,11 @@ function StatListInput({ value, onChange }: { value: string; onChange: (v: strin
             onChange={(e) => handleChange(i, e.target.value)}
             style={{
               width: 42, padding: "2px 3px", fontSize: 11,
-              border: "1px solid #ccd0da", borderRadius: 3,
-              background: "#eff1f5", color: "#4c4f69", textAlign: "center",
+              border: "1px solid var(--color-surface0)", borderRadius: 3,
+              background: "var(--color-base)", color: "var(--color-text)", textAlign: "center",
             }}
           />
-          <span style={{ fontSize: 9, color: "#8c8fa1" }}>{label}</span>
+          <span style={{ fontSize: 9, color: "var(--color-overlay0)" }}>{label}</span>
         </div>
       ))}
     </div>
@@ -103,20 +103,20 @@ function MoveListInput({
               type="number"
               value={pair.level}
               onChange={(e) => handleChange(i, "level", e.target.value)}
-              style={{ width: 36, padding: "2px 3px", fontSize: 11, border: "1px solid #ccd0da", borderRadius: 3, background: "#eff1f5", color: "#4c4f69", textAlign: "center" }}
+              style={{ width: 36, padding: "2px 3px", fontSize: 11, border: "1px solid var(--color-surface0)", borderRadius: 3, background: "var(--color-base)", color: "var(--color-text)", textAlign: "center" }}
             />
             <input
               list={datalistId}
               value={pair.move}
               onChange={(e) => handleChange(i, "move", e.target.value)}
-              style={{ flex: 1, padding: "2px 4px", fontSize: 11, border: "1px solid #ccd0da", borderRadius: 3, background: "#eff1f5", color: "#4c4f69" }}
+              style={{ flex: 1, padding: "2px 4px", fontSize: 11, border: "1px solid var(--color-surface0)", borderRadius: 3, background: "var(--color-base)", color: "var(--color-text)" }}
             />
-            <button onClick={() => handleRemove(i)} style={{ background: "none", border: "none", cursor: "pointer", color: "#fe640b", fontSize: 12 }}>×</button>
+            <button onClick={() => handleRemove(i)} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--color-peach)", fontSize: 12 }}>×</button>
           </div>
         ))}
         <button
           onClick={handleAdd}
-          style={{ alignSelf: "flex-start", padding: "2px 8px", fontSize: 10, background: "#1e66f5", color: "#fff", border: "none", borderRadius: 3, cursor: "pointer", marginTop: 2 }}
+          style={{ alignSelf: "flex-start", padding: "2px 8px", fontSize: 10, background: "var(--color-blue)", color: "#fff", border: "none", borderRadius: 3, cursor: "pointer", marginTop: 2 }}
         >
           + Add move
         </button>
@@ -129,14 +129,14 @@ function MoveListInput({
 
 function AssetPreview({ projectPath, assetDir, name, suffix }: { projectPath: string; assetDir: string; name: string; suffix: string }) {
   const [failed, setFailed] = useState(false);
-  if (!name || failed) return <span style={{ fontSize: 10, color: "#8c8fa1" }}>—</span>;
+  if (!name || failed) return <span style={{ fontSize: 10, color: "var(--color-overlay0)" }}>—</span>;
   const path = `${projectPath}/${assetDir}/${name}${suffix}`;
   return (
     <img
       src={buildAssetUrl(path)}
       alt={name}
       onError={() => setFailed(true)}
-      style={{ width: 32, height: 32, imageRendering: "pixelated", objectFit: "contain", border: "1px solid #ccd0da", borderRadius: 2 }}
+      style={{ width: 32, height: 32, imageRendering: "pixelated", objectFit: "contain", border: "1px solid var(--color-surface0)", borderRadius: 2 }}
     />
   );
 }
@@ -174,7 +174,7 @@ function AudioPlayButton({ projectPath, assetDir, name }: { projectPath: string;
       title={`Play ${name}`}
       style={{
         padding: "2px 6px", fontSize: 10,
-        background: playing ? "#40a02b" : "#1e66f5",
+        background: playing ? "var(--color-green)" : "var(--color-blue)",
         color: "#fff", border: "none", borderRadius: 3, cursor: "pointer",
       }}
     >
@@ -204,7 +204,7 @@ export function PbsFieldRow({ fieldKey, value, meta, onChange, onDelete }: Props
             type="number"
             value={value}
             onChange={(e) => onChange(e.target.value)}
-            style={{ width: 80, padding: "2px 4px", fontSize: 11, border: "1px solid #ccd0da", borderRadius: 3, background: "#eff1f5", color: "#4c4f69" }}
+            style={{ width: 80, padding: "2px 4px", fontSize: 11, border: "1px solid var(--color-surface0)", borderRadius: 3, background: "var(--color-base)", color: "var(--color-text)" }}
           />
         );
 
@@ -218,7 +218,7 @@ export function PbsFieldRow({ fieldKey, value, meta, onChange, onDelete }: Props
               list={datalistId}
               value={value}
               onChange={(e) => onChange(e.target.value)}
-              style={{ flex: 1, padding: "2px 4px", fontSize: 11, border: "1px solid #ccd0da", borderRadius: 3, background: "#eff1f5", color: "#4c4f69" }}
+              style={{ flex: 1, padding: "2px 4px", fontSize: 11, border: "1px solid var(--color-surface0)", borderRadius: 3, background: "var(--color-base)", color: "var(--color-text)" }}
             />
           </>
         );
@@ -234,7 +234,7 @@ export function PbsFieldRow({ fieldKey, value, meta, onChange, onDelete }: Props
               value={value}
               onChange={(e) => onChange(e.target.value)}
               title="Comma-separated list"
-              style={{ flex: 1, padding: "2px 4px", fontSize: 11, border: "1px solid #ccd0da", borderRadius: 3, background: "#eff1f5", color: "#4c4f69" }}
+              style={{ flex: 1, padding: "2px 4px", fontSize: 11, border: "1px solid var(--color-surface0)", borderRadius: 3, background: "var(--color-base)", color: "var(--color-text)" }}
             />
           </>
         );
@@ -245,7 +245,7 @@ export function PbsFieldRow({ fieldKey, value, meta, onChange, onDelete }: Props
             <input
               value={value}
               onChange={(e) => onChange(e.target.value)}
-              style={{ flex: 1, padding: "2px 4px", fontSize: 11, border: "1px solid #ccd0da", borderRadius: 3, background: "#eff1f5", color: "#4c4f69" }}
+              style={{ flex: 1, padding: "2px 4px", fontSize: 11, border: "1px solid var(--color-surface0)", borderRadius: 3, background: "var(--color-base)", color: "var(--color-text)" }}
             />
             {meta.assetDir && (
               <AssetPreview
@@ -264,7 +264,7 @@ export function PbsFieldRow({ fieldKey, value, meta, onChange, onDelete }: Props
             <input
               value={value}
               onChange={(e) => onChange(e.target.value)}
-              style={{ flex: 1, padding: "2px 4px", fontSize: 11, border: "1px solid #ccd0da", borderRadius: 3, background: "#eff1f5", color: "#4c4f69" }}
+              style={{ flex: 1, padding: "2px 4px", fontSize: 11, border: "1px solid var(--color-surface0)", borderRadius: 3, background: "var(--color-base)", color: "var(--color-text)" }}
             />
             {value && (
               <AudioPlayButton projectPath={projectPath} assetDir={meta.assetDir} name={value} />
@@ -279,7 +279,7 @@ export function PbsFieldRow({ fieldKey, value, meta, onChange, onDelete }: Props
           <input
             value={value}
             onChange={(e) => onChange(e.target.value)}
-            style={{ flex: 1, padding: "2px 4px", fontSize: 11, border: "1px solid #ccd0da", borderRadius: 3, background: "#eff1f5", color: "#4c4f69" }}
+            style={{ flex: 1, padding: "2px 4px", fontSize: 11, border: "1px solid var(--color-surface0)", borderRadius: 3, background: "var(--color-base)", color: "var(--color-text)" }}
           />
         );
     }
@@ -289,12 +289,12 @@ export function PbsFieldRow({ fieldKey, value, meta, onChange, onDelete }: Props
     <div style={{
       display: "flex", alignItems: "flex-start", gap: 8,
       padding: "4px 8px",
-      borderBottom: "1px solid #e6e9ef",
+      borderBottom: "1px solid var(--color-mantle)",
     }}>
       {/* Key label */}
       <span style={{
         width: 140, flexShrink: 0, paddingTop: 3,
-        fontSize: 11, color: "#5c5f77", fontWeight: 500,
+        fontSize: 11, color: "var(--color-subtext1)", fontWeight: 500,
         overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
       }} title={fieldKey}>
         {fieldKey}
@@ -311,7 +311,7 @@ export function PbsFieldRow({ fieldKey, value, meta, onChange, onDelete }: Props
         title="Remove field"
         style={{
           background: "none", border: "none", cursor: "pointer",
-          color: "#acb0be", fontSize: 13, padding: "0 2px", lineHeight: 1,
+          color: "var(--color-surface2)", fontSize: 13, padding: "0 2px", lineHeight: 1,
           flexShrink: 0, paddingTop: 2,
         }}
       >

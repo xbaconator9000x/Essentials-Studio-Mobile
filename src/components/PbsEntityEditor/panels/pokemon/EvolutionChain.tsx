@@ -11,7 +11,7 @@ export function EvolutionChain({
   projectPath: string;
 }) {
   if (!entry.evolutions.length) {
-    return <div style={{ color: "#8c8fa1", fontSize: 11, padding: 8 }}>No evolutions defined.</div>;
+    return <div style={{ color: "var(--color-overlay0)", fontSize: 11, padding: 8 }}>No evolutions defined.</div>;
   }
 
   return (
@@ -24,8 +24,8 @@ export function EvolutionChain({
         return (
           <div key={i} style={{ display: "flex", alignItems: "center", gap: 4 }}>
             <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 1 }}>
-              <span style={{ fontSize: 16, color: "#8c8fa1" }}>→</span>
-              <span style={{ fontSize: 9, color: "#8c8fa1", maxWidth: 72, textAlign: "center" }}>
+              <span style={{ fontSize: 16, color: "var(--color-overlay0)" }}>→</span>
+              <span style={{ fontSize: 9, color: "var(--color-overlay0)", maxWidth: 72, textAlign: "center" }}>
                 {evo.method}{evo.parameter ? ` ${evo.parameter}` : ""}
               </span>
             </div>
@@ -46,8 +46,8 @@ function EvolutionNode({ id, name, projectPath }: { id: string; name: string; pr
         style={{ width: 48, height: 48, imageRendering: "pixelated", objectFit: "contain" }}
         onError={(e) => { (e.target as HTMLImageElement).style.opacity = "0.2"; }}
       />
-      <span style={{ fontSize: 9, color: "#4c4f69", fontWeight: 600 }}>{name}</span>
-      <span style={{ fontSize: 8, color: "#8c8fa1" }}>{id}</span>
+      <span style={{ fontSize: 9, color: "var(--color-text)", fontWeight: 600 }}>{name}</span>
+      <span style={{ fontSize: 8, color: "var(--color-overlay0)" }}>{id}</span>
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { useRef, useEffect } from "react";
 import type { BaseStats } from "../../../../types/pbsEntityTypes";
+import { themeColor } from "../../../../services/theme";
 
 export function RadarChart({ stats }: { stats: BaseStats }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -31,7 +32,7 @@ export function RadarChart({ stats }: { stats: BaseStats }) {
         i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y);
       }
       ctx.closePath();
-      ctx.strokeStyle = "#ccd0da";
+      ctx.strokeStyle = themeColor("surface1");
       ctx.lineWidth = 0.5;
       ctx.stroke();
     }
@@ -42,7 +43,7 @@ export function RadarChart({ stats }: { stats: BaseStats }) {
       ctx.beginPath();
       ctx.moveTo(CENTER, CENTER);
       ctx.lineTo(p.x, p.y);
-      ctx.strokeStyle = "#ccd0da";
+      ctx.strokeStyle = themeColor("surface1");
       ctx.lineWidth = 0.5;
       ctx.stroke();
     }
@@ -62,7 +63,7 @@ export function RadarChart({ stats }: { stats: BaseStats }) {
     ctx.stroke();
 
     // Labels
-    ctx.fillStyle = "#4c4f69";
+    ctx.fillStyle = themeColor("text");
     ctx.font = "bold 9px sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";

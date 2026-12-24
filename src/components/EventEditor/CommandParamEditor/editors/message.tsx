@@ -83,7 +83,7 @@ export function ButtonInputEditor({ params, onChange, onDone }: EditorProps) {
       <div className="cmd-param-row">
         <VariablePicker label="Variable:" value={num(params[0])} onChange={(v) => onChange(0, v)} />
       </div>
-      <div className="cmd-param-row" style={{ fontSize: 10, color: "#8c8fa1" }}>
+      <div className="cmd-param-row" style={{ fontSize: 10, color: "var(--color-overlay0)" }}>
         Down=2, Left=4, Right=6, Up=8, A=11, B=12, C=13, X=14, Y=15, Z=16, L=17, R=18
       </div>
     </EditorShell>
@@ -97,7 +97,7 @@ export function WaitEditor({ params, onChange, onDone }: EditorProps) {
     <EditorShell title="Wait" onDone={onDone}>
       <div className="cmd-param-row">
         <NInput label="Frames:" value={num(params[0])} onChange={(v) => onChange(0, v)} min={1} />
-        <span className="cmd-param-label" style={{ fontSize: 10, color: "#8c8fa1" }}>
+        <span className="cmd-param-label" style={{ fontSize: 10, color: "var(--color-overlay0)" }}>
           ({(num(params[0]) / 20).toFixed(1)}s at 20fps)
         </span>
       </div>

@@ -18,6 +18,8 @@ pub fn run() {
             abort_project_archive_import,
             import_project_archive_from_document,
             discard_failed_project_import,
+            list_stored_projects,
+            delete_stored_project,
             begin_project_archive_export,
             read_project_archive_export_chunk,
             save_project_archive_to_document,

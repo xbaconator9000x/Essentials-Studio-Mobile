@@ -774,7 +774,7 @@ export function EventEditor({
           <div className="event-editor-heading">
             <h3>
               Event [{String(eventId).padStart(3, "0")}] {event?.name ?? eventName}
-              {dirty && <span style={{ color: "#df8e1d", marginLeft: 8 }}>*</span>}
+              {dirty && <span style={{ color: "var(--color-yellow)", marginLeft: 8 }}>*</span>}
             </h3>
             <span className="event-editor-header-info">
               Map [{String(mapId).padStart(3, "0")}] · Position ({event?.x ?? "?"},{" "}
@@ -806,7 +806,7 @@ export function EventEditor({
           </div>
         </div>
 
-        {saveError && <div role="alert" style={{ color: "#d20f39", padding: "6px 12px" }}>{saveError}</div>}
+        {saveError && <div role="alert" style={{ color: "var(--color-red)", padding: "6px 12px" }}>{saveError}</div>}
         {saveNotice && <div role="status" aria-label="Event save result" style={{ color: "#27864a", padding: "6px 12px" }}>{saveNotice}</div>}
 
         <div className="event-editor-nav">
@@ -902,11 +902,11 @@ export function EventEditor({
         {/* Body */}
         <div className={`event-editor-body event-editor-body--${mobilePanel}`}>
           {loading ? (
-            <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", color: "#8c8fa1" }}>
+            <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", color: "var(--color-overlay0)" }}>
               Loading event data...
             </div>
           ) : error ? (
-            <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", color: "#d20f39" }}>
+            <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", color: "var(--color-red)" }}>
               {error}
             </div>
           ) : page ? (
@@ -1109,7 +1109,7 @@ export function EventEditor({
               </div>
             </>
           ) : (
-            <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", color: "#8c8fa1" }}>
+            <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", color: "var(--color-overlay0)" }}>
               No pages defined
             </div>
           )}
@@ -1117,7 +1117,7 @@ export function EventEditor({
 
         {/* Footer */}
         <div className="event-editor-footer">
-          <span className="event-editor-keyboard-hints" style={{ fontSize: 10, color: "#8c8fa1" }}>
+          <span className="event-editor-keyboard-hints" style={{ fontSize: 10, color: "var(--color-overlay0)" }}>
             Select + Edit · Del/Ins · Ctrl+Z undo · Ctrl+Y redo · Ctrl+S save
           </span>
           <div className="event-editor-footer-actions">

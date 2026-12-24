@@ -82,7 +82,7 @@ export function MovesPanel() {
         renderPrefix={(m) => (
           <span style={{ display: "flex", gap: 3, alignItems: "center" }}>
             <TypeChip typeId={m.type} small />
-            <span style={{ fontSize: 10, color: "#8c8fa1" }}>{CATEGORY_ICONS[m.category] ?? ""}</span>
+            <span style={{ fontSize: 10, color: "var(--color-overlay0)" }}>{CATEGORY_ICONS[m.category] ?? ""}</span>
           </span>
         )}
         onSelect={select}
@@ -92,13 +92,13 @@ export function MovesPanel() {
       />
 
       <div style={{ flex: 1, overflow: "auto", padding: 16 }}>
-        {error && <div style={{ color: "#d20f39", fontSize: 12, marginBottom: 8 }}>{error}</div>}
-        {!selected && !loading && <div style={{ color: "#8c8fa1", fontSize: 12 }}>Select a move.</div>}
+        {error && <div style={{ color: "var(--color-red)", fontSize: 12, marginBottom: 8 }}>{error}</div>}
+        {!selected && !loading && <div style={{ color: "var(--color-overlay0)", fontSize: 12 }}>Select a move.</div>}
         {selected && (
           <div style={{ display: "flex", flexDirection: "column", gap: 12, maxWidth: 520 }}>
-            <div style={{ fontSize: 15, fontWeight: 700, color: "#4c4f69", borderBottom: "1px solid #ccd0da", paddingBottom: 8 }}>
+            <div style={{ fontSize: 15, fontWeight: 700, color: "var(--color-text)", borderBottom: "1px solid var(--color-surface0)", paddingBottom: 8 }}>
               {selected.name}
-              <span style={{ fontSize: 11, fontWeight: 400, color: "#8c8fa1", marginLeft: 8 }}>{selected.id}</span>
+              <span style={{ fontSize: 11, fontWeight: 400, color: "var(--color-overlay0)", marginLeft: 8 }}>{selected.id}</span>
             </div>
 
             <Row2>

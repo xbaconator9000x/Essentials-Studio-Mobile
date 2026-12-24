@@ -194,9 +194,9 @@ export function AssetPicker({
             padding: "2px 6px",
             fontSize: 13,
             lineHeight: 1,
-            background: error ? "#df8e1d" : playing ? "#d20f39" : "#bcc0cc",
-            color: error ? "#eff1f5" : playing ? "#eff1f5" : "#4c4f69",
-            border: "1px solid #acb0be",
+            background: error ? "var(--color-yellow)" : playing ? "var(--color-red)" : "var(--color-surface1)",
+            color: error ? "var(--color-base)" : playing ? "var(--color-base)" : "var(--color-text)",
+            border: "1px solid var(--color-surface2)",
             borderRadius: 4,
             cursor: value ? "pointer" : "default",
             opacity: value ? 1 : 0.4,
@@ -211,7 +211,7 @@ export function AssetPicker({
         <div
           style={{
             width: 40, height: 40,
-            border: "1px solid #ccd0da", borderRadius: 3, background: "#dce0e8",
+            border: "1px solid var(--color-surface0)", borderRadius: 3, background: "var(--color-crust)",
             display: "flex", alignItems: "center", justifyContent: "center",
             overflow: "hidden", flexShrink: 0,
           }}

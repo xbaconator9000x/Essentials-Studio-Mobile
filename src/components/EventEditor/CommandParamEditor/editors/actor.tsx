@@ -8,7 +8,7 @@ export function ChangeHPEditor({ params, onChange, onDone }: EditorProps) {
       <ActorSelector params={params} onChange={onChange} idx={0} />
       <IncDecOperand params={params} onChange={onChange} startIdx={1} />
       <div className="cmd-param-row">
-        <label style={{ display: "flex", alignItems: "center", gap: 4, color: "#6c6f85", fontSize: 12 }}>
+        <label style={{ display: "flex", alignItems: "center", gap: 4, color: "var(--color-subtext0)", fontSize: 12 }}>
           <input type="checkbox" checked={!!params[4]}
             onChange={(e) => onChange(4, e.target.checked)} /> Allow Death (HP = 0)
         </label>
@@ -49,7 +49,7 @@ export function RecoverAllEditor({ title, params, onChange, onDone }: EditorProp
     <EditorShell title={title} onDone={onDone}>
       <div className="cmd-param-row">
         <NInput label="ID:" value={num(params[0])} onChange={(v) => onChange(0, v)} min={0} />
-        <span className="cmd-param-label" style={{ fontSize: 10, color: "#8c8fa1" }}>(0 = all)</span>
+        <span className="cmd-param-label" style={{ fontSize: 10, color: "var(--color-overlay0)" }}>(0 = all)</span>
       </div>
     </EditorShell>
   );
@@ -131,7 +131,7 @@ export function ChangeEquipmentEditor({ params, onChange, onDone }: EditorProps)
       </div>
       <div className="cmd-param-row">
         <NInput label="ID:" value={num(params[2])} onChange={(v) => onChange(2, v)} min={0} />
-        <span className="cmd-param-label" style={{ fontSize: 10, color: "#8c8fa1" }}>(0 = unequip)</span>
+        <span className="cmd-param-label" style={{ fontSize: 10, color: "var(--color-overlay0)" }}>(0 = unequip)</span>
       </div>
     </EditorShell>
   );

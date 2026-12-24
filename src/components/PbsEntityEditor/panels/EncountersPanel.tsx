@@ -71,7 +71,7 @@ function ProbabilityBar({ table, pokemonNames, onDensity, onRemove, onUpdate }: 
 
       {/* Probability stacked bar */}
       {table.slots.length > 0 && (
-        <div style={{ display: "flex", height: 16, borderRadius: 0, overflow: "hidden", border: "1px solid #ccd0da", borderTop: "none" }}>
+        <div style={{ display: "flex", height: 16, borderRadius: 0, overflow: "hidden", border: "1px solid var(--color-surface0)", borderTop: "none" }}>
           {table.slots.map((sl, i) => (
             <div
               key={i}
@@ -86,11 +86,11 @@ function ProbabilityBar({ table, pokemonNames, onDensity, onRemove, onUpdate }: 
       )}
 
       {/* Slot rows */}
-      <div style={{ border: "1px solid #ccd0da", borderTop: "none", borderRadius: "0 0 4px 4px", overflow: "hidden" }}>
+      <div style={{ border: "1px solid var(--color-surface0)", borderTop: "none", borderRadius: "0 0 4px 4px", overflow: "hidden" }}>
         {table.slots.map((sl, i) => (
           <div key={i} className="pbs-slot" style={{
             display: "flex", alignItems: "center", gap: 6, padding: "4px 8px",
-            background: i % 2 ? "#f0f2f5" : "#fff", borderTop: i > 0 ? "1px solid #e6e9ef" : "none",
+            background: i % 2 ? "var(--color-card)" : "#fff", borderTop: i > 0 ? "1px solid var(--color-mantle)" : "none",
             fontSize: 11,
           }}>
             <div className="pbs-slot-dot" style={{
@@ -104,14 +104,14 @@ function ProbabilityBar({ table, pokemonNames, onDensity, onRemove, onUpdate }: 
               aria-label="Share of encounters" title="Share of encounters"
               style={{ width: 42, ...slotInp }}
             />
-            <span style={{ color: "#8c8fa1", fontSize: 10, flexShrink: 0 }}>
+            <span style={{ color: "var(--color-overlay0)", fontSize: 10, flexShrink: 0 }}>
               {Math.round(sl.probability / total * 100)}%
             </span>
             <IdInput label="Pokémon" required options={pokemonNames} value={sl.species} onChange={(value) => updateSlot(i, { species: value })}
               placeholder="Species"
               style={{ flex: 1, ...slotInp }}
             />
-            <span style={{ color: "#8c8fa1", fontSize: 10, flexShrink: 0 }}>Lv</span>
+            <span style={{ color: "var(--color-overlay0)", fontSize: 10, flexShrink: 0 }}>Lv</span>
             <input
               type="number"
               aria-label="Lowest level"
@@ -119,7 +119,7 @@ function ProbabilityBar({ table, pokemonNames, onDensity, onRemove, onUpdate }: 
               onChange={(e) => updateSlot(i, { minLevel: parseInt(e.target.value, 10) || 1 })}
               style={{ width: 38, ...slotInp }}
             />
-            <span style={{ color: "#8c8fa1", fontSize: 10 }}>–</span>
+            <span style={{ color: "var(--color-overlay0)", fontSize: 10 }}>–</span>
             <input
               type="number"
               aria-label="Highest level"
@@ -127,11 +127,11 @@ function ProbabilityBar({ table, pokemonNames, onDensity, onRemove, onUpdate }: 
               onChange={(e) => updateSlot(i, { maxLevel: parseInt(e.target.value, 10) || 1 })}
               style={{ width: 38, ...slotInp }}
             />
-            <button className="pbs-row-remove" aria-label={`Remove ${sl.species || "slot"}`} onClick={() => removeSlot(i)} style={{ background: "none", border: "none", cursor: "pointer", color: "#fe640b", fontSize: 13 }}>×</button>
+            <button className="pbs-row-remove" aria-label={`Remove ${sl.species || "slot"}`} onClick={() => removeSlot(i)} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--color-peach)", fontSize: 13 }}>×</button>
           </div>
         ))}
-        <div style={{ padding: "4px 8px", background: "#f8f9fb" }}>
-          <button className="pbs-add-button" onClick={addSlot} style={{ fontSize: 10, padding: "2px 8px", background: "#1e66f5", color: "#fff", border: "none", borderRadius: 3, cursor: "pointer" }}>
+        <div style={{ padding: "4px 8px", background: "var(--color-card)" }}>
+          <button className="pbs-add-button" onClick={addSlot} style={{ fontSize: 10, padding: "2px 8px", background: "var(--color-blue)", color: "#fff", border: "none", borderRadius: 3, cursor: "pointer" }}>
             + Add Pokémon
           </button>
         </div>
@@ -193,11 +193,11 @@ export function EncountersPanel() {
       />
 
       <div style={{ flex: 1, overflow: "auto", padding: 16 }}>
-        {error && <div style={{ color: "#d20f39", fontSize: 12, marginBottom: 8 }}>{error}</div>}
-        {!selected && !loading && <div style={{ color: "#8c8fa1", fontSize: 12 }}>Select a map.</div>}
+        {error && <div style={{ color: "var(--color-red)", fontSize: 12, marginBottom: 8 }}>{error}</div>}
+        {!selected && !loading && <div style={{ color: "var(--color-overlay0)", fontSize: 12 }}>Select a map.</div>}
         {selected && (
           <div>
-            <div style={{ fontSize: 15, fontWeight: 700, color: "#4c4f69", borderBottom: "1px solid #ccd0da", paddingBottom: 8, marginBottom: 12 }}>
+            <div style={{ fontSize: 15, fontWeight: 700, color: "var(--color-text)", borderBottom: "1px solid var(--color-surface0)", paddingBottom: 8, marginBottom: 12 }}>
               Map {encounterKey(selected).replace(",", ", version ")} — {selected.mapName}
             </div>
 
@@ -230,6 +230,6 @@ export function EncountersPanel() {
 }
 
 const slotInp: React.CSSProperties = {
-  padding: "2px 4px", fontSize: 11, border: "1px solid #ccd0da", borderRadius: 3,
-  background: "#fff", color: "#4c4f69", boxSizing: "border-box",
+  padding: "2px 4px", fontSize: 11, border: "1px solid var(--color-surface0)", borderRadius: 3,
+  background: "var(--color-card)", color: "var(--color-text)", boxSizing: "border-box",
 };

@@ -1,3 +1,6 @@
+/** Whether a project opens with map editing already on. */
+export const START_EDITING_PREFERENCE = "essentials-studio:map-editor:start-editing";
+
 export function readBooleanPanelPreference(key: string): boolean | null {
   try {
     if (typeof window === "undefined") return null;

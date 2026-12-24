@@ -36,6 +36,9 @@
   --color-blue-bg: #d0e0f9;
   --color-danger-hover-bg: #f5c0ca;
 
+  /* Raised cards */
+  --color-card: #ffffff;
+
   /* Overlay */
   --overlay-bg: rgba(0, 0, 0, 0.25);
   --shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
@@ -49,4 +52,36 @@
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+:root[data-theme="dark"] {
+  --color-crust: #11111b;
+  --color-mantle: #181825;
+  --color-base: #1e1e2e;
+  --color-surface0: #313244;
+  --color-surface1: #45475a;
+  --color-surface2: #5b5f77;
+
+  --color-text: #cdd6f4;
+  --color-subtext1: #bac2de;
+  --color-subtext0: #a6adc8;
+  --color-overlay0: #9399b2;
+
+  --color-blue: #4f87f5;
+  --color-sapphire: #3f9fc4;
+  --color-green: #4ba64a;
+  --color-red: #ec5d7c;
+  --color-yellow: #e5a33c;
+  --color-mauve: #a47af0;
+  --color-peach: #f58344;
+
+  --color-green-bg: #213a28;
+  --color-red-bg: #45232e;
+  --color-blue-bg: #25345a;
+  --color-danger-hover-bg: #572c39;
+  --color-card: #26263a;
+
+  --overlay-bg: rgba(0, 0, 0, 0.55);
+  --shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+  color-scheme: dark;
 }

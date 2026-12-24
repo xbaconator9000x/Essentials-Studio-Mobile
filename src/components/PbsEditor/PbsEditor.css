@@ -3,7 +3,7 @@
   flex-direction: column;
   width: 900px;
   height: 680px;
-  background: #eff1f5;
+  background: var(--color-base);
   border-radius: 6px;
   overflow: hidden;
 }
@@ -13,15 +13,15 @@
   align-items: center;
   justify-content: space-between;
   padding: 8px 12px;
-  background: #ccd0da;
-  border-bottom: 1px solid #bcc0cc;
+  background: var(--color-surface0);
+  border-bottom: 1px solid var(--color-surface1);
   flex-shrink: 0;
 }
 
 .pbs-title {
   font-size: 13px;
   font-weight: 600;
-  color: #4c4f69;
+  color: var(--color-text);
 }
 
 .pbs-close-btn {
@@ -29,13 +29,13 @@
   border: none;
   cursor: pointer;
   font-size: 16px;
-  color: #6c6f85;
+  color: var(--color-subtext0);
   line-height: 1;
   padding: 0 4px;
 }
 
 .pbs-close-btn:hover {
-  color: #d20f39;
+  color: var(--color-red);
 }
 
 /* Tab bar */
@@ -44,8 +44,8 @@
   flex-wrap: wrap;
   gap: 1px;
   padding: 4px 8px 0;
-  background: #dce0e8;
-  border-bottom: 1px solid #ccd0da;
+  background: var(--color-crust);
+  border-bottom: 1px solid var(--color-surface0);
   flex-shrink: 0;
   align-items: center;
 }
@@ -53,24 +53,24 @@
 .pbs-tab {
   padding: 4px 10px;
   font-size: 11px;
-  background: #ccd0da;
-  border: 1px solid #bcc0cc;
+  background: var(--color-surface0);
+  border: 1px solid var(--color-surface1);
   border-bottom: none;
   border-radius: 4px 4px 0 0;
-  color: #6c6f85;
+  color: var(--color-subtext0);
   cursor: pointer;
   position: relative;
 }
 
 .pbs-tab.active {
-  background: #eff1f5;
-  color: #4c4f69;
+  background: var(--color-base);
+  color: var(--color-text);
   font-weight: 600;
-  border-color: #bcc0cc;
+  border-color: var(--color-surface1);
 }
 
 .pbs-tab-dirty {
-  color: #fe640b;
+  color: var(--color-peach);
   font-size: 8px;
   margin-left: 3px;
 }
@@ -78,7 +78,7 @@
 .pbs-loading,
 .pbs-no-files {
   font-size: 11px;
-  color: #8c8fa1;
+  color: var(--color-overlay0);
   padding: 4px 8px;
 }
 
@@ -87,7 +87,7 @@
   flex: 1;
   display: flex;
   overflow: hidden;
-  background: #eff1f5;
+  background: var(--color-base);
 }
 
 /* Bottom bar */
@@ -96,27 +96,27 @@
   justify-content: flex-end;
   gap: 8px;
   padding: 8px 12px;
-  background: #dce0e8;
-  border-top: 1px solid #ccd0da;
+  background: var(--color-crust);
+  border-top: 1px solid var(--color-surface0);
   flex-shrink: 0;
 }
 
 .pbs-btn {
   padding: 5px 16px;
   font-size: 12px;
-  border: 1px solid #bcc0cc;
+  border: 1px solid var(--color-surface1);
   border-radius: 4px;
-  background: #ccd0da;
-  color: #4c4f69;
+  background: var(--color-surface0);
+  color: var(--color-text);
   cursor: pointer;
 }
 
 .pbs-btn:hover:not(:disabled) {
-  background: #bcc0cc;
+  background: var(--color-surface1);
 }
 
 .pbs-btn-primary {
-  background: #1e66f5;
+  background: var(--color-blue);
   border-color: #1657d4;
   color: #fff;
 }

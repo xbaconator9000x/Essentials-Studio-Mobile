@@ -435,7 +435,7 @@ export function ChangePartyMemberEditor({ params, onChange, onDone }: EditorProp
       </div>
       {num(params[1]) === 0 && (
         <div className="cmd-param-row">
-          <label style={{ display: "flex", alignItems: "center", gap: 4, color: "#6c6f85", fontSize: 12 }}>
+          <label style={{ display: "flex", alignItems: "center", gap: 4, color: "var(--color-subtext0)", fontSize: 12 }}>
             <input type="checkbox" checked={num(params[2]) === 1}
               onChange={(e) => onChange(2, e.target.checked ? 1 : 0)} />
             Initialize

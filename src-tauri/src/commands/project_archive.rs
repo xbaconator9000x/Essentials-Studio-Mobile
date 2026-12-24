@@ -389,6 +389,79 @@ fn discard_imported_project_in(root: &Path, requested: &Path) -> Result<(), Stri
     fs::remove_dir_all(project).map_err(|e| format!("Could not discard failed import: {e}"))
 }
 
+/// One project copy kept in the app's private storage.
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StoredProject {
+    pub path: String,
+    pub name: String,
+    pub bytes: u64,
+    /// Milliseconds since 1970 of the newest change to the project's data.
+    pub modified: u64,
+}
+
+fn millis(meta: &fs::Metadata) -> u64 {
+    meta.modified().ok()
+        .and_then(|time| time.duration_since(UNIX_EPOCH).ok())
+        .map_or(0, |age| age.as_millis() as u64)
+}
+
+/// Total size and newest change of everything under `dir`, without following links.
+fn measure_directory(dir: &Path) -> (u64, u64) {
+    let (mut bytes, mut modified) = (0, 0);
+    let mut pending = vec![dir.to_path_buf()];
+    while let Some(next) = pending.pop() {
+        for entry in fs::read_dir(next).into_iter().flatten().flatten() {
+            let Ok(meta) = entry.metadata() else { continue };
+            if meta.is_dir() {
+                pending.push(entry.path());
+            } else if meta.is_file() {
+                bytes += meta.len();
+                modified = modified.max(millis(&meta));
+            }
+        }
+    }
+    (bytes, modified)
+}
+
+fn stored_projects_in(root: &Path) -> Result<Vec<StoredProject>, String> {
+    let mut projects = Vec::new();
+    for entry in fs::read_dir(root).map_err(|e| e.to_string())?.flatten() {
+        let path = entry.path();
+        let named = entry.file_name().to_str().is_some_and(|name| safe_id(name).is_ok());
+        if !named || !entry.file_type().is_ok_and(|kind| kind.is_dir()) || !path.join("Game.rxproj").is_file() {
+            continue;
+        }
+        let (bytes, modified) = measure_directory(&path);
+        projects.push(StoredProject {
+            name: super::project::project_title(&path),
+            path: path.to_string_lossy().into_owned(),
+            bytes,
+            modified,
+        });
+    }
+    projects.sort_by(|a, b| b.modified.cmp(&a.modified));
+    Ok(projects)
+}
+
+/// List the project copies that importing ZIPs has left on this device.
+#[tauri::command]
+pub async fn list_stored_projects(app: AppHandle) -> Result<Vec<StoredProject>, String> {
+    let root = projects_root(&app)?;
+    tauri::async_runtime::spawn_blocking(move || stored_projects_in(&root))
+        .await
+        .map_err(|e| format!("Could not list projects: {e}"))?
+}
+
+/// Delete one of those copies for good. Never touches anything outside the app's own storage.
+#[tauri::command]
+pub async fn delete_stored_project(app: AppHandle, project_path: String) -> Result<(), String> {
+    let root = projects_root(&app)?;
+    tauri::async_runtime::spawn_blocking(move || discard_imported_project_in(&root, Path::new(&project_path)))
+        .await
+        .map_err(|e| format!("Could not delete the project: {e}"))?
+}
+
 /// Called only when frontend preflight rejects a newly imported project.
 /// Existing open projects and the user's original ZIP are not touched.
 #[tauri::command]
@@ -403,6 +476,29 @@ pub async fn discard_failed_project_import(
 mod tests {
     use super::{clean_zip_path, BoundedArchiveWriter};
     use std::io::{Cursor, Seek, SeekFrom, Write};
+
+    #[test]
+    fn lists_stored_projects_by_name_with_their_size_newest_first() {
+        use super::stored_projects_in;
+        use std::fs;
+        let root = std::env::temp_dir().join(format!("essentials-stored-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        for (id, title) in [("import-1-1", "Older"), ("import-1-2", "Newer")] {
+            let project = root.join(id);
+            fs::create_dir_all(project.join("Data")).unwrap();
+            fs::write(project.join("Game.rxproj"), b"RPGXP 1.03").unwrap();
+            fs::write(project.join("Game.ini"), format!("[Game]\nTitle={title}\n")).unwrap();
+            fs::write(project.join("Data/Map001.rxdata"), vec![0; 1000]).unwrap();
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+        // Not projects: a stray folder, and one without a project file.
+        fs::create_dir_all(root.join("other")).unwrap();
+        fs::create_dir_all(root.join("import-1-3")).unwrap();
+        let found = stored_projects_in(&root).unwrap();
+        assert_eq!(found.iter().map(|p| p.name.as_str()).collect::<Vec<_>>(), ["Newer", "Older"]);
+        assert!(found[0].bytes > 1000 && found[0].bytes < 1100 && found[0].modified > 0);
+        fs::remove_dir_all(&root).unwrap();
+    }
 
     #[test]
     fn import_rejects_replayed_and_out_of_order_chunks_without_changing_staging() {

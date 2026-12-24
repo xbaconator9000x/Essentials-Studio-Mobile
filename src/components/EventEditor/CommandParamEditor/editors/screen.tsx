@@ -4,7 +4,7 @@ import { EditorShell, NInput, TInput, num, str } from "../shared";
 export function SimpleEditor({ title, onDone }: { title: string; onDone: () => void }) {
   return (
     <EditorShell title={title} onDone={onDone}>
-      <div className="cmd-param-row" style={{ color: "#8c8fa1", fontSize: 11 }}>No parameters needed.</div>
+      <div className="cmd-param-row" style={{ color: "var(--color-overlay0)", fontSize: 11 }}>No parameters needed.</div>
     </EditorShell>
   );
 }

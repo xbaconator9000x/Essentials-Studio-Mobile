@@ -16,16 +16,30 @@ interface MapPaintDockProps {
   zoom: number;
   onZoom: (zoom: number) => void;
   onFitMap?: () => void;
+  /** False while every layer is selected, when there is no single layer to paint on. */
+  canPaint?: boolean;
+  tilePreview?: ReactNode;
+  /** A row of extra buttons above the tools, such as the actions for a selection. */
+  children?: ReactNode;
 }
 
-type IconProps = { children: ReactNode };
-
-function Icon({ children }: IconProps) {
+export function Icon({ children }: { children: ReactNode }) {
   return (
     <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor"
       strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
       {children}
     </svg>
+  );
+}
+
+export function DockButton({ label, text, icon, active, disabled, onClick }: {
+  label: string; text: string; icon: ReactNode; active?: boolean; disabled?: boolean; onClick: () => void;
+}) {
+  return (
+    <button type="button" className={`paint-dock-btn${active ? " active" : ""}`} aria-label={label}
+      aria-pressed={active} disabled={disabled} onClick={onClick}>
+      <Icon>{icon}</Icon><span>{text}</span>
+    </button>
   );
 }
 
@@ -47,22 +61,19 @@ const PRIMARY_TOOLS: { tool: PaintTool; label: string }[] = [
 ];
 const MORE_TOOLS: { tool: PaintTool; label: string }[] = [
   { tool: "rectangle", label: "Rect" },
-  { tool: "select", label: "Sel" },
+  { tool: "select", label: "Select" },
 ];
 
-/**
- * Phone paint controls floating over the bottom of the map canvas. The tools,
- * history and tile palette used to be spread across a horizontally scrolling
- * toolbar and a native dropdown. Every control keeps the accessible name it
- * had there, so assistive tools and the Android smoke tests still find it.
- */
+/** Paint tools, history and the tile picker for phones. */
 export function MapPaintDock({
   paintTool, onSelectTool, onTogglePan, onUndo, onRedo, historyDisabled,
   paletteVisible, onTogglePalette, moreOpen, onToggleMore, zoom, onZoom, onFitMap,
+  canPaint = true, tilePreview, children,
 }: MapPaintDockProps) {
   const toolButton = ({ tool, label }: { tool: PaintTool; label: string }) => (
     <button key={tool} type="button" className={`paint-dock-btn${paintTool === tool ? " active" : ""}`}
       title={`${label} map tool`} aria-label={`Use ${label.toLowerCase()} map tool`}
+      disabled={!canPaint && tool !== "select" && tool !== "pick"}
       aria-pressed={paintTool === tool} onClick={() => onSelectTool(tool)}>
       <Icon>{TOOL_ICONS[tool]}</Icon><span>{label}</span>
     </button>
@@ -70,8 +81,9 @@ export function MapPaintDock({
   const panning = paintTool === "pan";
   return (
     <div className="map-paint-dock" role="group" aria-label="Paint dock">
+      {!moreOpen && children}
       {moreOpen && (
-        <div className="paint-dock-row" role="group" aria-label="More paint tools and view">
+        <div className="paint-dock-row paint-dock-extra" role="group" aria-label="More paint tools and view">
           {MORE_TOOLS.map(toolButton)}
           <button type="button" className={`paint-dock-btn${panning ? " active" : ""}`}
             aria-label={panning ? "Return to previous drawing tool" : "Temporarily pan map"}
@@ -112,10 +124,10 @@ export function MapPaintDock({
         </button>
         <span className="paint-dock-divider" aria-hidden="true" />
         <button type="button" className={`paint-dock-btn paint-dock-tiles${paletteVisible ? " active" : ""}`}
-          aria-label={paletteVisible ? "Close tile palette" : "Open tile palette"}
+          aria-label={paletteVisible ? "Hide tile palette" : "Open tile palette"}
           aria-pressed={paletteVisible} onClick={onTogglePalette}>
-          <Icon><rect x="4" y="4" width="7" height="7" /><rect x="13" y="4" width="7" height="7" />
-            <rect x="4" y="13" width="7" height="7" /><rect x="13" y="13" width="7" height="7" /></Icon>
+          {tilePreview ?? <Icon><rect x="4" y="4" width="7" height="7" /><rect x="13" y="4" width="7" height="7" />
+            <rect x="4" y="13" width="7" height="7" /><rect x="13" y="13" width="7" height="7" /></Icon>}
           <span>Tiles</span>
         </button>
         <button type="button" className={`paint-dock-btn${moreOpen ? " active" : ""}`}

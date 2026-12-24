@@ -38,6 +38,7 @@ import { prepareProjectBeforeOpen, prepareMapSelection, preserveUnsavedMapTiles,
 import { confirmProjectSwitch as confirmProjectSwitchWithSave } from "./services/projectSwitchGuards";
 import { ProjectSwitchPromptGate } from "./services/projectSwitchPromptGate";
 import {
+  forgetProjectPath,
   getLastMapId,
   getLastProjectPath,
   getRecentProjectPaths,
@@ -58,6 +59,8 @@ import { MapTreePanel } from "./components/MapTree/MapTreePanel";
 import { MapEditor } from "./components/MapEditor/MapEditor";
 import { TilesetPalette } from "./components/TilesetPalette/TilesetPalette";
 import { ProjectTools, type ProjectToolsTab } from "./components/ProjectTools";
+import { MobileSettings } from "./components/MobileSettings";
+import { StoredProjects } from "./components/StoredProjects";
 import { TextPrompt } from "./components/shared/TextPrompt";
 import type { Target } from "./services/projectSearch";
 import { findPbsRecord, selectAfterLoad, type PbsSectionId } from "./services/pbsTargets";
@@ -71,6 +74,7 @@ import { SpriteEditor } from "./components/SpriteEditor/SpriteEditor";
 import { buildPbsIndex, type PbsIndex } from "./services/pbsIndex";
 import { supportsDirectProjectFolderOpen } from "./services/projectOpenMode";
 import {
+  START_EDITING_PREFERENCE,
   readBooleanPanelPreference,
   writeBooleanPanelPreference,
 } from "./services/panelPreferences";
@@ -284,7 +288,7 @@ function AppContent() {
     // A different project is a new editing scope. Back navigation between
     // screens must retain dirty work, but opening another root must re-arm
     // read-only preview and close a palette scoped to the previous project.
-    setMobileEditEnabled(false);
+    setMobileEditEnabled(readBooleanPanelPreference(START_EDITING_PREFERENCE) ?? false);
     setMobileSection("projects");
     setShowTilesetPalette(false);
   }, [activeProjectPath, mobileLayout]);
@@ -579,6 +583,20 @@ function AppContent() {
       setError(`Could not reopen last project: ${err}`);
     }
   }, [handleOpenProject, lastProjectPath]);
+
+  const openStoredProject = useCallback(async (path: string) => {
+    try {
+      await handleOpenProject(path);
+    } catch (err) {
+      setError(`Could not open project: ${err}`);
+    }
+  }, [handleOpenProject]);
+
+  const handleProjectDeleted = useCallback((path: string) => {
+    forgetProjectPath(path);
+    setRecentProjectPaths(getRecentProjectPaths());
+    setLastProjectPath(getLastProjectPath());
+  }, []);
 
   const handleBrowseProject = useCallback(async () => {
     if (!canOpenProjectFolder) {
@@ -1220,6 +1238,8 @@ function AppContent() {
                 Import ZIP via Android document picker
               </button>
             )}
+            <StoredProjects currentPath={null} disabled={loading}
+              onOpen={(path) => void openStoredProject(path)} onDeleted={handleProjectDeleted} />
             <ol className="app-welcome-steps" aria-label="How it works">
               <li><strong>Import</strong><span>Choose a ZIP of your project (it must contain Game.rxproj).</span></li>
               <li><strong>Edit</strong><span>Paint maps, edit events and draw sprites with touch tools.</span></li>
@@ -1355,21 +1375,14 @@ function AppContent() {
           mapName={currentMapId !== null
             ? (project.map_infos[currentMapId]?.name ?? `Map ${String(currentMapId).padStart(3, "0")}`)
             : null}
+          mapSize={mapData && { width: mapData.width, height: mapData.height }}
           dirtyCount={dirtyCount}
           busy={loading || saving}
           editingEnabled={mobileEditEnabled}
-          paletteVisible={showTilesetPalette}
           onShowProjects={() => setMobileSection("projects")}
-          onToggleEditing={() => setMobileEditEnabled((enabled) => !enabled)}
-          onTogglePalette={() => setShowTilesetPalette((visible) => {
-            const next = !visible;
-            writeBooleanPanelPreference(TILESET_PALETTE_PREFERENCE, next);
-            return next;
-          })}
-          onStartPainting={() => {
-            setMobileEditEnabled(true);
-            setShowTilesetPalette(true);
-            writeBooleanPanelPreference(TILESET_PALETTE_PREFERENCE, true);
+          onToggleEditing={() => {
+            if (mobileEditEnabled) setShowTilesetPalette(false);
+            setMobileEditEnabled(!mobileEditEnabled);
           }}
           onSaveAll={() => void handleSaveAll()}
           onExportZip={() => void handleExportProjectZip()}
@@ -1403,7 +1416,7 @@ function AppContent() {
           <details className="app-mobile-project-options">
             <summary>Switch project or import ZIP</summary>
           <label className="app-mobile-import-btn">
-            Import disposable ZIP
+            Import a ZIP
             <input type="file" accept={PROJECT_ARCHIVE_ACCEPT}
               aria-label="Import disposable project ZIP" disabled={loading || saving}
               onChange={event => {
@@ -1412,16 +1425,14 @@ function AppContent() {
                 if (file) void handleImportProjectZip(file);
               }} />
           </label>
-          <MobileRecentProjects
-            paths={recentProjectPaths}
-            currentPath={project.path}
-            disabled={loading || saving}
-            onSelect={(path) => {
-              void handleOpenProject(path).catch((cause) => {
-                setError(`Could not switch project: ${String(cause)}`);
-              });
-            }}
-          />
+          <StoredProjects currentPath={project.path} disabled={loading || saving}
+            onOpen={(path) => void openStoredProject(path)} onDeleted={handleProjectDeleted}
+            fallback={<MobileRecentProjects paths={recentProjectPaths} currentPath={project.path}
+              disabled={loading || saving} onSelect={(path) => void openStoredProject(path)} />} />
+          {canOpenProjectFolder && (
+            <button type="button" className="app-mobile-open-folder" onClick={() => void handleBrowseProject()}
+              disabled={loading || saving}>Open project folder</button>
+          )}
           </details>
         </section>
         {/* Left: Map tree */}
@@ -1453,6 +1464,8 @@ function AppContent() {
           startPosition={startPosition ?? undefined}
           hasClipboardEvent={clipboardEvent !== null}
           readOnly={mobileLayout && !mobileEditEnabled}
+          phone={mobileLayout}
+          onStartEditing={() => setMobileEditEnabled(true)}
           paletteVisible={showTilesetPalette}
           onTogglePalette={() => setShowTilesetPalette((visible) => {
             const next = !visible;
@@ -1486,45 +1499,7 @@ function AppContent() {
           />
         )}
 
-        <section className="app-mobile-settings">
-          <h1>Project &amp; export</h1>
-          <p>Current project: <strong>{project.name}</strong></p>
-          <div className="app-mobile-tools-section" role="group" aria-label="Project data editors">
-            <h2>Project editors</h2>
-            <p>Edit Pokémon data, Ruby scripts and PBS records from the same project workspace.</p>
-            <div className="app-mobile-tools-grid">
-              <button type="button" disabled={loading || saving}
-                onClick={() => openDatabase()}>Database</button>
-              <button type="button" disabled={loading || saving}
-                onClick={() => openScripts()}>Ruby Scripts</button>
-              <button type="button" disabled={loading || saving}
-                onClick={() => openPbs()}>PBS Data</button>
-              <button type="button" disabled={loading || saving}
-                onClick={() => {
-                  setSpriteReturnSection("settings");
-                  setMobileSection("sprites");
-                  setShowSprites(true);
-                }}>Sprite Editor</button>
-            </div>
-          </div>
-          <details className="app-mobile-safety-note">
-            <summary>Safety: keep your original project ZIP</summary>
-            <p>This is an experimental Android build. Work on a disposable copy until you have verified Save All and ZIP export on your device.</p>
-          </details>
-          {canOpenProjectFolder && (
-            <button onClick={handleBrowseProject} disabled={loading || saving}>Open project folder</button>
-          )}
-          <label className="app-mobile-import-btn">
-            Import disposable ZIP
-            <input type="file" accept={PROJECT_ARCHIVE_ACCEPT}
-              aria-label="Import disposable project ZIP from Settings" disabled={loading || saving}
-              onChange={event => {
-                const file = event.target.files?.[0];
-                event.target.value = "";
-                if (file) void handleImportProjectZip(file);
-              }} />
-          </label>
-        </section>
+        <MobileSettings projectName={project.name} appCopy={isAndroid} />
         {mobileLayout && mobileSection === "sprites" && (
           <section className="app-mobile-sprite-preview">
             <h1>Sprite tools</h1>

@@ -9,13 +9,13 @@ export function BattleProcessingEditor({ params, onChange, onDone }: EditorProps
         <NInput label="Troop ID:" value={num(params[0])} onChange={(v) => onChange(0, v)} min={1} />
       </div>
       <div className="cmd-param-row">
-        <label style={{ display: "flex", alignItems: "center", gap: 4, color: "#6c6f85", fontSize: 12 }}>
+        <label style={{ display: "flex", alignItems: "center", gap: 4, color: "var(--color-subtext0)", fontSize: 12 }}>
           <input type="checkbox" checked={!!params[1]}
             onChange={(e) => onChange(1, e.target.checked)} /> Can Escape
         </label>
       </div>
       <div className="cmd-param-row">
-        <label style={{ display: "flex", alignItems: "center", gap: 4, color: "#6c6f85", fontSize: 12 }}>
+        <label style={{ display: "flex", alignItems: "center", gap: 4, color: "var(--color-subtext0)", fontSize: 12 }}>
           <input type="checkbox" checked={!!params[2]}
             onChange={(e) => onChange(2, e.target.checked)} /> Can Lose
         </label>
@@ -41,7 +41,7 @@ export function ShopProcessingEditor({ params, onChange, onDone }: EditorProps) 
       <div className="cmd-param-row">
         <NInput label="ID:" value={num(params[1])} onChange={(v) => onChange(1, v)} min={1} />
       </div>
-      <div className="cmd-param-row" style={{ fontSize: 10, color: "#8c8fa1" }}>
+      <div className="cmd-param-row" style={{ fontSize: 10, color: "var(--color-overlay0)" }}>
         First merchandise item. Add more items below this command using code 605 continuations.
       </div>
     </EditorShell>

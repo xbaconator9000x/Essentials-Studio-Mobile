@@ -33,7 +33,7 @@ function BgmField({
         {value && (
           <button
             onClick={() => previewAudioSafe(projectPath, type, value, 0.8)}
-            style={{ padding: "4px 8px", fontSize: 11, background: "#1e66f5", color: "#fff", border: "none", borderRadius: 4, cursor: "pointer" }}
+            style={{ padding: "4px 8px", fontSize: 11, background: "var(--color-blue)", color: "#fff", border: "none", borderRadius: 4, cursor: "pointer" }}
           >▶</button>
         )}
       </div>
@@ -50,15 +50,15 @@ function PlayerCharEditor({
   onRemove: () => void;
 }) {
   return (
-    <div style={{ border: "1px solid #ccd0da", borderRadius: 6, padding: 12, background: "#f8f9fc" }}>
+    <div style={{ border: "1px solid var(--color-surface0)", borderRadius: 6, padding: 12, background: "var(--color-card)" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <TrainerSprite projectPath={projectPath} id={char.trainerType} />
-          <span style={{ fontSize: 12, fontWeight: 700, color: "#5c5f77" }}>
+          <span style={{ fontSize: 12, fontWeight: 700, color: "var(--color-subtext1)" }}>
             Player {char.number}
           </span>
         </div>
-        <button onClick={onRemove} style={{ background: "none", border: "none", cursor: "pointer", color: "#fe640b", fontSize: 14 }}>×</button>
+        <button onClick={onRemove} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--color-peach)", fontSize: 14 }}>×</button>
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -119,7 +119,7 @@ function PlayerCharEditor({
                 onChange({ home: [map, x, y, direction || "2"] });
               }} />
             {char.home && (
-              <button onClick={() => onChange({ home: undefined })} style={{ padding: "4px 8px", background: "none", border: "1px solid #ccd0da", borderRadius: 4, cursor: "pointer", color: "#fe640b", fontSize: 11 }}>Clear</button>
+              <button onClick={() => onChange({ home: undefined })} style={{ padding: "4px 8px", background: "none", border: "1px solid var(--color-surface0)", borderRadius: 4, cursor: "pointer", color: "var(--color-peach)", fontSize: 11 }}>Clear</button>
             )}
           </div>
         </Field>
@@ -241,8 +241,8 @@ export function SettingsPanel() {
 
   useEditorRegistration("pbs-settings", doSave, doCancel, dirty);
 
-  if (loading) return <div style={{ padding: 20, color: "#8c8fa1", fontSize: 12 }}>Loading...</div>;
-  if (!meta) return error ? <div style={{ padding: 20, color: "#d20f39", fontSize: 12 }}>{error}</div> : null;
+  if (loading) return <div style={{ padding: 20, color: "var(--color-overlay0)", fontSize: 12 }}>Loading...</div>;
+  if (!meta) return error ? <div style={{ padding: 20, color: "var(--color-red)", fontSize: 12 }}>{error}</div> : null;
 
   const updateChar = (idx: number, patch: Partial<PlayerChar>) => {
     const chars = [...meta.playerChars];
@@ -252,10 +252,10 @@ export function SettingsPanel() {
 
   return (
     <div style={{ flex: 1, overflow: "auto", padding: 20 }}>
-      <div style={{ fontSize: 15, fontWeight: 700, color: "#4c4f69", borderBottom: "1px solid #ccd0da", paddingBottom: 8, marginBottom: 16 }}>
+      <div style={{ fontSize: 15, fontWeight: 700, color: "var(--color-text)", borderBottom: "1px solid var(--color-surface0)", paddingBottom: 8, marginBottom: 16 }}>
         Global Project Settings
       </div>
-      {error && <div role="alert" style={{ color: "#d20f39", fontSize: 12, marginBottom: 12 }}>{error}</div>}
+      {error && <div role="alert" style={{ color: "var(--color-red)", fontSize: 12, marginBottom: 12 }}>{error}</div>}
 
       <Section title="Starting Position">
         <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
@@ -333,7 +333,7 @@ export function SettingsPanel() {
         {meta.playerChars.length < 8 && (
           <button
             onClick={() => update({ playerChars: [...meta.playerChars, nextPlayer(meta.playerChars)] })}
-            style={{ fontSize: 11, padding: "3px 10px", background: "#1e66f5", color: "#fff", border: "none", borderRadius: 3, cursor: "pointer", marginTop: 8 }}
+            style={{ fontSize: 11, padding: "3px 10px", background: "var(--color-blue)", color: "#fff", border: "none", borderRadius: 3, cursor: "pointer", marginTop: 8 }}
           >
             + Add Player Character
           </button>
@@ -346,7 +346,7 @@ export function SettingsPanel() {
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div style={{ marginBottom: 20 }}>
-      <div style={{ fontSize: 12, fontWeight: 700, color: "#5c5f77", marginBottom: 8, borderBottom: "1px solid #e6e9ef", paddingBottom: 4 }}>
+      <div style={{ fontSize: 12, fontWeight: 700, color: "var(--color-subtext1)", marginBottom: 8, borderBottom: "1px solid var(--color-mantle)", paddingBottom: 4 }}>
         {title}
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>{children}</div>

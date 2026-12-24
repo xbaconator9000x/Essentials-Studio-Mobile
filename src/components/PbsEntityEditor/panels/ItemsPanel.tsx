@@ -60,12 +60,12 @@ export function ItemsPanel() {
       />
 
       <div style={{ flex: 1, overflow: "auto", padding: 16 }}>
-        {error && <div style={{ color: "#d20f39", fontSize: 12, marginBottom: 8 }}>{error}</div>}
-        {!selected && !loading && <div style={{ color: "#8c8fa1", fontSize: 12 }}>Select an item.</div>}
+        {error && <div style={{ color: "var(--color-red)", fontSize: 12, marginBottom: 8 }}>{error}</div>}
+        {!selected && !loading && <div style={{ color: "var(--color-overlay0)", fontSize: 12 }}>Select an item.</div>}
         {selected && (
           <div style={{ display: "flex", flexDirection: "column", gap: 12, maxWidth: 520 }}>
             {/* Header with large icon */}
-            <div style={{ display: "flex", alignItems: "center", gap: 12, borderBottom: "1px solid #ccd0da", paddingBottom: 8 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 12, borderBottom: "1px solid var(--color-surface0)", paddingBottom: 8 }}>
               <img
                 src={buildAssetUrl(`${projectPath}/Graphics/Items/${selected.id}.png`)}
                 alt={selected.id}
@@ -73,8 +73,8 @@ export function ItemsPanel() {
                 onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
               />
               <div>
-                <div style={{ fontSize: 15, fontWeight: 700, color: "#4c4f69" }}>{selected.name}</div>
-                <div style={{ fontSize: 11, color: "#8c8fa1" }}>{selected.id} · {pockets.find(([id]) => id === selected.pocket)?.[1] ?? selected.pocket}</div>
+                <div style={{ fontSize: 15, fontWeight: 700, color: "var(--color-text)" }}>{selected.name}</div>
+                <div style={{ fontSize: 11, color: "var(--color-overlay0)" }}>{selected.id} · {pockets.find(([id]) => id === selected.pocket)?.[1] ?? selected.pocket}</div>
               </div>
             </div>
 
