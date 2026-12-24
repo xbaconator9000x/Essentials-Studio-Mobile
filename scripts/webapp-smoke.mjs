@@ -1,0 +1,108 @@
+#!/usr/bin/env node
+/**
+ * The built web app in a real browser at phone size: import a project ZIP, paint, save,
+ * export, then reopen with no network. Usage: node scripts/webapp-smoke.mjs project.zip
+ * Build it first with `npm run build:webapp`.
+ */
+import assert from "node:assert/strict";
+import { execFileSync, spawn } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { chromium } from "playwright-core";
+
+const zip = resolve(process.argv[2] ?? "");
+const port = 4179;
+const url = `http://127.0.0.1:${port}/`;
+const temporary = mkdtempSync(join(tmpdir(), "webapp-smoke-"));
+const evidence = process.env.WEBAPP_EVIDENCE_DIR ?? temporary;
+mkdirSync(evidence, { recursive: true });
+const chrome = process.env.CHROME_PATH ?? execFileSync("sh", ["-c",
+  "command -v google-chrome || command -v google-chrome-stable || command -v chromium"], { encoding: "utf8" }).trim();
+
+const compare = `
+import json, sys, zipfile
+def read(path):
+    z = zipfile.ZipFile(path); files = {n: z.read(n) for n in z.namelist() if not n.endswith("/")}
+    root = next(n for n in files if n.endswith("Game.rxproj"))[:-len("Game.rxproj")]
+    return {n[len(root):]: data for n, data in files.items()}
+a, b = read(sys.argv[1]), read(sys.argv[2])
+print(json.dumps({"changed": sorted(n for n in a if n in b and a[n] != b[n]), "missing": sorted(set(a) - set(b)), "added": sorted(set(b) - set(a))}))
+`;
+
+const server = spawn("node", ["node_modules/vite/bin/vite.js", "preview", "--mode", "web", "--outDir", "dist-web",
+  "--port", String(port), "--strictPort", "--host", "127.0.0.1"], { stdio: ["ignore", "ignore", "inherit"] });
+let context;
+try {
+  for (let tries = 0; ; tries++) {
+    if (await fetch(url).then((reply) => reply.ok, () => false)) break;
+    if (server.exitCode !== null || tries > 100) throw new Error("The web app did not start");
+    await new Promise((done) => setTimeout(done, 100));
+  }
+  context = await chromium.launchPersistentContext(join(temporary, "profile"), {
+    executablePath: chrome, headless: true, args: ["--no-sandbox"], viewport: { width: 393, height: 852 },
+    hasTouch: true, isMobile: true, acceptDownloads: true,
+  });
+  const page = context.pages()[0];
+  page.setDefaultTimeout(20_000);
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(String(error)));
+  const button = (name) => page.getByRole("button", { name, exact: true });
+  const shot = (name) => page.screenshot({ path: join(evidence, `webapp-${name}.png`) });
+
+  await page.goto(url);
+  await page.getByLabel("Choose Essentials Project ZIP").first().setInputFiles(zip);
+  await page.getByText("Game data").first().waitFor({ timeout: 90_000 });
+  await shot("home");
+
+  // Paint one tile with the second tile of the tileset.
+  await button("Maps").click();
+  await button("Edit map").click();
+  await button("Open tile palette").click();
+  const tiles = await page.locator(".tileset-canvas").boundingBox();
+  await page.touchscreen.tap(tiles.x + tiles.width * 1.5 / 8, tiles.y + tiles.width * 0.5 / 8);
+  await button("Hide tile palette").click();
+  await page.touchscreen.tap(20, 130);
+  await button("Save all changes").click();
+  await page.locator(".app-mobile-workspace-bar [role=status]", { hasText: "Saved" }).waitFor();
+  await shot("map");
+
+  // Back closes what is on top and never leaves the app from inside a screen.
+  await button("Projects").click();
+  await page.goBack();
+  await page.locator(".project-home-editors button", { hasText: "Database" }).click();
+  await page.getByRole("combobox", { name: "Database category" }).selectOption("System");
+  await page.locator(".db-names-button", { hasText: "Switches" }).click();
+  const switches = page.getByRole("dialog", { name: "Switches" });
+  await switches.waitFor();
+  await page.goBack();
+  await switches.waitFor({ state: "hidden" });
+  assert.ok(await page.locator(".db-editor").isVisible(), "Back must close the switch list but not the database");
+  await page.goBack();
+  await page.locator(".db-editor").waitFor({ state: "hidden" });
+
+  const [download] = await Promise.all([page.waitForEvent("download"), button("Export project ZIP").click()]);
+  const exported = join(temporary, "export.zip");
+  await download.saveAs(exported);
+  const difference = JSON.parse(execFileSync("python3", ["-I", "-c", compare, zip, exported], { encoding: "utf8" }));
+  assert.deepEqual(difference, { changed: ["Data/Map001.rxdata"], missing: [], added: [] },
+    "Only the painted map may differ in the exported ZIP");
+
+  // One tab at a time may change the stored project.
+  const second = await context.newPage();
+  await second.goto(url);
+  await second.getByRole("button", { name: "Try again" }).waitFor({ timeout: 20_000 });
+  await second.close();
+
+  await context.setOffline(true);
+  await page.reload();
+  await page.locator(".stored-project-open").first().click();
+  await page.getByText("Game data").first().waitFor({ timeout: 30_000 });
+  await shot("offline");
+  assert.deepEqual(errors, [], "The web app must not raise uncaught errors");
+  console.log(JSON.stringify({ status: "web app import, paint, save, export, second tab and offline reopen passed", difference }));
+} finally {
+  await context?.close();
+  server.kill();
+  rmSync(temporary, { recursive: true, force: true });
+}

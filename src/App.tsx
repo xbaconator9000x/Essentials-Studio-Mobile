@@ -316,9 +316,18 @@ function AppContent() {
         cancelable: true,
       }));
     };
-    window.history.pushState(sentinel, "", window.location.href);
+    // Back on the home screen uses the entry up. Put it back at the next tap, or
+    // Back would leave the app from whatever that tap opens.
+    const arm = () => {
+      if (!window.history.state?.essentialsStudioBack) window.history.pushState(sentinel, "", window.location.href);
+    };
+    arm();
     window.addEventListener("popstate", handleBack);
-    return () => window.removeEventListener("popstate", handleBack);
+    window.addEventListener("click", arm, true);
+    return () => {
+      window.removeEventListener("popstate", handleBack);
+      window.removeEventListener("click", arm, true);
+    };
   }, [activeProjectPath, mobileLayout]);
 
   useEffect(() => {
