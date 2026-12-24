@@ -103,7 +103,11 @@ export function expectedDialogueEdit(event, pageIndex, commandIndex, replacement
   }
   // RMXP keeps the first line in Show Text itself. Text saved by early versions
   // of this app has an empty header instead, which editing removes.
-  if (isEmptyHeader(command)) list.splice(commandIndex + 1, 1);
+  if (isEmptyHeader(command)) {
+    list.splice(commandIndex + 1, 1);
+    // The backend numbers rows by position each time an event is loaded.
+    list.forEach((row, index) => { if (Number.isInteger(row.source_index)) row.source_index = index; });
+  }
   command.parameters = [replacement];
   return copy;
 }
