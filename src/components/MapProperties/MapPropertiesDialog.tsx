@@ -93,7 +93,7 @@ export function MapPropertiesDialog({
       <div className="map-props-dialog" onClick={(e) => e.stopPropagation()}>
         <div className="map-props-header">
           <h3>Map Properties — [{String(mapId).padStart(3, "0")}]</h3>
-          <button className="map-props-close" onClick={onClose}>×</button>
+          <button className="map-props-close" aria-label="Close" onClick={onClose}>×</button>
         </div>
 
         <div className="map-props-body">
@@ -102,7 +102,7 @@ export function MapPropertiesDialog({
             <legend>General</legend>
             <div className="map-props-row">
               <label>Name</label>
-              <input
+              <input aria-label="Name"
                 type="text"
                 value={props.name}
                 onChange={(e) => update("name", e.target.value)}
@@ -110,7 +110,7 @@ export function MapPropertiesDialog({
             </div>
             <div className="map-props-row">
               <label>Tileset</label>
-              <select
+              <select aria-label="Tileset"
                 value={props.tileset_id}
                 onChange={(e) => update("tileset_id", Number(e.target.value))}
               >
@@ -124,7 +124,7 @@ export function MapPropertiesDialog({
             <div className="map-props-row-pair">
               <div className="map-props-row">
                 <label>Width</label>
-                <input
+                <input aria-label="Width"
                   type="number"
                   min={1}
                   max={500}
@@ -134,7 +134,7 @@ export function MapPropertiesDialog({
               </div>
               <div className="map-props-row">
                 <label>Height</label>
-                <input
+                <input aria-label="Height"
                   type="number"
                   min={1}
                   max={500}
@@ -145,7 +145,7 @@ export function MapPropertiesDialog({
             </div>
             <div className="map-props-row">
               <label>Scroll Type</label>
-              <select
+              <select aria-label="Scroll Type"
                 value={props.scroll_type}
                 onChange={(e) => update("scroll_type", Number(e.target.value))}
               >
@@ -193,7 +193,7 @@ export function MapPropertiesDialog({
                 <div className="map-props-row-pair">
                   <div className="map-props-row">
                     <label>Volume</label>
-                    <input
+                    <input aria-label="Volume"
                       type="number"
                       min={0}
                       max={100}
@@ -203,7 +203,7 @@ export function MapPropertiesDialog({
                   </div>
                   <div className="map-props-row">
                     <label>Pitch</label>
-                    <input
+                    <input aria-label="Pitch"
                       type="number"
                       min={50}
                       max={150}
@@ -243,7 +243,7 @@ export function MapPropertiesDialog({
                 <div className="map-props-row-pair">
                   <div className="map-props-row">
                     <label>Volume</label>
-                    <input
+                    <input aria-label="Volume"
                       type="number"
                       min={0}
                       max={100}
@@ -253,7 +253,7 @@ export function MapPropertiesDialog({
                   </div>
                   <div className="map-props-row">
                     <label>Pitch</label>
-                    <input
+                    <input aria-label="Pitch"
                       type="number"
                       min={50}
                       max={150}
@@ -271,7 +271,7 @@ export function MapPropertiesDialog({
             <legend>Encounters</legend>
             <div className="map-props-row">
               <label>Encounter Step</label>
-              <input
+              <input aria-label="Encounter Step"
                 type="number"
                 min={1}
                 max={999}
@@ -331,7 +331,7 @@ export function MapPropertiesDialog({
                 {props.parallax_loop_x && (
                   <div className="map-props-row">
                     <label>Scroll X</label>
-                    <input
+                    <input aria-label="Scroll X"
                       type="number"
                       value={props.parallax_sx}
                       onChange={(e) => update("parallax_sx", Number(e.target.value))}
@@ -341,7 +341,7 @@ export function MapPropertiesDialog({
                 {props.parallax_loop_y && (
                   <div className="map-props-row">
                     <label>Scroll Y</label>
-                    <input
+                    <input aria-label="Scroll Y"
                       type="number"
                       value={props.parallax_sy}
                       onChange={(e) => update("parallax_sy", Number(e.target.value))}

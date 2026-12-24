@@ -6,9 +6,13 @@ interface Props {
   mapInfos: Record<number, MapInfo>;
   tilesetNames: Array<[number, string]>;
   defaultParentId: number;
+  /** Tileset of the open map, usually the one wanted for the next. */
+  defaultTilesetId?: number;
   onConfirm: (name: string, parentId: number, width: number, height: number, tilesetId: number) => void;
   onClose: () => void;
 }
+
+const clampSize = (value: string) => Math.min(500, Math.max(1, Math.floor(Number(value)) || 1));
 
 /**
  * Modal dialog for creating a new map.
@@ -17,6 +21,7 @@ export function CreateMapDialog({
   mapInfos,
   tilesetNames,
   defaultParentId,
+  defaultTilesetId,
   onConfirm,
   onClose,
 }: Props) {
@@ -24,7 +29,7 @@ export function CreateMapDialog({
   const [parentId, setParentId] = useState(defaultParentId);
   const [width, setWidth] = useState(20);
   const [height, setHeight] = useState(15);
-  const [tilesetId, setTilesetId] = useState(1);
+  const [tilesetId, setTilesetId] = useState(defaultTilesetId ?? tilesetNames[0]?.[0] ?? 1);
 
   const handleOk = () => {
     if (name.trim()) {
@@ -50,13 +55,13 @@ export function CreateMapDialog({
       >
         <div className="map-props-header">
           <h3>Create New Map</h3>
-          <button className="map-props-close" onClick={onClose}>×</button>
+          <button className="map-props-close" aria-label="Close" onClick={onClose}>×</button>
         </div>
 
         <div className="map-props-body">
           <div className="map-props-row">
             <label>Name</label>
-            <input
+            <input aria-label="Name"
               autoFocus
               type="text"
               value={name}
@@ -66,7 +71,7 @@ export function CreateMapDialog({
           </div>
           <div className="map-props-row">
             <label>Parent</label>
-            <select
+            <select aria-label="Parent"
               value={parentId}
               onChange={(e) => setParentId(Number(e.target.value))}
             >
@@ -78,28 +83,28 @@ export function CreateMapDialog({
           <div className="map-props-row-pair">
             <div className="map-props-row">
               <label>Width</label>
-              <input
+              <input aria-label="Width"
                 type="number"
                 min={1}
                 max={500}
                 value={width}
-                onChange={(e) => setWidth(Math.max(1, Number(e.target.value)))}
+                onChange={(e) => setWidth(clampSize(e.target.value))}
               />
             </div>
             <div className="map-props-row">
               <label>Height</label>
-              <input
+              <input aria-label="Height"
                 type="number"
                 min={1}
                 max={500}
                 value={height}
-                onChange={(e) => setHeight(Math.max(1, Number(e.target.value)))}
+                onChange={(e) => setHeight(clampSize(e.target.value))}
               />
             </div>
           </div>
           <div className="map-props-row">
             <label>Tileset</label>
-            <select
+            <select aria-label="Tileset"
               value={tilesetId}
               onChange={(e) => setTilesetId(Number(e.target.value))}
             >

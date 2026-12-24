@@ -50,14 +50,16 @@ export function EntityListPanel<T>({
   // Phones hide the list while a record is open. Bring the record into view
   // whenever the list appears again or the selection moves out of sight.
   const showSelected = useRef(() => {});
-  showSelected.current = () => {
-    const list = listRef.current;
-    if (!list || !list.clientHeight || selectedIndex < 0) return;
-    const top = selectedIndex * rowHeight;
-    if (top < list.scrollTop || top + rowHeight > list.scrollTop + list.clientHeight) {
-      list.scrollTop = Math.max(0, top - list.clientHeight / 2);
-    }
-  };
+  useLayoutEffect(() => {
+    showSelected.current = () => {
+      const list = listRef.current;
+      if (!list || !list.clientHeight || selectedIndex < 0) return;
+      const top = selectedIndex * rowHeight;
+      if (top < list.scrollTop || top + rowHeight > list.scrollTop + list.clientHeight) {
+        list.scrollTop = Math.max(0, top - list.clientHeight / 2);
+      }
+    };
+  });
   useLayoutEffect(() => showSelected.current(), [selectedId]);
   useLayoutEffect(() => {
     const list = listRef.current;

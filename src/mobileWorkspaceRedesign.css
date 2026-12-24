@@ -558,7 +558,7 @@
   .map-tree-panel--previews .map-tree-item > .map-tree-actions-button,
   .map-tree-panel--previews .map-tree-add-btn { border: 0; background: transparent; }
   .map-tree-panel--previews .map-tree-item > .map-tree-actions-button { color: var(--color-subtext1); }
-  .map-tree-panel--previews .map-tree-add-btn { color: var(--color-accent); font-size: 28px; }
+  .map-tree-panel--previews .map-tree-add-btn { color: var(--color-accent); font-size: 16px; }
 }
 
 /* ── Record lists: rows big enough to tap, search always in reach ────── */

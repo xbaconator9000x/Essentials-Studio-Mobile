@@ -54,6 +54,7 @@ import { exportSpritePng } from "../../services/spriteExport";
 import { getWalkSpriteFrame, getWalkSpriteFrameByDirection, stepWalkSpriteFrame, stepWalkSpritePhase, WALK_FRAME_COUNT, WALK_FRAME_DIRECTIONS } from "../../services/spriteSheetFrames";
 import { WalkFramePicker } from "./WalkFramePicker";
 import "./SpriteEditor.css";
+import "./SpriteEditorPhone.css";
 
 interface Props {
   projectPath: string;
@@ -1587,6 +1588,7 @@ export function SpriteEditor({ projectPath, onClose, onSaved }: Props) {
           </strong>
           <div className="sprite-editor-header-actions">
             <button
+              data-action="tools"
               aria-expanded={!controlsCollapsed}
               aria-controls="sprite-editor-controls"
               onClick={() => setControlsCollapsed((collapsed) => {
@@ -1601,6 +1603,7 @@ export function SpriteEditor({ projectPath, onClose, onSaved }: Props) {
               <>
                 <button
                   type="button"
+                  data-action="undo"
                   aria-label="Undo sprite edit"
                   disabled={!historyRef.current.canUndo()}
                   onClick={undoSprite}
@@ -1609,6 +1612,7 @@ export function SpriteEditor({ projectPath, onClose, onSaved }: Props) {
                 </button>
                 <button
                   type="button"
+                  data-action="redo"
                   aria-label="Redo sprite edit"
                   disabled={!historyRef.current.canRedo()}
                   onClick={redoSprite}
@@ -1617,14 +1621,14 @@ export function SpriteEditor({ projectPath, onClose, onSaved }: Props) {
                 </button>
               </>
             )}
-            <button aria-label="Fit sprite to view" onClick={fitSprite}>Fit</button>
-            <button disabled={!dirty || saving || loading} onClick={() => void saveSprite().catch(() => {})}
+            <button data-action="fit" aria-label="Fit sprite to view" onClick={fitSprite}>Fit</button>
+            <button data-action="save" disabled={!dirty || saving || loading} onClick={() => void saveSprite().catch(() => {})}
               title={saveMode === "original" ? `Replace ${selectedName}.png` : `Save new copy ${targetName || "(name required)"}.png`}>
               {saving ? "Saving…" : "Save sprite"}
             </button>
-            <button type="button" disabled={loading || saving || exporting || (!selectedName && !importedSpriteName)}
+            <button type="button" data-action="export" disabled={loading || saving || exporting || (!selectedName && !importedSpriteName)}
               onClick={() => void exportCurrentSprite()}>{exporting ? "Exporting…" : "Export PNG"}</button>
-            <button disabled={saving || exporting} onClick={() => void requestClose()}>Close</button>
+            <button data-action="close" disabled={saving || exporting} onClick={() => void requestClose()}>Close</button>
           </div>
         </header>
         {exportStatus && <span role="status" className="sprite-editor-shortcuts">{exportStatus}</span>}
@@ -1776,6 +1780,7 @@ export function SpriteEditor({ projectPath, onClose, onSaved }: Props) {
                 <button
                   key={name}
                   type="button"
+                  data-tool={name}
                   aria-label={`${label} sprite pixels`}
                   aria-pressed={tool === name}
                   onClick={() => setTool(name)}
@@ -1792,7 +1797,7 @@ export function SpriteEditor({ projectPath, onClose, onSaved }: Props) {
               <label><input type="checkbox" aria-label="Mirror sprite brush vertically" checked={mirrorVertical}
                 onChange={(event) => { const value = event.currentTarget.checked; setMirrorVertical(value); writePanelPreference(MIRROR_VERTICAL_PREFERENCE, value); }} />Mirror ↕</label>
             </div>
-            <div className="sprite-editor-quick-group" role="group" aria-label="Sprite zoom controls" data-mobile-panel="draw">
+            <div className="sprite-editor-quick-group sprite-editor-quick-zoom" role="group" aria-label="Sprite zoom controls" data-mobile-panel="draw">
               <button type="button" aria-label="Zoom in" onClick={() => zoomViewportAt(2)}>Zoom +</button>
               <button type="button" aria-label="Zoom out" onClick={() => zoomViewportAt(0.5)}>Zoom −</button>
               <label className="sprite-editor-quick-range">Zoom {Math.round(zoom * 10) / 10}×

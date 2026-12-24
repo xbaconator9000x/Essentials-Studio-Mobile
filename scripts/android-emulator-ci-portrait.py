@@ -359,6 +359,8 @@ def clickable_imported_map(nodes: list[dict[str, str]], package: str,
                   if node.get("package") == package
                   and name in label(node)
                   and node.get("clickable") == "true"
+                  # Each entry also holds a button that opens its menu.
+                  and not label(node).startswith("Map actions for")
                   and locate([node], name)]
     if len(candidates) != 1:
         matches = [(n.get("class"), n.get("clickable"), label(n))

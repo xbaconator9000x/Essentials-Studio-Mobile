@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import type { MapInfo, MapTreeNode } from "../../types";
 import { clampContextMenuPosition } from "../../services/mapGestures";
+import { useBackToClose } from "../../hooks/useBackToClose";
 import { MapThumbnailImage } from "./MapThumbnailImage";
 import type { MapThumbnailStore } from "../../services/mapThumbnails";
 import "./MapTreePanel.css";
@@ -93,6 +94,7 @@ export function MapTreePanel({
   );
 
   const closeMenu = useCallback(() => setContextMenu(null), []);
+  useBackToClose(closeMenu, contextMenu !== null);
 
   const handleMenuAction = useCallback(
     (action: string) => {
@@ -126,12 +128,13 @@ export function MapTreePanel({
         {!readOnly && <button
           className="map-tree-add-btn"
           title="Create new map"
+          aria-label="Create new map"
           onClick={(e) => {
             e.stopPropagation();
             onCreateMap(0);
           }}
         >
-          +
+          <span aria-hidden="true">+</span><span className="map-tree-add-text"> New map</span>
         </button>}
       </div>
       <label className="map-tree-search">
@@ -182,6 +185,7 @@ export function MapTreePanel({
             style={{ left: contextMenu.x, top: contextMenu.y }}
             onClick={(e) => e.stopPropagation()}
           >
+            <div className="map-tree-context-title">{contextMenu.mapName}</div>
             <button onClick={() => handleMenuAction("open")}>Open Map</button>
             <button onClick={() => handleMenuAction("properties")}>Properties...</button>
             <div className="map-tree-context-separator" />

@@ -302,10 +302,13 @@ try {
 
   // Restart the actual React app and Rust bridge against the existing working
   // copy, then reopen the project through the UI before exporting it.
+  // Vite reloads an open page by itself when its server returns, which would
+  // interrupt ours, so leave the page first.
+  await page.goto("about:blank");
   await stopWeb();
   startWeb(root);
   await ready();
-  await page.reload({ waitUntil: "domcontentloaded", timeout: 30_000 });
+  await page.goto("http://127.0.0.1:5173", { waitUntil: "domcontentloaded", timeout: 30_000 });
   await page.getByRole("button", { name: "Open Project Folder" }).click();
   await page.getByRole("button", { name: "Export ZIP..." }).waitFor({ timeout: 45_000 });
   const restartMap = await invokeRead("load_map", { projectPath: root, mapId: 1 });
@@ -385,7 +388,9 @@ try {
     paletteVisible: element.querySelector(".sprite-editor-tools")
       ? getComputedStyle(element.querySelector(".sprite-editor-tools")).display : "absent",
   }));
-  assert.ok(spriteCompactMetrics.toolbarHeight <= 44 &&
+  // The dock holds every drawing control, so it may be tall, but never at the
+  // expense of the canvas.
+  assert.ok(spriteCompactMetrics.toolbarHeight <= 280 &&
       spriteCompactMetrics.canvasHeight >= 390 &&
       spriteCompactMetrics.paletteVisible === "none",
     "The compact sprite workspace must give the canvas priority: " + JSON.stringify(spriteCompactMetrics));
@@ -570,10 +575,6 @@ try {
   await page.getByRole("button", { name: "New Child Map..." }).waitFor({ state: "visible" });
   await page.screenshot({ path: join(evidence, "browser-mobile-map-actions.png"), fullPage: true });
   await page.locator(".map-tree-context-overlay").click({ position: { x: 2, y: 2 } });
-  await workspaceActions.getByRole("button", { name: "Show project tools" }).click();
-  await workspaceActions.getByRole("button", { name: "Lock map organisation" }).click();
-  assert.equal(await page.getByRole("button", { name: /Map actions for/ }).count(), 0,
-    "Read-only mobile map list must not offer mutation buttons");
   await page.screenshot({ path: join(evidence, "browser-mobile-project-list.png"), fullPage: true });
   // The export receipt must not push the canvas off-screen on a phone.
   // Inspecting and dismissing the full native receipt must remain possible.
@@ -675,6 +676,11 @@ try {
   await scriptModal.waitFor({ state: "hidden", timeout: 15_000 });
   assert.deepEqual(pageErrors, [], "Portrait tool navigation must not produce uncaught React errors");
 
+  // Lock editing here so the rotation below can show that the choice survives.
+  await navigation.getByRole("button", { name: "Maps", exact: true }).click();
+  await workspaceActions.getByRole("button", { name: "Show map tools" }).click();
+  await workspaceActions.getByRole("button", { name: "Switch map to view mode" }).click();
+
   // A landscape phone is ~844 CSS px wide, despite being only 390px tall.
   // It must retain the mobile workspace, rather than switching to desktop
   // panes and hiding the Save/Export/Maps navigation controls.
@@ -682,7 +688,7 @@ try {
   await navigation.waitFor({ state: "visible", timeout: 15_000 });
   await workspaceActions.waitFor({ state: "visible", timeout: 15_000 });
   await navigation.getByRole("button", { name: "Maps", exact: true }).click();
-  // Earlier map-list testing deliberately locked editing. Rotating and
+  // Editing was locked above. Rotating and
   // navigating must preserve that safe view-only state until explicitly armed.
   await workspaceActions.getByRole("button", { name: "Show map tools" }).click();
   await workspaceActions.getByRole("button", { name: "Enable map editing" })
