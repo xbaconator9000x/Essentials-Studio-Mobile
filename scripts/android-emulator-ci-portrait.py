@@ -192,7 +192,7 @@ def launch(package: str) -> None:
     (EVIDENCE / "launch-command.txt").write_bytes(output)
     print("Android monkey launcher:", output.decode(errors="replace")[-500:], flush=True)
     deadline = time.monotonic() + 110
-    recovered = False
+    waits = 0  # a launcher that is still busy can show its box again
     while time.monotonic() < deadline:
         pid = adb("shell", "pidof", package, check=False).stdout.decode().strip()
         if pid:
@@ -201,9 +201,9 @@ def launch(package: str) -> None:
             owner = focused_anr_owner(focus)
             if owner == package:
                 raise AssertionError("Emulator reported a genuine Essentials Studio application ANR")
-            if owner == "com.google.android.apps.nexuslauncher" and not recovered:
-                recovered = recover_pixel_launcher_anr()
-                if recovered:
+            if owner == "com.google.android.apps.nexuslauncher" and waits < 5:
+                if recover_pixel_launcher_anr():
+                    waits += 1
                     continue
             if owner and owner != package:
                 # An unrelated Android process can ANR under first-boot load,
