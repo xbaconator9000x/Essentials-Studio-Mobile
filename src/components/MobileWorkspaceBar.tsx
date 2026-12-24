@@ -21,7 +21,7 @@ interface Props {
 
 /**
  * Canvas-first mobile command strip. Save and ZIP always remain one tap away;
- * infrequent map and project-organisation actions expand on demand.
+ * infrequent map actions expand on demand.
  * Delegates all commands to existing guarded project/map handlers.
  */
 export function MobileWorkspaceBar({
@@ -33,8 +33,6 @@ export function MobileWorkspaceBar({
   const disclosureRef = useRef<HTMLButtonElement>(null);
   const previousSectionRef = useRef(section);
   const onMap = section === "maps";
-  const onProjectList = section === "projects";
-  const hasContextTools = onMap || onProjectList;
   const toolsOpen = expandedSection === section;
   // A returned workspace must not inherit a disclosure opened before navigation.
   // Clear the old section synchronously so its tools cannot flash for one render.
@@ -75,14 +73,13 @@ export function MobileWorkspaceBar({
             {dirtyCount ? `${dirtyCount} unsaved` : "Saved"}
           </span>
         </div>
-        {hasContextTools && (
+        {onMap && (
           <button ref={disclosureRef} type="button" className="app-mobile-workspace-tools-toggle"
             aria-controls="mobile-workspace-context-tools" aria-expanded={toolsOpen}
-            aria-label={toolsOpen ? (onMap ? "Hide map tools" : "Hide project tools")
-              : (onMap ? "Show map tools" : "Show project tools")}
+            aria-label={toolsOpen ? "Hide map tools" : "Show map tools"}
             disabled={busy}
             onClick={() => setExpandedSection(current => current === section ? null : section)}>
-            {onMap ? "Map tools" : "Organise"} <span aria-hidden="true">{toolsOpen ? "▴" : "▾"}</span>
+            Map tools <span aria-hidden="true">{toolsOpen ? "▴" : "▾"}</span>
           </button>
         )}
       </div>
@@ -92,32 +89,25 @@ export function MobileWorkspaceBar({
         <button type="button" aria-label="Export project ZIP" disabled={busy}
           onClick={onExportZip}>Export ZIP</button>
       </div>
-      {hasContextTools && toolsOpen && (
+      {onMap && toolsOpen && (
         <div className="app-mobile-workspace-secondary" id="mobile-workspace-context-tools"
-          role="group" aria-label={onMap ? "Map tools" : "Project organisation tools"}>
-          {onMap && (
-            <button type="button" onClick={() => invokeContextAction(onShowProjects)} disabled={busy}
-              aria-label="Choose another map">Choose map</button>
-          )}
+          role="group" aria-label="Map tools">
+          <button type="button" onClick={() => invokeContextAction(onShowProjects)} disabled={busy}
+            aria-label="Choose another map">Choose map</button>
           <button type="button" className={editingEnabled ? "is-active" : ""}
             aria-pressed={editingEnabled}
-            aria-label={onProjectList
-              ? (editingEnabled ? "Lock map organisation" : "Enable map organisation")
-              : (editingEnabled ? "Switch map to view mode" : "Enable map editing")}
+            aria-label={editingEnabled ? "Switch map to view mode" : "Enable map editing"}
             disabled={busy} onClick={() => invokeContextAction(onToggleEditing)}>
-            {onProjectList ? (editingEnabled ? "Editing maps" : "Edit maps")
-              : (editingEnabled ? "Editing on" : "View only")}
+            {editingEnabled ? "Editing on" : "View only"}
           </button>
-          {onMap && (!editingEnabled || !paletteVisible) && (
+          {(!editingEnabled || !paletteVisible) && (
             <button type="button" className="app-mobile-workspace-primary"
               aria-label="Start painting tiles" disabled={busy}
               onClick={() => invokeContextAction(onStartPainting)}>Paint tiles</button>
           )}
-          {onMap && (
-            <button type="button" className={paletteVisible ? "is-active" : ""}
-              aria-pressed={paletteVisible} aria-label={paletteVisible ? "Hide tile palette" : "Open tile palette"}
-              disabled={busy} onClick={() => invokeContextAction(onTogglePalette)}>Tiles</button>
-          )}
+          <button type="button" className={paletteVisible ? "is-active" : ""}
+            aria-pressed={paletteVisible} aria-label={paletteVisible ? "Hide tile palette" : "Open tile palette"}
+            disabled={busy} onClick={() => invokeContextAction(onTogglePalette)}>Tiles</button>
         </div>
       )}
     </div>

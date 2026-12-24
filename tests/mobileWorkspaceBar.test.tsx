@@ -157,23 +157,13 @@ describe("canvas-first mobile workspace commands", () => {
     expect(screen.getByRole("button", { name: "Choose another map" })).toBeTruthy();
   });
 
-  it("offers map organisation only on Projects and keeps ZIP commands on every section", () => {
-    const { view, actions } = renderActions({ section: "projects", editingEnabled: false });
-    expect(screen.queryByRole("button", { name: "Show map tools" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Show project tools" }));
-    expect(screen.queryByRole("button", { name: "Choose another map" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Open tile palette" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Enable map organisation" }));
-    expect(actions.onToggleEditing).toHaveBeenCalledTimes(1);
-    view.rerender(<MobileWorkspaceBar section="settings" projectName="Shattered" mapName={null}
-      dirtyCount={0} busy={false} editingEnabled={false} paletteVisible={false} {...actions} />);
-    expect(screen.getByRole("button", { name: "Export project ZIP" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Show project tools" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Choose another map" })).toBeNull();
-    view.rerender(<MobileWorkspaceBar section="sprites" projectName="Shattered" mapName={null}
-      dirtyCount={1} busy={false} editingEnabled={false} paletteVisible={false} {...actions} />);
-    expect(screen.getByRole("status").textContent).toBe("1 unsaved");
-    expect(screen.getByRole("button", { name: "Save all changes" })).toBeTruthy();
+  it("keeps ZIP commands on every section and map tools only on Maps", () => {
+    for (const section of ["projects", "settings", "maps"] as const) {
+      const { unmount } = renderActions({ section }).view;
+      expect(screen.getByRole("button", { name: "Export project ZIP" })).toBeTruthy();
+      expect(screen.queryByRole("button", { name: "Show map tools" }) !== null).toBe(section === "maps");
+      unmount();
+    }
   });
 });
 

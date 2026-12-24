@@ -66,7 +66,7 @@ export function ProjectTools({ projectPath, mapInfos, tab, onTab, hasUnsaved, co
   const [error, setError] = useState<string | null>(null);
   const [run, setRun] = useState(0);
   const mapInfosRef = useRef(mapInfos);
-  mapInfosRef.current = mapInfos;
+  useEffect(() => { mapInfosRef.current = mapInfos; }, [mapInfos]);
   useBackToClose(onClose, !covered);
 
   useEffect(() => {

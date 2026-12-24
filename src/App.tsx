@@ -1435,7 +1435,6 @@ function AppContent() {
           onDeleteMap={handleDeleteMap}
           onRenameMap={handleRenameMap}
           onMapProperties={handleMapProperties}
-          readOnly={mobileLayout && !mobileEditEnabled}
           thumbnails={mobileLayout ? thumbnails : null}
           unsavedMapId={mapIsDirty ? currentMapId : null}
         />
@@ -1669,6 +1668,7 @@ function AppContent() {
           mapInfos={project.map_infos}
           tilesetNames={tilesetNames}
           defaultParentId={createMapParentId}
+          defaultTilesetId={tilesetInfo?.id}
           onConfirm={handleConfirmCreateMap}
           onClose={() => setCreateMapParentId(null)}
         />

@@ -268,3 +268,25 @@
   border-radius: 50%;
   background: var(--color-yellow);
 }
+
+.map-tree-add-text, .map-tree-context-title { display: none; }
+@media (max-width: 900px) {
+  .map-tree-header .map-tree-add-btn { width: auto; padding: 0 14px; border-radius: 12px; font-size: 16px; font-weight: 600; white-space: pre; }
+  .map-tree-add-text { display: inline; }
+  .map-tree-actions-button { border: 0; background: transparent; color: var(--color-subtext0); }
+
+  /* The menu becomes a sheet at the bottom instead of a small box by the finger. */
+  .map-tree-context-overlay { background: rgb(0 0 0 / 40%); }
+  .map-tree-context-menu {
+    top: auto !important;
+    right: 0;
+    bottom: 0;
+    left: 0 !important;
+    max-width: none;
+    padding: 8px 8px max(env(safe-area-inset-bottom, 0px), 12px);
+    border: 0;
+    border-radius: 18px 18px 0 0;
+  }
+  .map-tree-context-title { display: block; padding: 10px 14px; font-size: 17px; font-weight: 600; }
+  .map-tree-context-menu button { min-height: 50px; padding: 0 14px; border-radius: 10px; font-size: 16px; }
+}

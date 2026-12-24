@@ -188,3 +188,42 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+@media (max-width: 900px) {
+  .map-props-overlay { align-items: stretch; }
+  .map-props-dialog {
+    box-sizing: border-box;
+    width: 100% !important;
+    max-height: none;
+    padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px);
+    border: 0;
+    border-radius: 0;
+  }
+  html.platform-android .map-props-dialog { padding-top: max(env(safe-area-inset-top, 0px), 28px); }
+  .map-props-header { padding: 4px 4px 4px 16px; }
+  .map-props-header h3 { overflow: hidden; font-size: 17px; text-overflow: ellipsis; white-space: nowrap; }
+  .map-props-close { width: 48px; height: 48px; font-size: 26px; }
+  .map-props-body { flex: 1; gap: 16px; padding: 14px 16px; overscroll-behavior: contain; }
+  .map-props-section { min-width: 0; padding: 10px 14px 14px; border-radius: 14px; }
+  .map-props-section legend { font-size: 15px; }
+  .map-props-section legend label { min-height: 36px; gap: 10px; }
+  .map-props-row { flex-direction: column; align-items: stretch; gap: 4px; margin-bottom: 12px; }
+  .map-props-row label { min-width: 0; font-size: 14px; }
+  .map-props-row label:has(input[type="checkbox"]) { min-height: 44px; gap: 12px; font-size: 16px; }
+  .map-props-dialog input[type="checkbox"] { flex: 0 0 22px; width: 22px; height: 22px; }
+  .map-props-row input[type="text"], .map-props-row input[type="number"], .map-props-row select {
+    flex: none;
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 46px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    font-size: 16px;
+  }
+  .map-props-row-pair { gap: 12px; }
+  .map-props-row-pair .map-props-row { min-width: 0; }
+  .map-props-row button { min-height: 44px; }
+  .map-props-footer { padding: 10px 16px; }
+  .map-props-btn { flex: 1; min-height: 48px; border-radius: 12px; font-size: 16px; }
+}
