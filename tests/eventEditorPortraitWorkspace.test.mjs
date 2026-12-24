@@ -10,7 +10,7 @@ test("portrait event navigation retains both mounted editor panels", () => {
   assert.match(source, /event-editor-body--\$\{mobilePanel\}/);
   assert.match(source, /aria-pressed=\{mobilePanel === "commands"\}/);
   assert.match(source, /aria-pressed=\{mobilePanel === "properties"\}/);
-  assert.match(source, /setMobilePanel\("properties"\); setPropertiesCollapsed\(false\)/);
+  assert.match(source, /setMobilePanel\("properties"\);\s*setPropertiesCollapsed\(false\)/);
   assert.match(source, /<PageProperties page=\{page\} onUpdatePage=\{updatePage\}/);
   assert.match(source, /className="event-command-panel"/);
 });

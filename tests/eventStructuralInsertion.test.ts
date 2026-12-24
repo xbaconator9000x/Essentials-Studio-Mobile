@@ -155,9 +155,33 @@ describe("RMXP structural command insertion", () => {
       { code: 0, indent: 0, parameters: [] },
     ];
     expect(getCommandInsertionIndex(valid, 0)).toBe(5);
-    expect(getCommandInsertionIndex(valid, 2)).toBe(-1);
-    expect(getCommandInsertionIndex(valid, 4)).toBe(-1);
+    // Else: insert as the first command of its branch.
+    expect(getCommandInsertionIndex(valid, 2)).toBe(3);
+    expect(getCommandInsertionIndent(valid, 2)).toBe(1);
+    // End of a complete block: insert after the block.
+    expect(getCommandInsertionIndex(valid, 4)).toBe(5);
+    expect(getCommandInsertionIndex(malformed, 2)).toBe(-1);
     expect(getCommandInsertionIndex(valid, 3)).toBe(3);
+  });
+  it("inserts next to commands inside an Else arm, at any depth", () => {
+    const list = [
+      { code: 112, indent: 0, parameters: [] },
+      { code: 111, indent: 1, parameters: [] },
+      { code: 0, indent: 2, parameters: [] },
+      { code: 411, indent: 1, parameters: [] },
+      { code: 101, indent: 2, parameters: ["else"] },
+      { code: 0, indent: 2, parameters: [] },
+      { code: 412, indent: 1, parameters: [] },
+      { code: 0, indent: 1, parameters: [] },
+      { code: 413, indent: 0, parameters: [] },
+      { code: 0, indent: 0, parameters: [] },
+    ];
+    expect(getCommandInsertionIndex(list, 4)).toBe(5);
+    expect(getCommandInsertionIndent(list, 4)).toBe(2);
+    expect(getCommandInsertionIndex(list, 5)).toBe(5);
+    expect(getCommandInsertionIndex(list, 6)).toBe(7);
+    expect(getCommandInsertionIndent(list, 6)).toBe(1);
+    expect(getCommandInsertionIndex(list, 8)).toBe(9);
   });
   it("rejects nested terminator insertion unless the enclosing branch is balanced", () => {
     const valid = [

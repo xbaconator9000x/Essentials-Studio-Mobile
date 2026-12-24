@@ -10,7 +10,7 @@ describe("mobile map layer selector contract", () => {
     }
     expect(toolbar).toContain('aria-label="Select active map layer"');
     expect(toolbar).toContain('value={selectedLayer}');
-    expect(toolbar).toContain('setSelectedLayer(Number(event.currentTarget.value))');
+    expect(toolbar).toContain('selectLayer(Number(event.currentTarget.value))');
   });
 
   it("retains accessible shortcut buttons and existing desktop layer controls", () => {
