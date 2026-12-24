@@ -4,6 +4,7 @@ import { MOVE_COMMAND_NAMES } from "../../services/eventCommands";
 import { createMoveStep, getMoveSteps, setMoveSteps } from "../../services/moveRoutes";
 import { AssetPicker } from "../shared/AssetPicker";
 import { NamedIdPicker } from "./CommandParamEditor/shared";
+import { useBackToClose } from "../../hooks/useBackToClose";
 import { useCommandEditing } from "./commandContext";
 import "./MoveRouteEditor.css";
 
@@ -125,9 +126,9 @@ interface Props {
 
 /** The custom move route of an event page, in its own dialog. */
 export function MoveRouteEditor({ projectPath, moveRoute, onChange, onClose }: Props) {
+  useBackToClose(onClose);
   return (
-    <div className="move-route-editor-overlay" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
-      onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); onClose(); } }}>
+    <div className="move-route-editor-overlay" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="move-route-editor" role="dialog" aria-modal="true" aria-label="Move route">
         <div className="move-route-editor-header">
           <h3>Move Route</h3>

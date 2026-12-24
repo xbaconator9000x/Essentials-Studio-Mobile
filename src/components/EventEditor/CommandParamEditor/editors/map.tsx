@@ -1,3 +1,6 @@
+import { useState } from "react";
+import { MapPositionSheet } from "../../MapPositionSheet";
+import { useCommandEditing } from "../../commandContext";
 import type { MapInfo } from "../../../../types";
 import type { EditorProps } from "../types";
 import { CharacterSelect, EditorShell, NInput, TInput, VariablePicker, num, str } from "../shared";
@@ -13,6 +16,9 @@ export function TransferPlayerEditor({ params, onChange, onDone, mapInfos }: Edi
         .sort((a, b) => a.id - b.id)
     : [];
 
+  const { projectPath } = useCommandEditing();
+  const [picking, setPicking] = useState(false);
+
   return (
     <EditorShell title="Transfer Player" onDone={onDone}>
       <div className="cmd-param-row">
@@ -21,6 +27,22 @@ export function TransferPlayerEditor({ params, onChange, onDone, mapInfos }: Edi
           <option value={1}>Variable designation</option>
         </select>
       </div>
+      {direct && projectPath && mapInfos && (
+        <button type="button" className="event-editor-btn event-editor-btn-primary" onClick={() => setPicking(true)}>
+          Choose on map
+        </button>
+      )}
+      {picking && projectPath && (
+        <MapPositionSheet projectPath={projectPath} mapInfos={mapInfos}
+          start={{ mapId: num(params[1]), x: num(params[2]), y: num(params[3]) }}
+          onClose={() => setPicking(false)}
+          onPick={({ mapId, x, y }) => {
+            setPicking(false);
+            onChange(1, mapId);
+            onChange(2, x);
+            onChange(3, y);
+          }} />
+      )}
       <div className="cmd-param-row">
         {direct && mapEntries.length > 0 ? (
           <>
@@ -79,6 +101,8 @@ export function TransferPlayerEditor({ params, onChange, onDone, mapInfos }: Edi
 // params: [event_id, type (0=direct, 1=variable, 2=swap), p1, p2, direction]
 export function SetEventLocationEditor({ params, onChange, onDone }: EditorProps) {
   const locType = num(params[1]);
+  const { projectPath, mapId, mapInfos } = useCommandEditing();
+  const [picking, setPicking] = useState(false);
   return (
     <EditorShell title="Set Event Location" onDone={onDone}>
       <div className="cmd-param-row">
@@ -91,6 +115,17 @@ export function SetEventLocationEditor({ params, onChange, onDone }: EditorProps
           <option value={2}>Swap with event</option>
         </select>
       </div>
+      {locType === 0 && projectPath && mapId !== null && (
+        <button type="button" className="event-editor-btn event-editor-btn-primary" onClick={() => setPicking(true)}>
+          Choose on map
+        </button>
+      )}
+      {picking && projectPath && mapId !== null && (
+        <MapPositionSheet projectPath={projectPath} mapInfos={mapInfos} fixedMap
+          start={{ mapId, x: num(params[2]), y: num(params[3]) }}
+          onClose={() => setPicking(false)}
+          onPick={({ x, y }) => { setPicking(false); onChange(2, x); onChange(3, y); }} />
+      )}
       {locType < 2 && (
         <div className="cmd-param-row">
           {locType === 0 ? <>

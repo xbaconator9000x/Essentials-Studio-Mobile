@@ -1,9 +1,13 @@
-import { useState, useId } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { NamedIdField } from "../../shared/NamedIdField";
 import { useCommandEditing } from "../commandContext";
 
 export function EditorShell({ title, children, onDone }: { title: string; children: React.ReactNode; onDone: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  // A new command's settings can open below the fold.
+  useEffect(() => { ref.current?.scrollIntoView?.({ block: "nearest" }); }, []);
   return (
-    <div className="cmd-param-editor">
+    <div className="cmd-param-editor" ref={ref}>
       <div className="cmd-param-editor-title">{title}</div>
       <div className="cmd-param-editor-body">{children}</div>
       <button className="cmd-param-editor-done" onClick={onDone}>Done</button>
@@ -22,23 +26,9 @@ export function NamedIdPicker({ label, value, onChange, names, fallbackLabel }: 
   if (names && names.length > 1) {
     return (
       <>
-        <span className="cmd-param-label">{label}</span>
-        <select
-          className="prop-select"
-          value={value}
-          onChange={(e) => onChange(Number(e.target.value))}
-          style={{ flex: 1, minWidth: 120, fontSize: 10 }}
-        >
-          {(value < 1 || value >= names.length) && <option value={value}>[{value}] (not listed)</option>}
-          {names.map((name, i) => {
-            if (i === 0) return null;
-            return (
-              <option key={i} value={i}>
-                [{String(i).padStart(4, "0")}] {name || `${fallbackLabel} ${i}`}
-              </option>
-            );
-          })}
-        </select>
+        {label && <span className="cmd-param-label">{label}</span>}
+        <NamedIdField label={label.replace(/:$/, "") || fallbackLabel} names={names} value={value}
+          fallbackLabel={fallbackLabel} onChange={onChange} style={{ flex: 1, minWidth: 120 }} />
       </>
     );
   }

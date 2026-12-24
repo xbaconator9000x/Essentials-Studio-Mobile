@@ -157,7 +157,7 @@ export function CommandRow({
   if (editing && hasParamEditor(command.code)) {
     return (
       <div>
-        <div className={rowClass + " editing"} onClick={onClick}>
+        <div className={rowClass} onClick={onClick}>
           <span className="event-command-indent">
             {Array.from({ length: command.indent }, (_, i) => (
               <span key={i} className="event-command-indent-bar" />
