@@ -427,6 +427,8 @@ export function EventEditor({
       });
       setSelectedCommand(insertAt);
       setShowPicker(false);
+      // A new command nearly always needs filling in, so open it straight away.
+      setEditingCommand(isTextEditableCommand(def.code) || hasParamEditor(def.code) ? insertAt : null);
     },
     [page, selectedCommand, updatePage]
   );

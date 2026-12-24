@@ -840,7 +840,7 @@ describe("rendered event editor Save All integration", () => {
     fireEvent.click(screen.getByRole("button", { name: /Show Text/ }));
     expect(screen.queryByRole("dialog", { name: "Insert Command" })).toBeNull();
 
-    fireEvent.click(screen.getAllByRole("button", { name: "Edit dialogue" }).at(-1)!);
+    // The new command opens for typing straight away.
     const dialogueEditor = await screen.findByRole("textbox", { name: "Show Text dialogue lines" });
     fireEvent.change(dialogueEditor, { target: { value: "Newly inserted dialogue\nSecond line" } });
     fireEvent.click(screen.getByRole("button", { name: "OK" }));

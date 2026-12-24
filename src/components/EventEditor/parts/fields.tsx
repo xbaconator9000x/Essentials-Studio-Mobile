@@ -1,3 +1,5 @@
+import { NamedIdField } from "../../shared/NamedIdField";
+
 export function EditableCondition({
   active,
   onToggle,
@@ -45,23 +47,8 @@ export function NamedIdSelector({
   // If names available (length > 1, since index 0 is always empty), show dropdown
   if (names.length > 1) {
     return (
-      <select
-        className="prop-select"
-        aria-label={label}
-        value={value}
-        onChange={(e) => onChange(Number(e.target.value))}
-        style={{ flex: 1, minWidth: 100, maxWidth: 200, fontSize: 10 }}
-      >
-        {(value < 1 || value >= names.length) && <option value={value}>[{value}] (unlisted)</option>}
-        {names.map((name, i) => {
-          if (i === 0) return null; // skip index 0
-          return (
-            <option key={i} value={i}>
-              [{String(i).padStart(4, "0")}] {name || `${label} ${i}`}
-            </option>
-          );
-        })}
-      </select>
+      <NamedIdField label={label} names={names} value={value} onChange={onChange}
+        fallbackLabel={label.replace(/( \d+)? ID$/, "")} style={{ flex: 1, minWidth: 100, maxWidth: 200 }} />
     );
   }
   // Fallback to number input

@@ -56,6 +56,9 @@ export function EventCommandList({ projectPath, commands, onChange, maxHeight = 
       createEventCommandInsertion(def.code, getCommandInsertionIndent(commands, selected), def.defaultParams),
       getCommandInsertionIndex(commands, selected),
     );
+    if (isTextEditableCommand(def.code) || hasParamEditor(def.code)) {
+      setEditing(getCommandInsertionIndex(commands, selected));
+    }
   };
   const remove = () => {
     const result = deleteEditableCommandBlock(commands, selected);

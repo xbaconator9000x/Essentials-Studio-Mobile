@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import {
   getPickerCommandsByCategory,
   COMMAND_CATEGORIES,
   type CommandDef,
 } from "../../services/eventCommands";
+import { getSuggestedCommands, isUnsupported, rememberCommand, searchCommands } from "../../services/recentCommands";
+import { getCommandIcon } from "./parts/commandHelpers";
 
 interface Props {
   onSelect: (command: CommandDef) => void;
@@ -13,7 +15,7 @@ interface Props {
 
 /**
  * Dialog for selecting a new event command to insert.
- * Shows commands grouped by category with search filtering.
+ * Opens with recent and common commands, then every command by category.
  */
 export function EventCommandPicker({ onSelect, onClose }: Props) {
   const [search, setSearch] = useState("");
@@ -26,18 +28,31 @@ export function EventCommandPicker({ onSelect, onClose }: Props) {
   );
 
   const commandsByCategory = getPickerCommandsByCategory();
-  const searchLower = search.toLowerCase();
-  const visibleCommandCount = [...commandsByCategory.entries()].reduce(
-    (count, [category, commands]) => {
-      if (selectedCategory && selectedCategory !== category) return count;
-      return count + commands.filter(
-        (command) =>
-          command.name.toLowerCase().includes(searchLower) ||
-          command.description.toLowerCase().includes(searchLower),
-      ).length;
-    },
-    0,
+  const suggested = useMemo(() => getSuggestedCommands(), []);
+  const searching = search.trim() !== "";
+  const pool = selectedCategory
+    ? commandsByCategory.get(selectedCategory) ?? [] : [...commandsByCategory.values()].flat();
+  const usable = (commands: readonly CommandDef[]) => commands.filter((command) => !isUnsupported(command));
+  const sections: { title: string | null; commands: CommandDef[] }[] = searching
+    ? [{ title: null, commands: searchCommands(search, pool) }]
+    : [
+        ...(selectedCategory ? [{ title: null, commands: usable(pool) }] : [
+          { title: "Often used", commands: suggested },
+          ...COMMAND_CATEGORIES.map((category) => ({
+            title: category, commands: usable(commandsByCategory.get(category) ?? []),
+          })),
+        ]),
+        { title: "Does nothing in Essentials", commands: pool.filter(isUnsupported) },
+      ];
+  const visibleSections = sections.filter(({ commands }) => commands.length > 0);
+  // On a phone the keyboard would cover the commands that are usually wanted.
+  const [touch] = useState(
+    () => typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches,
   );
+
+  useEffect(() => {
+    if (touch) dialogRef.current?.focus();
+  }, [touch]);
 
   useEffect(() => {
     const elementToRestore = returnFocusRef.current;
@@ -83,6 +98,7 @@ export function EventCommandPicker({ onSelect, onClose }: Props) {
         aria-modal="true"
         aria-labelledby="command-picker-title"
         ref={dialogRef}
+        tabIndex={-1}
         onKeyDown={handleDialogKeyDown}
       >
         <div className="command-picker-header">
@@ -105,7 +121,7 @@ export function EventCommandPicker({ onSelect, onClose }: Props) {
             placeholder="Search commands..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            autoFocus
+            autoFocus={!touch}
           />
         </div>
 
@@ -135,50 +151,26 @@ export function EventCommandPicker({ onSelect, onClose }: Props) {
 
           {/* Command list */}
           <div className="command-picker-list" aria-label="Available event commands">
-            {visibleCommandCount === 0 && (
+            {visibleSections.length === 0 && (
               <div className="command-picker-empty" role="status">
                 No commands match this search.
               </div>
             )}
-            {COMMAND_CATEGORIES.map((cat) => {
-              if (selectedCategory && selectedCategory !== cat) return null;
-              const commands = commandsByCategory.get(cat) ?? [];
-              const filtered = search
-                ? commands.filter(
-                    (c) =>
-                      c.name.toLowerCase().includes(searchLower) ||
-                      c.description.toLowerCase().includes(searchLower)
-                  )
-                : commands;
-
-              if (filtered.length === 0) return null;
-
-              return (
-                <div key={cat}>
-                  {!selectedCategory && (
-                    <div className="command-picker-cat-header">{cat}</div>
-                  )}
-                  {filtered.map((cmd, index) => (
-                    <button
-                      key={`${cat}-${cmd.code}-${index}`}
-                      type="button"
-                      className="command-picker-item"
-                      onClick={() => onSelect(cmd)}
-                    >
-                      <span className="command-picker-item-code">
-                        {cmd.code}
-                      </span>
-                      <span className="command-picker-item-name">
-                        {cmd.name}
-                      </span>
-                      <span className="command-picker-item-desc">
-                        {cmd.description}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              );
-            })}
+            {visibleSections.map(({ title, commands }) => (
+              <div key={title ?? "results"}>
+                {title && <div className="command-picker-cat-header">{title}</div>}
+                {commands.map((command) => (
+                  <button key={command.name} type="button" className="command-picker-item"
+                    onClick={() => { rememberCommand(command); onSelect(command); }}>
+                    <span className="command-picker-item-code" aria-hidden="true">{getCommandIcon(command.code)}</span>
+                    <span className="command-picker-item-name">{command.name}</span>
+                    <span className="command-picker-item-desc">
+                      {isUnsupported(command) && searching ? "Does nothing in Essentials. " : ""}{command.description}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            ))}
           </div>
         </div>
       </div>
