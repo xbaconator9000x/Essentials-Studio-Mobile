@@ -1,7 +1,7 @@
-import { useState, useId } from "react";
+import { useState } from "react";
 import type { PokemonForm } from "../../../../types/pbsEntityTypes";
 import { ChipListEditor } from "../../shared/ChipListEditor";
-import { Field, inp, evInp } from "./shared";
+import { Field, IdInput, evInp, inp } from "../../shared/form";
 
 export function FormsTab({
   forms, typeNames, abilityNames, itemNames, onChange,
@@ -23,7 +23,7 @@ export function FormsTab({
   };
 
   const addForm = () => {
-    const next = [...forms, { formName: `Form${forms.length + 1}`, type1: "NORMAL" }];
+    const next = [...forms, { formNumber: Math.max(0, ...forms.map((f) => f.formNumber)) + 1, formName: "New form" }];
     onChange(next);
     setSelectedIdx(next.length - 1);
   };
@@ -34,17 +34,18 @@ export function FormsTab({
     setSelectedIdx(next.length > 0 ? Math.min(idx, next.length - 1) : null);
   };
 
-  const tDlId = useId(), aDlId = useId(), iDlId = useId();
+  
 
   return (
-    <div style={{ display: "flex", gap: 12, minHeight: 300 }}>
+    <div className="pbs-forms" style={{ display: "flex", gap: 12, minHeight: 300 }}>
       {/* Form list */}
-      <div style={{ width: 140, flexShrink: 0, display: "flex", flexDirection: "column", border: "1px solid #ccd0da", borderRadius: 4, overflow: "hidden" }}>
+      <div className="pbs-form-list" style={{ width: 140, flexShrink: 0, display: "flex", flexDirection: "column", border: "1px solid #ccd0da", borderRadius: 4, overflow: "hidden" }}>
         <div style={{ flex: 1, overflowY: "auto" }}>
           {forms.length === 0 && <div style={{ padding: 8, fontSize: 11, color: "#8c8fa1" }}>No forms.</div>}
           {forms.map((f, i) => (
             <div
-              key={i}
+              key={f.formNumber}
+              className="pbs-form-item"
               onClick={() => setSelectedIdx(i)}
               style={{
                 display: "flex", alignItems: "center", padding: "5px 8px", cursor: "pointer",
@@ -52,41 +53,38 @@ export function FormsTab({
                 color: i === selectedIdx ? "#fff" : "#4c4f69", fontSize: 11,
               }}
             >
-              <span style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{f.formName || `Form ${i}`}</span>
-              <button onClick={(e) => { e.stopPropagation(); removeForm(i); }} style={{ background: "none", border: "none", cursor: "pointer", color: i === selectedIdx ? "rgba(255,255,255,0.6)" : "#acb0be", fontSize: 13 }}>×</button>
+              <span style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{f.formNumber}. {f.formName || "Unnamed"}</span>
+              <button className="pbs-row-remove" aria-label={`Remove ${f.formName || `form ${f.formNumber}`}`} onClick={(e) => { e.stopPropagation(); removeForm(i); }} style={{ background: "none", border: "none", cursor: "pointer", color: i === selectedIdx ? "rgba(255,255,255,0.6)" : "#acb0be", fontSize: 13 }}>×</button>
             </div>
           ))}
         </div>
         <div style={{ padding: "4px 6px", borderTop: "1px solid #ccd0da" }}>
-          <button onClick={addForm} style={{ width: "100%", padding: "3px 0", fontSize: 10, background: "#1e66f5", color: "#fff", border: "none", borderRadius: 3, cursor: "pointer" }}>+ Add Form</button>
+          <button className="pbs-add-button" onClick={addForm} style={{ width: "100%", padding: "3px 0", fontSize: 10, background: "#1e66f5", color: "#fff", border: "none", borderRadius: 3, cursor: "pointer" }}>+ Add Form</button>
         </div>
       </div>
 
       {/* Form detail */}
       {selected && (
         <div style={{ flex: 1, overflow: "auto", display: "flex", flexDirection: "column", gap: 8 }}>
-          <datalist id={tDlId}>{typeNames.map((t) => <option key={t} value={t} />)}</datalist>
-          <datalist id={aDlId}>{abilityNames.map((a) => <option key={a} value={a} />)}</datalist>
-          <datalist id={iDlId}>{itemNames.map((i) => <option key={i} value={i} />)}</datalist>
 
           <Field label="Form Name">
             <input value={selected.formName} onChange={(e) => updateForm({ formName: e.target.value })} style={inp} />
           </Field>
 
-          <div style={{ display: "flex", gap: 8 }}>
+          <div className="pbs-field-row" style={{ display: "flex", gap: 8 }}>
             <Field label="Type 1">
-              <input list={tDlId} value={selected.type1} onChange={(e) => updateForm({ type1: e.target.value })} style={{ ...inp, width: 120 }} />
+              <IdInput label="Type" options={typeNames} value={selected.type1} onChange={(value) => updateForm({ type1: value || undefined, ...(value ? {} : { type2: undefined }) })} placeholder="Same as base" style={{ ...inp, width: 120 }} />
             </Field>
             <Field label="Type 2">
-              <input list={tDlId} value={selected.type2 ?? ""} onChange={(e) => updateForm({ type2: e.target.value || undefined })} placeholder="—" style={{ ...inp, width: 120 }} />
+              <IdInput label="Type" options={typeNames} value={selected.type2} onChange={(value) => updateForm({ type2: value || undefined })} placeholder="—" style={{ ...inp, width: 120 }} />
             </Field>
           </div>
 
           <Field label="Abilities">
-            <ChipListEditor values={selected.abilities ?? []} options={abilityNames} maxItems={2} onChange={(v) => updateForm({ abilities: v.length ? v : undefined })} placeholder="Add ability…" />
+            <ChipListEditor values={selected.abilities ?? []} options={abilityNames} onChange={(v) => updateForm({ abilities: v.length ? v : undefined })} placeholder="Add ability…" />
           </Field>
           <Field label="Hidden Ability">
-            <input list={aDlId} value={selected.hiddenAbility ?? ""} onChange={(e) => updateForm({ hiddenAbility: e.target.value || undefined })} placeholder="—" style={inp} />
+            <IdInput label="Ability" options={abilityNames} value={selected.hiddenAbility} onChange={(value) => updateForm({ hiddenAbility: value || undefined })} placeholder="—" style={inp} />
           </Field>
 
           {selected.baseStats !== undefined ? (
@@ -114,7 +112,7 @@ export function FormsTab({
             </button>
           )}
 
-          <div style={{ display: "flex", gap: 8 }}>
+          <div className="pbs-field-row" style={{ display: "flex", gap: 8 }}>
             <Field label="Height (m)">
               <input type="number" step="0.1" value={selected.height ?? ""} onChange={(e) => updateForm({ height: parseFloat(e.target.value) || undefined })} style={{ ...evInp, width: 70 }} />
             </Field>
@@ -122,7 +120,7 @@ export function FormsTab({
               <input type="number" step="0.1" value={selected.weight ?? ""} onChange={(e) => updateForm({ weight: parseFloat(e.target.value) || undefined })} style={{ ...evInp, width: 70 }} />
             </Field>
             <Field label="Mega Stone">
-              <input list={iDlId} value={selected.megaStone ?? ""} onChange={(e) => updateForm({ megaStone: e.target.value || undefined })} placeholder="—" style={{ ...evInp, width: 120 }} />
+              <IdInput label="Item" options={itemNames} value={selected.megaStone} onChange={(value) => updateForm({ megaStone: value || undefined })} placeholder="—" style={{ ...evInp, width: 120 }} />
             </Field>
           </div>
 

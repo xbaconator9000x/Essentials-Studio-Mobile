@@ -1,16 +1,16 @@
-import { useCallback, useId, useState } from "react";
+import { useCallback, useState } from "react";
 import { useEntityEditor } from "../../../hooks/useEntityEditor";
 import { loadItems } from "../../../services/pbsUnified";
 import { saveItems } from "../../../services/pbsDistributor";
 import { usePbsEntityContext } from "../PbsEntityContext";
+import { pocketOptions } from "../../../services/pbsOptions";
 import type { ItemEntry } from "../../../types/pbsEntityTypes";
 import { EntityListPanel } from "../shared/EntityListPanel";
 import { ChipListEditor } from "../shared/ChipListEditor";
 import { buildAssetUrl } from "../../../services/assetUrl";
+import { CheckField, Field, IdInput, OptionSelect, Row2, inp } from "../shared/form";
 
 const getId = (it: ItemEntry) => it.id;
-
-const POCKET_NAMES = ["", "Items", "Medicine", "Poké Balls", "TMs & HMs", "Berries", "Mail", "Battle Items", "Key Items"];
 
 function ItemIcon({ projectPath, id }: { projectPath: string; id: string }) {
   const [failed, setFailed] = useState(false);
@@ -28,7 +28,6 @@ function ItemIcon({ projectPath, id }: { projectPath: string; id: string }) {
 export function ItemsPanel() {
   const { projectPath, pbsIndex } = usePbsEntityContext();
   const moveNames = pbsIndex.get("moves.txt") ?? [];
-  const moveDlId = useId();
 
   const loadFn = useCallback(() => loadItems(projectPath), [projectPath]);
   const saveFn = useCallback((items: ItemEntry[]) => saveItems(projectPath, items), [projectPath]);
@@ -36,10 +35,12 @@ export function ItemsPanel() {
   const { items, selectedId, selected, loading, error, select, update, add, remove } =
     useEntityEditor("pbs-items", getId, loadFn, saveFn);
 
+  const pockets = pocketOptions(items.map((item) => item.pocket));
+
   const handleAdd = () => {
     add({
       id: `ITEM_${Date.now()}`, name: "New Item", namePlural: "New Items",
-      pocket: 1, price: 0, sellPrice: 0, description: "", flags: [],
+      pocket: pockets[0][0], price: 0, description: "", flags: [],
     });
   };
 
@@ -72,7 +73,7 @@ export function ItemsPanel() {
               />
               <div>
                 <div style={{ fontSize: 15, fontWeight: 700, color: "#4c4f69" }}>{selected.name}</div>
-                <div style={{ fontSize: 11, color: "#8c8fa1" }}>{selected.id} · {POCKET_NAMES[selected.pocket] ?? `Pocket ${selected.pocket}`}</div>
+                <div style={{ fontSize: 11, color: "#8c8fa1" }}>{selected.id} · {pockets.find(([id]) => id === selected.pocket)?.[1] ?? selected.pocket}</div>
               </div>
             </div>
 
@@ -90,11 +91,7 @@ export function ItemsPanel() {
                 <input value={selected.namePlural} onChange={(e) => update(selected.id, { namePlural: e.target.value })} style={inp} />
               </Field>
               <Field label="Pocket">
-                <select value={selected.pocket} onChange={(e) => update(selected.id, { pocket: parseInt(e.target.value, 10) })} style={inp}>
-                  {POCKET_NAMES.filter(Boolean).map((name, i) => (
-                    <option key={i + 1} value={i + 1}>{name}</option>
-                  ))}
-                </select>
+                <OptionSelect value={selected.pocket} options={pockets} onChange={(pocket) => update(selected.id, { pocket })} />
               </Field>
             </Row2>
 
@@ -103,7 +100,7 @@ export function ItemsPanel() {
                 <input type="number" value={selected.price} onChange={(e) => update(selected.id, { price: parseInt(e.target.value, 10) || 0 })} style={{ ...inp, width: 90 }} />
               </Field>
               <Field label="Sell Price">
-                <input type="number" value={selected.sellPrice ?? ""} onChange={(e) => update(selected.id, { sellPrice: parseInt(e.target.value, 10) || undefined })} placeholder="auto" style={{ ...inp, width: 90 }} />
+                <input type="number" value={selected.sellPrice ?? ""} onChange={(e) => update(selected.id, { sellPrice: e.target.value === "" ? undefined : parseInt(e.target.value, 10) || 0 })} placeholder="auto" style={{ ...inp, width: 90 }} />
               </Field>
               <Field label="BP Price">
                 <input type="number" value={selected.bpPrice ?? ""} onChange={(e) => update(selected.id, { bpPrice: parseInt(e.target.value, 10) || undefined })} style={{ ...inp, width: 80 }} />
@@ -112,39 +109,21 @@ export function ItemsPanel() {
 
             <Row2>
               <Field label="Field Use">
-                <select value={selected.fieldUse ?? ""} onChange={(e) => update(selected.id, { fieldUse: e.target.value || undefined })} style={inp}>
-                  <option value="">—</option>
-                  <option>None</option>
-                  <option>OnPokemon</option>
-                  <option>Direct</option>
-                  <option>TwoHandler</option>
-                </select>
+                <OptionSelect value={selected.fieldUse} blank="Not usable" onChange={(v) => update(selected.id, { fieldUse: v || undefined })}
+                  options={["OnPokemon", "Direct", "TM", "HM", "TR"]} />
               </Field>
               <Field label="Battle Use">
-                <select value={selected.battleUse ?? ""} onChange={(e) => update(selected.id, { battleUse: e.target.value || undefined })} style={inp}>
-                  <option value="">—</option>
-                  <option>None</option>
-                  <option>OnPokemon</option>
-                  <option>OnMove</option>
-                  <option>OnBattler</option>
-                </select>
+                <OptionSelect value={selected.battleUse} blank="Not usable" onChange={(v) => update(selected.id, { battleUse: v || undefined })}
+                  options={["OnPokemon", "OnMove", "OnBattler", "OnFoe", "Direct"]} />
               </Field>
             </Row2>
-
-            <datalist id={moveDlId}>{moveNames.map((n) => <option key={n} value={n} />)}</datalist>
             <Row2>
               <Field label="Move (TM/HM/TR)">
-                <input list={moveDlId} value={selected.move ?? ""} onChange={(e) => update(selected.id, { move: e.target.value || undefined })} style={inp} />
+                <IdInput label="Move" options={moveNames} value={selected.move} onChange={(value) => update(selected.id, { move: value || undefined })} style={inp} />
               </Field>
               <div style={{ display: "flex", alignItems: "flex-end", paddingBottom: 2 }}>
-                <label style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 12, color: "#4c4f69", whiteSpace: "nowrap" }}>
-                  <input
-                    type="checkbox"
-                    checked={selected.consumable !== false}
-                    onChange={(e) => update(selected.id, { consumable: e.target.checked ? undefined : false })}
-                  />
-                  Consumable
-                </label>
+                <CheckField label="Used up when used" checked={selected.consumable !== false}
+                  onChange={(v) => update(selected.id, { consumable: v ? undefined : false })} />
               </div>
             </Row2>
 
@@ -167,20 +146,3 @@ export function ItemsPanel() {
   );
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
-      <label style={{ fontSize: 11, fontWeight: 600, color: "#5c5f77" }}>{label}</label>
-      {children}
-    </div>
-  );
-}
-function Row2({ children }: { children: React.ReactNode }) {
-  return <div style={{ display: "flex", gap: 12 }}>{children}</div>;
-}
-const inp: React.CSSProperties = {
-  padding: "4px 8px", fontSize: 12,
-  border: "1px solid #ccd0da", borderRadius: 4,
-  background: "#fff", color: "#4c4f69",
-  width: "100%", boxSizing: "border-box",
-};

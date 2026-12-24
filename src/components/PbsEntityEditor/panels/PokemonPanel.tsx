@@ -3,18 +3,18 @@
  * Left: searchable list with sprite thumbnails.
  * Right: tabbed editor with Base / Stats (radar) / Moves / Evolutions / Forms / Metrics.
  */
-import { useCallback, useState, useId } from "react";
+import { useCallback, useState } from "react";
 import { useEntityEditor } from "../../../hooks/useEntityEditor";
 import { loadPokemon } from "../../../services/pbsUnified";
 import { savePokemon } from "../../../services/pbsDistributor";
 import { usePbsEntityContext } from "../PbsEntityContext";
+import { BODY_COLORS, BODY_SHAPES, EGG_GROUPS, GENDER_RATIOS, GROWTH_RATES, HABITATS } from "../../../services/pbsOptions";
 import type { PokemonEntry } from "../../../types/pbsEntityTypes";
 import { EntityListPanel } from "../shared/EntityListPanel";
 import { TypeChip } from "../shared/TypeChip";
 import { ChipListEditor } from "../shared/ChipListEditor";
 import { previewAudioSafe } from "../../../services/tauriApi";
 import { buildAssetUrl } from "../../../services/assetUrl";
-import { Field, Row2, inp } from "./pokemon/shared";
 import { PokemonIconSprite } from "./pokemon/PokemonIconSprite";
 import { EvolutionChain } from "./pokemon/EvolutionChain";
 import { MetricsVisualEditor, DEFAULT_METRICS } from "./pokemon/MetricsVisualEditor";
@@ -23,6 +23,7 @@ import { StatsTab } from "./pokemon/StatsTab";
 import { EvolutionsTab } from "./pokemon/EvolutionsTab";
 import { FormsTab } from "./pokemon/FormsTab";
 import { EvYieldEditor } from "./pokemon/EvYieldEditor";
+import { Field, IdInput, OptionSelect, Row2, inp } from "../shared/form";
 
 const getId = (p: PokemonEntry) => p.id;
 
@@ -47,18 +48,15 @@ export function PokemonPanel() {
   const [tab, setTab] = useState<PokemonTab>("base");
   const [shiny, setShiny] = useState(false);
 
-  const typesDlId = useId();
-  const abilitiesDlId = useId();
-
   const handleAdd = () => {
     add({
       id: `NEWPOKE_${Date.now()}`, name: "New Pokémon",
       type1: "NORMAL", baseStats: { hp: 45, atk: 45, def: 45, spa: 45, spd: 45, spe: 45 },
-      evYield: "", abilities: [], genderRatio: "FemaleOneEighth",
-      catchRate: 45, happiness: 70, expYield: 64, growthRate: "Medium",
+      evYield: "", abilities: [], genderRatio: "Female50Percent",
+      catchRate: 45, happiness: 70, expYield: 100, growthRate: "Medium",
       eggGroups: ["Undiscovered"], hatchSteps: 1, height: 0.5, weight: 5.0,
       moves: [], tutorMoves: [], eggMoves: [], evolutions: [],
-      color: "Red", shape: "Upright", forms: [],
+      color: "Red", shape: "Head", forms: [],
     });
   };
 
@@ -70,11 +68,6 @@ export function PokemonPanel() {
     { id: "forms", label: `Forms${selected?.forms?.length ? ` (${selected.forms.length})` : ""}` },
     { id: "metrics", label: "Metrics" },
   ];
-
-  const GROWTH_RATES = ["Medium", "Slow", "Fast", "MediumSlow", "Parabolic", "Fluctuating", "Erratic"];
-  const GENDER_RATIOS = ["AlwaysMale", "AlwaysFemale", "FemaleOneInEight", "FemaleOneInFour", "Female50Percent", "Female75Percent", "Female87_5Percent", "Genderless"];
-  const COLORS = ["Red", "Blue", "Yellow", "Green", "Black", "Brown", "Purple", "Gray", "White", "Pink"];
-  const EGG_GROUPS = ["Monster", "Water1", "Bug", "Flying", "Field", "Fairy", "Grass", "HumanLike", "Water3", "Mineral", "Amorphous", "Water2", "Ditto", "Dragon", "Undiscovered"];
 
   return (
     <div className="pbs-pokemon-panel" style={{ display: "flex", flex: 1, overflow: "hidden" }}>
@@ -106,10 +99,11 @@ export function PokemonPanel() {
               borderBottom: "1px solid #ccd0da", background: "#f0f2f5", flexShrink: 0,
             }}>
               <img
+                key={`${selected.id}-${shiny}`}
                 src={buildAssetUrl(`${projectPath}/Graphics/Pokemon/${shiny ? "Front shiny" : "Front"}/${selected.id}.png`)}
-                alt={selected.id}
+                alt=""
                 style={{ width: 80, height: 80, imageRendering: "pixelated", objectFit: "contain" }}
-                onError={(e) => { (e.target as HTMLImageElement).style.opacity = "0.1"; }}
+                onError={(e) => { e.currentTarget.style.visibility = "hidden"; }}
               />
               <div style={{ flex: 1 }}>
                 <div style={{ fontSize: 18, fontWeight: 800, color: "#4c4f69" }}>{selected.name}</div>
@@ -156,8 +150,6 @@ export function PokemonPanel() {
 
             {/* Tab content */}
             <div className="pbs-pokemon-fields" style={{ flex: 1, overflow: "auto", padding: 16 }}>
-              <datalist id={typesDlId}>{typeNames.map((n) => <option key={n} value={n} />)}</datalist>
-              <datalist id={abilitiesDlId}>{abilityNames.map((n) => <option key={n} value={n} />)}</datalist>
 
               {/* Base tab */}
               {tab === "base" && (
@@ -172,28 +164,24 @@ export function PokemonPanel() {
                   </Row2>
                   <Row2>
                     <Field label="Type 1">
-                      <input list={typesDlId} value={selected.type1} onChange={(e) => update(selected.id, { type1: e.target.value })} style={inp} />
+                      <IdInput label="Type" options={typeNames} value={selected.type1} onChange={(value) => update(selected.id, { type1: value })} style={inp} />
                     </Field>
                     <Field label="Type 2">
-                      <input list={typesDlId} value={selected.type2 ?? ""} onChange={(e) => update(selected.id, { type2: e.target.value || undefined })} placeholder="(none)" style={inp} />
+                      <IdInput label="Type" options={typeNames} value={selected.type2} onChange={(value) => update(selected.id, { type2: value || undefined })} placeholder="(none)" style={inp} />
                     </Field>
                   </Row2>
                   <Field label="Abilities">
-                    <ChipListEditor values={selected.abilities} options={abilityNames} maxItems={2} onChange={(v) => update(selected.id, { abilities: v })} placeholder="Add ability…" />
+                    <ChipListEditor values={selected.abilities} options={abilityNames} onChange={(v) => update(selected.id, { abilities: v })} placeholder="Add ability…" />
                   </Field>
                   <Field label="Hidden Ability">
-                    <input list={abilitiesDlId} value={selected.hiddenAbility ?? ""} onChange={(e) => update(selected.id, { hiddenAbility: e.target.value || undefined })} placeholder="(none)" style={inp} />
+                    <IdInput label="Ability" options={abilityNames} value={selected.hiddenAbility} onChange={(value) => update(selected.id, { hiddenAbility: value || undefined })} placeholder="(none)" style={inp} />
                   </Field>
                   <Row2>
                     <Field label="Gender Ratio">
-                      <select value={selected.genderRatio} onChange={(e) => update(selected.id, { genderRatio: e.target.value })} style={inp}>
-                        {GENDER_RATIOS.map((g) => <option key={g}>{g}</option>)}
-                      </select>
+                      <OptionSelect value={selected.genderRatio} options={GENDER_RATIOS} onChange={(v) => update(selected.id, { genderRatio: v })} />
                     </Field>
                     <Field label="Growth Rate">
-                      <select value={selected.growthRate} onChange={(e) => update(selected.id, { growthRate: e.target.value })} style={inp}>
-                        {GROWTH_RATES.map((g) => <option key={g}>{g}</option>)}
-                      </select>
+                      <OptionSelect value={selected.growthRate} options={GROWTH_RATES} onChange={(v) => update(selected.id, { growthRate: v })} />
                     </Field>
                   </Row2>
                   <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -211,16 +199,10 @@ export function PokemonPanel() {
                       <input type="number" step="0.1" min="0.1" value={selected.weight} onChange={(e) => update(selected.id, { weight: parseFloat(e.target.value) || 0.1 })} style={{ ...inp, width: 80 }} />
                     </Field>
                     <Field label="Color">
-                      <select value={selected.color} onChange={(e) => update(selected.id, { color: e.target.value })} style={inp}>
-                        {COLORS.map((c) => <option key={c}>{c}</option>)}
-                      </select>
+                      <OptionSelect value={selected.color} options={BODY_COLORS} onChange={(v) => update(selected.id, { color: v })} />
                     </Field>
                     <Field label="Shape">
-                      <select value={selected.shape} onChange={(e) => update(selected.id, { shape: e.target.value })} style={inp}>
-                        {["Upright","Quadruped","Fish","Snake","Arms","Blob","Multiparts","Multi-wing","Tentacles","Crystalline","Bug","Humanoid","Armor","Ball"].map((s) => (
-                          <option key={s}>{s}</option>
-                        ))}
-                      </select>
+                      <OptionSelect value={selected.shape} options={BODY_SHAPES} onChange={(v) => update(selected.id, { shape: v })} />
                     </Field>
                   </Row2>
                   <Field label="Egg Groups">
@@ -251,10 +233,7 @@ export function PokemonPanel() {
                       />
                     </Field>
                     <Field label="Habitat">
-                      <select value={selected.habitat ?? ""} onChange={(e) => update(selected.id, { habitat: e.target.value || undefined })} style={inp}>
-                        <option value="">(none)</option>
-                        {["Cave", "Forest", "Grassland", "Mountain", "Rare", "RoughTerrain", "Sea", "Urban", "WatersEdge"].map((h) => <option key={h}>{h}</option>)}
-                      </select>
+                      <OptionSelect value={selected.habitat} options={HABITATS} blank="(none)" onChange={(v) => update(selected.id, { habitat: v || undefined })} />
                     </Field>
                   </Row2>
                   <Field label="Pokédex Entry">
@@ -267,13 +246,13 @@ export function PokemonPanel() {
                   </Field>
                   <div style={{ display: "flex", gap: 8 }}>
                     <Field label="Wild Item (Common)">
-                      <input list={abilitiesDlId} value={selected.wildItems?.common ?? ""} onChange={(e) => update(selected.id, { wildItems: { ...selected.wildItems, common: e.target.value || undefined } })} placeholder="(none)" style={{ ...inp, width: 130 }} />
+                      <IdInput label="Item" options={itemNames} value={selected.wildItems?.common} onChange={(value) => update(selected.id, { wildItems: { ...selected.wildItems, common: value || undefined } })} placeholder="(none)" style={inp} />
                     </Field>
                     <Field label="Wild Item (Uncommon)">
-                      <input value={selected.wildItems?.uncommon ?? ""} onChange={(e) => update(selected.id, { wildItems: { ...selected.wildItems, uncommon: e.target.value || undefined } })} placeholder="(none)" style={{ ...inp, width: 130 }} />
+                      <IdInput label="Item" options={itemNames} value={selected.wildItems?.uncommon} onChange={(value) => update(selected.id, { wildItems: { ...selected.wildItems, uncommon: value || undefined } })} placeholder="(none)" style={inp} />
                     </Field>
                     <Field label="Wild Item (Rare)">
-                      <input value={selected.wildItems?.rare ?? ""} onChange={(e) => update(selected.id, { wildItems: { ...selected.wildItems, rare: e.target.value || undefined } })} placeholder="(none)" style={{ ...inp, width: 130 }} />
+                      <IdInput label="Item" options={itemNames} value={selected.wildItems?.rare} onChange={(value) => update(selected.id, { wildItems: { ...selected.wildItems, rare: value || undefined } })} placeholder="(none)" style={inp} />
                     </Field>
                   </div>
                 </div>

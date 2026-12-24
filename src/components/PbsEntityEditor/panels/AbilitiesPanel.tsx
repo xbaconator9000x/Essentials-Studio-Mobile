@@ -6,6 +6,7 @@ import { usePbsEntityContext } from "../PbsEntityContext";
 import type { AbilityEntry } from "../../../types/pbsEntityTypes";
 import { EntityListPanel } from "../shared/EntityListPanel";
 import { ChipListEditor } from "../shared/ChipListEditor";
+import { Field } from "../shared/form";
 
 const getId = (a: AbilityEntry) => a.id;
 
@@ -85,14 +86,6 @@ export function AbilitiesPanel() {
   );
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
-      <label style={{ fontSize: 11, fontWeight: 600, color: "#5c5f77" }}>{label}</label>
-      {children}
-    </div>
-  );
-}
 
 const inputStyle: React.CSSProperties = {
   padding: "4px 8px", fontSize: 12,

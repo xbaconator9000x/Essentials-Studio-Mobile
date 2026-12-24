@@ -1,63 +1,74 @@
 /**
  * PBS Distributor
- * Converts typed entity arrays back into raw PbsSection[] and saves to the
- * correct PBS files. Inverse of pbsUnified.ts loaders.
+ * Turns typed entities back into PBS fields and saves the differences.
+ * Inverse of the pbsUnified.ts readers.
  */
-import { loadPbsFile, savePbsFile, writeRawPbsFile } from "./tauriApi";
-import { preserveOpaquePbsFields } from "./pbsPreservation";
+import { readRawPbsFile, writeRawPbsFile } from "./tauriApi";
+import { mergeEncounters } from "./pbsEncounters";
+import { assertPbsReadsBack, mergePbsText } from "./pbsText";
+import type { PbsMergeRules } from "./pbsText";
 import type { PbsSection, PbsField } from "../types/pbsTypes";
 import type {
   PokemonEntry, MoveEntry, AbilityEntry, ItemEntry, TypeEntry,
   TrainerEntry, TrainerTypeEntry, EncounterEntry, MapMetaEntry, MetadataEntry,
   TrainerPokemon,
 } from "../types/pbsEntityTypes";
-import { serializeBaseStats, serializeMoves, serializeEvolutions } from "./pbsUnified";
+import {
+  readAbilities, readItems, readMapMeta, readMetadata, readMoves, readPbsSections, readPokemon,
+  readTrainerTypes, readTrainers, readTypes, serializeBaseStats, serializeEvolutions, serializeMoves as serializeLearnset,
+  serializeTrainerHeader, splitEvolutions,
+} from "./pbsUnified";
+
+interface PlannedWrite {
+  filename: string;
+  text: string;
+  changed: boolean;
+}
 
 /**
- * The typed PBS entity panels do not model every Essentials/custom field.
- * Retain unmodeled fields in source order, and fail closed if a modeled
- * field/section would disappear instead of silently discarding it.
+ * Work out a file's new text. `reread` parses text and writes it back out as
+ * fields, so what is on disk and what is in the editor compare like for like.
  */
-const MODELED_KEYS: Record<string, string> = {
-  "pokemon.txt": "Name Types BaseStats EVs GenderRate GrowthRate BaseEXP Abilities HiddenAbilities CatchRate Happiness Moves TutorMoves EggMoves EggGroups StepsToHatch Height Weight Color Shape Habitat Category Pokedex Generation Evolutions Flags WildItemCommon WildItemUncommon WildItemRare Incense Offspring",
-  "pokemon_forms.txt": "FormName Types MegaStone BaseStats Abilities HiddenAbilities Height Weight Color Pokedex Generation Moves Evolutions",
-  "pokemon_metrics.txt": "FrontSprite BackSprite ShadowX ShadowSize",
-  "moves.txt": "Name Type Category Power Accuracy TotalPP Target Priority FunctionCode EffectChance Flags Description",
-  "abilities.txt": "Name Description Flags",
-  "items.txt": "Name NamePlural Pocket Price SellPrice BPPrice FieldUse BattleUse Consumable Move Description Flags",
-  "types.txt": "Name IconPosition IsSpecialType IsPseudoType Weaknesses Resistances Immunities Flags",
-  "trainers.txt": "LoseText Items Pokemon Name Moves Item Ability AbilityIndex Gender Nature Form Happiness Shiny SuperShiny Shadow Ball IV EV",
-  "trainer_types.txt": "Name Gender BaseMoney SkillLevel BattleBGM VictoryBGM IntroBGM MaxSize Flags",
-  "map_metadata.txt": "Name Outdoor ShowArea Bicycle BicycleAlways BicycleBridge Fly Diving HealingSpot MapPosition MapSize Weather Environment BattleBack DefaultFlyTo Parent SafariBattle DarkMap Flags",
-  "metadata.txt": "Home StartMoney StartItemStorage StorageCreator RegionMap TownMapBitmap WildBattleBGM TrainerBattleBGM WildVictoryBGM TrainerVictoryBGM WildCaptureME SurfBGM BicycleBGM TrainerType WalkCharset RunCharset CycleCharset SurfCharset DiveCharset FishCharset SurfFishCharset",
-};
+function planMerge(
+  filename: string, text: string, edited: PbsSection[],
+  reread: (sections: PbsSection[]) => PbsSection[], rules?: PbsMergeRules,
+) {
+  const result = mergePbsText(text, reread(readPbsSections(filename, text)), edited, rules);
+  if (result.text !== text) {
+    assertPbsReadsBack(filename, edited, reread(readPbsSections(filename, result.text)));
+  }
+  return { filename, changed: result.text !== text, ...result };
+}
 
-async function saveModeledPbsFile(
-  projectPath: string, filename: string, sections: PbsSection[],
+/** Every file is checked before the first one is written. */
+async function writePlanned(projectPath: string, plans: PlannedWrite[]): Promise<void> {
+  for (const plan of plans) {
+    if (plan.changed) await writeRawPbsFile(projectPath, plan.filename, plan.text);
+  }
+}
+
+async function saveFile(
+  projectPath: string, filename: string, edited: PbsSection[],
+  reread: (sections: PbsSection[]) => PbsSection[],
 ): Promise<void> {
-  const keys = MODELED_KEYS[filename];
-  if (!keys) throw new Error(`Unregistered structured PBS file: ${filename}`);
-  const original = await loadPbsFile(projectPath, filename);
-  // Zero-valued status moves legitimately omit these keys in the typed
-  // serializer. Preserve explicit source fields and apply a zero edit without
-  // accidentally retaining an old nonzero value.
-  const defaults = filename === "moves.txt"
-    ? new Map([["Power", "0"], ["Priority", "0"], ["EffectChance", "0"]])
-    : undefined;
-  const preserved = preserveOpaquePbsFields(original, sections, new Set(keys.split(" ")), defaults);
-  await savePbsFile(projectPath, filename, preserved);
+  const text = await readRawPbsFile(projectPath, filename);
+  await writePlanned(projectPath, [planMerge(filename, text, edited, reread)]);
 }
 
 // ── Field builder ─────────────────────────────────────────────────────────────
 
 function f(key: string, value: string | number | boolean | undefined | null): PbsField | null {
   if (value === undefined || value === null || value === "") return null;
-  return { key, value: String(value) };
+  // Each PBS field is one line, so a pasted line break becomes a space.
+  return { key, value: String(value).replace(/\s*\r?\n\s*/g, " ").trim() };
 }
 
 function fields(...items: (PbsField | null)[]): PbsField[] {
   return items.filter((x): x is PbsField => x !== null);
 }
+
+/** Essentials writes heights and weights with a decimal place. */
+const decimal = (value: number) => (Number.isInteger(value) ? value.toFixed(1) : String(value));
 
 // ── Pokémon serialization ──────────────────────────────────────────────────────
 
@@ -79,20 +90,20 @@ export function serializePokemon(entries: PokemonEntry[]): {
         f("Types", types),
         f("BaseStats", serializeBaseStats(e.baseStats)),
         e.evYield ? f("EVs", e.evYield) : null,
-        f("GenderRate", e.genderRatio),
+        f("GenderRatio", e.genderRatio),
         f("GrowthRate", e.growthRate),
-        f("BaseEXP", e.expYield),
+        f("BaseExp", e.expYield),
         f("Abilities", e.abilities.join(",")),
         e.hiddenAbility ? f("HiddenAbilities", e.hiddenAbility) : null,
         f("CatchRate", e.catchRate),
         f("Happiness", e.happiness),
-        e.moves.length ? f("Moves", serializeMoves(e.moves)) : null,
+        e.moves.length ? f("Moves", serializeLearnset(e.moves)) : null,
         e.tutorMoves.length ? f("TutorMoves", e.tutorMoves.join(",")) : null,
         e.eggMoves.length ? f("EggMoves", e.eggMoves.join(",")) : null,
         e.eggGroups.length ? f("EggGroups", e.eggGroups.join(",")) : null,
-        f("StepsToHatch", e.hatchSteps),
-        f("Height", e.height),
-        f("Weight", e.weight),
+        f("HatchSteps", e.hatchSteps),
+        f("Height", decimal(e.height)),
+        f("Weight", decimal(e.weight)),
         f("Color", e.color),
         f("Shape", e.shape),
         e.habitat ? f("Habitat", e.habitat) : null,
@@ -111,10 +122,10 @@ export function serializePokemon(entries: PokemonEntry[]): {
     pokemon.push(sec);
 
     // Forms
-    e.forms.forEach((form, idx) => {
-      const formTypes = form.type2 ? `${form.type1},${form.type2}` : form.type1;
+    e.forms.forEach((form) => {
+      const formTypes = [form.type1, form.type2].filter(Boolean).join(",");
       const formSec: PbsSection = {
-        header: `${e.id},${idx + 1}`,
+        header: `${e.id},${form.formNumber}`,
         fields: fields(
           f("FormName", form.formName),
           f("Types", formTypes),
@@ -122,12 +133,12 @@ export function serializePokemon(entries: PokemonEntry[]): {
           form.baseStats ? f("BaseStats", serializeBaseStats(form.baseStats)) : null,
           form.abilities?.length ? f("Abilities", form.abilities.join(",")) : null,
           form.hiddenAbility ? f("HiddenAbilities", form.hiddenAbility) : null,
-          form.height != null ? f("Height", form.height) : null,
-          form.weight != null ? f("Weight", form.weight) : null,
+          form.height != null ? f("Height", decimal(form.height)) : null,
+          form.weight != null ? f("Weight", decimal(form.weight)) : null,
           form.color ? f("Color", form.color) : null,
           form.pokedex ? f("Pokedex", form.pokedex) : null,
           form.generation != null ? f("Generation", form.generation) : null,
-          form.moves?.length ? f("Moves", serializeMoves(form.moves)) : null,
+          form.moves?.length ? f("Moves", serializeLearnset(form.moves)) : null,
           form.evolutions?.length ? f("Evolutions", serializeEvolutions(form.evolutions)) : null,
         ),
       };
@@ -152,42 +163,82 @@ export function serializePokemon(entries: PokemonEntry[]): {
   return { pokemon, pokemon_forms, pokemon_metrics };
 }
 
+const POKEMON_RULES: PbsMergeRules = {
+  aliases: { GenderRatio: ["GenderRate"], BaseExp: ["BaseEXP"], HatchSteps: ["StepsToHatch"] },
+  splitField: { joined: "Evolutions", single: "Evolution", split: splitEvolutions },
+};
+
+/** Keep `[PICHU,2]` style sprite positions with a species that was renamed or removed. */
+function followSpecies(text: string, renamed: Map<string, string>, removed: string[]): string {
+  if (!renamed.size && !removed.length) return text;
+  const perForm = readPbsSections("pokemon_metrics.txt", text).filter((sec) => sec.header.includes(","));
+  const speciesOf = (sec: PbsSection) => sec.header.split(",")[0].trim();
+  const kept = perForm
+    .filter((sec) => !removed.includes(speciesOf(sec)))
+    .map((sec) => {
+      const species = renamed.get(speciesOf(sec));
+      return species ? { ...sec, header: sec.header.replace(/^[^,]*/, () => species) } : sec;
+    });
+  return mergePbsText(text, perForm, kept).text;
+}
+
 export async function savePokemon(projectPath: string, entries: PokemonEntry[]): Promise<void> {
-  const { pokemon, pokemon_forms, pokemon_metrics } = serializePokemon(entries);
-  await Promise.all([
-    saveModeledPbsFile(projectPath, "pokemon.txt", pokemon),
-    pokemon_forms.length ? saveModeledPbsFile(projectPath, "pokemon_forms.txt", pokemon_forms) : Promise.resolve(),
-    pokemon_metrics.length ? saveModeledPbsFile(projectPath, "pokemon_metrics.txt", pokemon_metrics) : Promise.resolve(),
-  ]);
+  const [baseText, formText, metricText] = await Promise.all(
+    ["pokemon.txt", "pokemon_forms.txt", "pokemon_metrics.txt"].map((name) => readRawPbsFile(projectPath, name)),
+  );
+  const edited = serializePokemon(entries);
+  // A species list is needed to read the other two files; the editor's own list
+  // plus the one on disk covers records on both sides of the comparison.
+  const reread = (kind: "pokemon" | "pokemon_forms" | "pokemon_metrics") => (sections: PbsSection[]) => {
+    if (kind === "pokemon") return serializePokemon(readPokemon(sections, [], [])).pokemon;
+    const species = [...new Set([
+      ...entries.map((entry) => entry.id),
+      ...readPbsSections("pokemon.txt", baseText).map((sec) => sec.header),
+    ])].map((header) => ({ header, fields: [] }));
+    return serializePokemon(kind === "pokemon_forms"
+      ? readPokemon(species, sections, [])
+      : readPokemon(species, [], sections))[kind];
+  };
+  const base = planMerge("pokemon.txt", baseText, edited.pokemon, reread("pokemon"), POKEMON_RULES);
+  const forms = planMerge("pokemon_forms.txt", formText, edited.pokemon_forms, reread("pokemon_forms"), POKEMON_RULES);
+  const metrics = planMerge("pokemon_metrics.txt", metricText, edited.pokemon_metrics, reread("pokemon_metrics"));
+  metrics.text = followSpecies(metrics.text, base.renamed, base.removed);
+  metrics.changed = metrics.text !== metricText;
+  await writePlanned(projectPath, [base, forms, metrics]);
 }
 
 // ── Moves serialization ────────────────────────────────────────────────────────
 
-export async function saveMoves(projectPath: string, entries: MoveEntry[]): Promise<void> {
-  const sections: PbsSection[] = entries.map((e) => ({
+export const saveMoves = (projectPath: string, entries: MoveEntry[]) =>
+  saveFile(projectPath, "moves.txt", serializeMoves(entries), (sections) => serializeMoves(readMoves(sections)));
+
+function serializeMoves(entries: MoveEntry[]): PbsSection[] {
+  return entries.map((e) => ({
     header: e.id,
     fields: fields(
       f("Name", e.name),
       f("Type", e.type),
       f("Category", e.category),
-      e.power !== 0 ? f("Power", e.power) : null,
+      e.power ? f("Power", e.power) : null,
       f("Accuracy", e.accuracy),
       f("TotalPP", e.pp),
       f("Target", e.target),
-      e.priority !== 0 ? f("Priority", e.priority) : null,
+      e.priority ? f("Priority", e.priority) : null,
       f("FunctionCode", e.functionCode),
-      e.effectChance !== 0 ? f("EffectChance", e.effectChance) : null,
+      e.effectChance ? f("EffectChance", e.effectChance) : null,
       e.flags.length ? f("Flags", e.flags.join(",")) : null,
       f("Description", e.description),
     ),
   }));
-  await saveModeledPbsFile(projectPath, "moves.txt", sections);
 }
 
 // ── Abilities serialization ────────────────────────────────────────────────────
 
-export async function saveAbilities(projectPath: string, entries: AbilityEntry[]): Promise<void> {
-  const sections: PbsSection[] = entries.map((e) => ({
+export const saveAbilities = (projectPath: string, entries: AbilityEntry[]) =>
+  saveFile(projectPath, "abilities.txt", serializeAbilities(entries), (sections) => serializeAbilities(readAbilities(sections)));
+
+function serializeAbilities(entries: AbilityEntry[]): PbsSection[] {
+  return entries.map((e) => ({
     header: e.id,
     fields: fields(
       f("Name", e.name),
@@ -195,13 +246,15 @@ export async function saveAbilities(projectPath: string, entries: AbilityEntry[]
       e.flags.length ? f("Flags", e.flags.join(",")) : null,
     ),
   }));
-  await saveModeledPbsFile(projectPath, "abilities.txt", sections);
 }
 
 // ── Items serialization ────────────────────────────────────────────────────────
 
-export async function saveItems(projectPath: string, entries: ItemEntry[]): Promise<void> {
-  const sections: PbsSection[] = entries.map((e) => ({
+export const saveItems = (projectPath: string, entries: ItemEntry[]) =>
+  saveFile(projectPath, "items.txt", serializeItems(entries), (sections) => serializeItems(readItems(sections)));
+
+function serializeItems(entries: ItemEntry[]): PbsSection[] {
+  return entries.map((e) => ({
     header: e.id,
     fields: fields(
       f("Name", e.name),
@@ -212,19 +265,21 @@ export async function saveItems(projectPath: string, entries: ItemEntry[]): Prom
       e.bpPrice != null ? f("BPPrice", e.bpPrice) : null,
       e.fieldUse ? f("FieldUse", e.fieldUse) : null,
       e.battleUse ? f("BattleUse", e.battleUse) : null,
-      e.consumable === false ? f("Consumable", "false") : null,
+      e.consumable !== undefined ? f("Consumable", e.consumable) : null,
       e.move ? f("Move", e.move) : null,
       f("Description", e.description),
       e.flags.length ? f("Flags", e.flags.join(",")) : null,
     ),
   }));
-  await saveModeledPbsFile(projectPath, "items.txt", sections);
 }
 
 // ── Types serialization ────────────────────────────────────────────────────────
 
-export async function saveTypes(projectPath: string, entries: TypeEntry[]): Promise<void> {
-  const sections: PbsSection[] = entries.map((e) => ({
+export const saveTypes = (projectPath: string, entries: TypeEntry[]) =>
+  saveFile(projectPath, "types.txt", serializeTypes(entries), (sections) => serializeTypes(readTypes(sections)));
+
+function serializeTypes(entries: TypeEntry[]): PbsSection[] {
+  return entries.map((e) => ({
     header: e.id,
     fields: fields(
       f("Name", e.name),
@@ -237,7 +292,6 @@ export async function saveTypes(projectPath: string, entries: TypeEntry[]): Prom
       e.flags?.length ? f("Flags", e.flags.join(",")) : null,
     ),
   }));
-  await saveModeledPbsFile(projectPath, "types.txt", sections);
 }
 
 // ── Trainers serialization ─────────────────────────────────────────────────────
@@ -255,9 +309,9 @@ function serializeTrainerPokemon(team: TrainerPokemon[]): PbsField[] {
     if (poke.nature) result.push({ key: "Nature", value: poke.nature });
     if (poke.form != null) result.push({ key: "Form", value: String(poke.form) });
     if (poke.happiness != null) result.push({ key: "Happiness", value: String(poke.happiness) });
-    if (poke.shiny) result.push({ key: "Shiny", value: "yes" });
-    if (poke.superShiny) result.push({ key: "SuperShiny", value: "yes" });
-    if (poke.shadow) result.push({ key: "Shadow", value: "yes" });
+    if (poke.shiny) result.push({ key: "Shiny", value: "true" });
+    if (poke.superShiny) result.push({ key: "SuperShiny", value: "true" });
+    if (poke.shadow) result.push({ key: "Shadow", value: "true" });
     if (poke.ball) result.push({ key: "Ball", value: poke.ball });
     if (poke.ivs) result.push({ key: "IV", value: serializeBaseStats(poke.ivs) });
     if (poke.evs) result.push({ key: "EV", value: serializeBaseStats(poke.evs) });
@@ -265,147 +319,138 @@ function serializeTrainerPokemon(team: TrainerPokemon[]): PbsField[] {
   return result;
 }
 
-export async function saveTrainers(
-  projectPath: string,
-  trainers: TrainerEntry[],
-  trainerTypes: TrainerTypeEntry[]
-): Promise<void> {
-  const trainerSections: PbsSection[] = trainers.map((t) => ({
-    header: t.id,
+function serializeTrainers(trainers: TrainerEntry[]): PbsSection[] {
+  return trainers.map((t) => ({
+    header: serializeTrainerHeader(t.trainerType, t.name, t.version),
     fields: fields(
-      f("LoseText", t.loseText),
       t.items.length ? f("Items", t.items.join(",")) : null,
+      f("LoseText", t.loseText),
       ...serializeTrainerPokemon(t.team),
     ),
   }));
+}
 
-  const typeSections: PbsSection[] = trainerTypes.map((tt) => ({
+function serializeTrainerTypes(trainerTypes: TrainerTypeEntry[]): PbsSection[] {
+  return trainerTypes.map((tt) => ({
     header: tt.id,
     fields: fields(
       f("Name", tt.name),
       f("Gender", tt.gender),
       f("BaseMoney", tt.baseMoney),
       f("SkillLevel", tt.skillLevel),
-      tt.battleBGM ? f("BattleBGM", tt.battleBGM) : null,
-      tt.victoryBGM ? f("VictoryBGM", tt.victoryBGM) : null,
-      tt.introBGM ? f("IntroBGM", tt.introBGM) : null,
-      tt.maxSize != null ? f("MaxSize", tt.maxSize) : null,
-      tt.flags?.length ? f("Flags", tt.flags.join(",")) : null,
+      f("PokeBall", tt.pokeBall),
+      f("Flags", tt.flags?.join(",")),
+      f("IntroBGM", tt.introBGM),
+      f("BattleBGM", tt.battleBGM),
+      f("VictoryBGM", tt.victoryBGM),
     ),
   }));
-
-  await Promise.all([
-    saveModeledPbsFile(projectPath, "trainers.txt", trainerSections),
-    saveModeledPbsFile(projectPath, "trainer_types.txt", typeSections),
-  ]);
 }
 
-// ── Encounters serialization ───────────────────────────────────────────────────
+export const saveTrainers = async (projectPath: string, trainers: TrainerEntry[]) => {
+  const text = await readRawPbsFile(projectPath, "trainers.txt");
+  await writePlanned(projectPath, [planMerge("trainers.txt", text, serializeTrainers(trainers),
+    (sections) => serializeTrainers(readTrainers(sections)), { groupKey: "Pokemon" })]);
+};
+
+export const saveTrainerTypes = (projectPath: string, trainerTypes: TrainerTypeEntry[]) =>
+  saveFile(projectPath, "trainer_types.txt", serializeTrainerTypes(trainerTypes),
+    (sections) => serializeTrainerTypes(readTrainerTypes(sections)));
+
+// ── Encounters ────────────────────────────────────────────────────────────────
 
 export async function saveEncounters(projectPath: string, entries: EncounterEntry[]): Promise<void> {
-  const lines: string[] = [
-    "# See the documentation on the wiki to learn how to edit this file.",
-  ];
-  for (const e of entries) {
-    lines.push("#-------------------------------");
-    const header = e.mapVersion != null ? `[${e.mapId},${e.mapVersion}]` : `[${e.mapId}]`;
-    lines.push(`${header} # ${e.mapName}`);
-    for (const table of e.tables) {
-      if (!table.slots.length) continue;
-      const total = table.slots.reduce((s, sl) => s + sl.probability, 0);
-      // Some table types (OldRod etc.) may not have a density
-      const typeLine = table.density != null ? `${table.type},${total}` : table.type;
-      lines.push(typeLine);
-      for (const slot of table.slots) {
-        const lvl = slot.minLevel === slot.maxLevel
-          ? String(slot.minLevel)
-          : `${slot.minLevel},${slot.maxLevel}`;
-        lines.push(`    ${slot.probability},${slot.species},${lvl}`);
-      }
-    }
-  }
-  await writeRawPbsFile(projectPath, "encounters.txt", lines.join("\n") + "\n");
+  const text = await readRawPbsFile(projectPath, "encounters.txt");
+  const merged = mergeEncounters(text, entries);
+  await writePlanned(projectPath, [{ filename: "encounters.txt", text: merged, changed: merged !== text }]);
 }
 
-// ── Map Metadata serialization ─────────────────────────────────────────────────
+// ── Map metadata ──────────────────────────────────────────────────────────────
 
-export async function saveMapMeta(projectPath: string, entries: MapMetaEntry[]): Promise<void> {
-  const sections: PbsSection[] = entries.map((e) => ({
-    header: String(e.mapId),
+function serializeMapMeta(entries: MapMetaEntry[]): PbsSection[] {
+  const flag = (key: string, value?: boolean) => (value ? f(key, "true") : null);
+  return entries.map((e) => ({
+    header: String(e.mapId).padStart(3, "0"),
     fields: fields(
       f("Name", e.mapName),
-      e.outdoor ? f("Outdoor", "true") : null,
-      e.showArea ? f("ShowArea", "true") : null,
-      e.canBicycle ? f("Bicycle", "true") : null,
-      e.bicycleAlways ? f("BicycleAlways", "true") : null,
-      e.bicycleBridge ? f("BicycleBridge", "true") : null,
-      e.canFly ? f("Fly", "true") : null,
-      e.canDigEscape ? f("Diving", "true") : null,
-      e.healingSpot ? f("HealingSpot", e.healingSpot.join(",")) : null,
-      e.mapPosition ? f("MapPosition", `0,${e.mapPosition[0]},${e.mapPosition[1]}`) : null,
-      e.mapSize ? f("MapSize", e.mapSize.join(",")) : null,
-      e.weather
-        ? f("Weather", e.weatherChance != null ? `${e.weather},${e.weatherChance}` : e.weather)
-        : null,
-      e.environment ? f("Environment", e.environment) : null,
-      e.battleBacks?.ground ? f("BattleBack", e.battleBacks.ground) : null,
-      e.defaultFlyTo != null ? f("DefaultFlyTo", e.defaultFlyTo) : null,
-      e.parent != null ? f("Parent", e.parent) : null,
-      e.safariBattle ? f("SafariBattle", "true") : null,
-      e.darkMap ? f("DarkMap", "true") : null,
-      e.mapFlags?.length ? f("Flags", e.mapFlags.join(",")) : null,
+      e.mapPosition ? f("MapPosition", [e.region ?? 0, ...e.mapPosition].join(",")) : null,
+      f("MapSize", e.mapSize),
+      flag("Outdoor", e.outdoor),
+      flag("ShowArea", e.showArea),
+      f("LocationSign", e.locationSign),
+      flag("Bicycle", e.canBicycle),
+      flag("BicycleAlways", e.bicycleAlways),
+      e.weather ? f("Weather", `${e.weather},${e.weatherChance ?? 100}`) : null,
+      flag("NoReflections", e.noReflections),
+      flag("StillReflections", e.stillReflections),
+      f("DiveMap", e.diveMap),
+      f("HealingSpot", e.healingSpot?.join(",")),
+      flag("DarkMap", e.darkMap),
+      flag("SafariMap", e.safariMap),
+      flag("Dungeon", e.dungeon),
+      flag("SnapEdges", e.snapEdges),
+      f("BattleBack", e.battleBack),
+      f("Environment", e.environment),
+      f("WildBattleBGM", e.wildBattleBGM),
+      f("TrainerBattleBGM", e.trainerBattleBGM),
+      f("WildVictoryBGM", e.wildVictoryBGM),
+      f("TrainerVictoryBGM", e.trainerVictoryBGM),
+      f("WildCaptureME", e.wildCaptureME),
+      f("Flags", e.mapFlags?.join(",")),
     ),
   }));
-  await saveModeledPbsFile(projectPath, "map_metadata.txt", sections);
 }
 
-// ── Global Metadata serialization ─────────────────────────────────────────────
-
-export async function saveMetadata(projectPath: string, meta: MetadataEntry): Promise<void> {
-  const home = [meta.startingMap, meta.startingX, meta.startingY, meta.startingDirection].join(",");
-
-  const sections: PbsSection[] = [];
-
-  // Section [0] — global
-  sections.push({
-    header: "0",
-    fields: fields(
-      f("Home", home),
-      meta.startMoney != null ? f("StartMoney", meta.startMoney) : null,
-      meta.startItemStorage?.length ? f("StartItemStorage", meta.startItemStorage.join(",")) : null,
-      meta.storageCreator ? f("StorageCreator", meta.storageCreator) : null,
-      meta.regionMaps.length ? f("RegionMap", meta.regionMaps.join(",")) : null,
-      meta.townMapBitmap ? f("TownMapBitmap", meta.townMapBitmap) : null,
-      meta.wildBattleBGM ? f("WildBattleBGM", meta.wildBattleBGM) : null,
-      meta.trainerBattleBGM ? f("TrainerBattleBGM", meta.trainerBattleBGM) : null,
-      meta.wildVictoryBGM ? f("WildVictoryBGM", meta.wildVictoryBGM) : null,
-      meta.trainerVictoryBGM ? f("TrainerVictoryBGM", meta.trainerVictoryBGM) : null,
-      meta.wildCaptureME ? f("WildCaptureME", meta.wildCaptureME) : null,
-      meta.surfBGM ? f("SurfBGM", meta.surfBGM) : null,
-      meta.bicycleBGM ? f("BicycleBGM", meta.bicycleBGM) : null,
-    ),
+export const saveMapMeta = (projectPath: string, entries: MapMetaEntry[]) =>
+  saveFile(projectPath, "map_metadata.txt", serializeMapMeta(entries), (sections) => {
+    // Use the editor's fallback names so an unnamed map does not look edited.
+    const names = new Map(entries.map((entry) => [entry.mapId, entry.mapName]));
+    return serializeMapMeta(readMapMeta(sections, names));
   });
 
-  // Sections [1], [2], ... — player characters
-  meta.playerChars.forEach((char, idx) => {
-    const charHome = char.home
-      ? [char.home[0], char.home[1], char.home[2], char.home[3]].join(",")
-      : null;
-    sections.push({
-      header: String(idx + 1),
+// ── Global metadata ───────────────────────────────────────────────────────────
+
+function serializeMetadata(meta: MetadataEntry): PbsSection[] {
+  return [
+    {
+      header: "0",
+      fields: fields(
+        f("StartMoney", meta.startMoney),
+        f("StartItemStorage", meta.startItemStorage?.join(",")),
+        f("Home", [meta.startingMap, meta.startingX, meta.startingY, meta.startingDirection].join(",")),
+        f("StorageCreator", meta.storageCreator),
+        f("WildBattleBGM", meta.wildBattleBGM),
+        f("TrainerBattleBGM", meta.trainerBattleBGM),
+        f("WildVictoryBGM", meta.wildVictoryBGM),
+        f("TrainerVictoryBGM", meta.trainerVictoryBGM),
+        f("WildCaptureME", meta.wildCaptureME),
+        f("SurfBGM", meta.surfBGM),
+        f("BicycleBGM", meta.bicycleBGM),
+      ),
+    },
+    ...meta.playerChars.map((char) => ({
+      header: String(char.number),
       fields: fields(
         f("TrainerType", char.trainerType),
         f("WalkCharset", char.walkCharset),
-        char.runCharset ? f("RunCharset", char.runCharset) : null,
-        char.cycleCharset ? f("CycleCharset", char.cycleCharset) : null,
-        char.surfCharset ? f("SurfCharset", char.surfCharset) : null,
-        char.diveCharset ? f("DiveCharset", char.diveCharset) : null,
-        char.fishCharset ? f("FishCharset", char.fishCharset) : null,
-        char.surfFishCharset ? f("SurfFishCharset", char.surfFishCharset) : null,
-        charHome ? f("Home", charHome) : null,
+        f("RunCharset", char.runCharset),
+        f("CycleCharset", char.cycleCharset),
+        f("SurfCharset", char.surfCharset),
+        f("DiveCharset", char.diveCharset),
+        f("FishCharset", char.fishCharset),
+        f("SurfFishCharset", char.surfFishCharset),
+        f("Home", char.home?.join(",")),
       ),
-    });
-  });
+    })),
+  ];
+}
 
-  await saveModeledPbsFile(projectPath, "metadata.txt", sections);
+export async function saveMetadata(projectPath: string, meta: MetadataEntry): Promise<void> {
+  const text = await readRawPbsFile(projectPath, "metadata.txt");
+  // A missing [0] section is only a difference once there is a file to compare.
+  const reread = (sections: PbsSection[]) => {
+    const all = serializeMetadata(readMetadata(sections));
+    return sections.some((sec) => parseInt(sec.header, 10) === 0) ? all : all.slice(1);
+  };
+  await writePlanned(projectPath, [planMerge("metadata.txt", text, serializeMetadata(meta), reread)]);
 }

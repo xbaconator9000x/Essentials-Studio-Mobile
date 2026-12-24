@@ -3,24 +3,30 @@
  * Usage: <ChipListEditor values={arr} options={allOptions} onChange={setArr} />
  */
 import { useId, useRef, useState } from "react";
+import { usePhoneLayout } from "../../../hooks/usePhoneLayout";
+import { IdSheet } from "./form";
 
 interface Props {
   values: string[];
   options?: string[];         // autocomplete suggestions
   placeholder?: string;
   maxItems?: number;          // cap on number of chips (default unlimited)
+  /** Allow the same value twice, such as two Full Restores. */
+  allowRepeats?: boolean;
   onChange: (next: string[]) => void;
 }
 
-export function ChipListEditor({ values, options, placeholder = "Add…", maxItems, onChange }: Props) {
+export function ChipListEditor({ values, options, placeholder = "Add…", maxItems, allowRepeats, onChange }: Props) {
   const dlId = useId();
+  const pickFromSheet = usePhoneLayout() && !!options?.length;
+  const [picking, setPicking] = useState(false);
   const [input, setInput] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
 
   const add = (val: string) => {
     const trimmed = val.trim();
     if (!trimmed) return;
-    if (values.includes(trimmed)) return;
+    if (!allowRepeats && values.includes(trimmed)) return;
     if (maxItems != null && values.length >= maxItems) return;
     onChange([...values, trimmed]);
     setInput("");
@@ -60,6 +66,7 @@ export function ChipListEditor({ values, options, placeholder = "Add…", maxIte
 
   return (
     <div
+      className="pbs-chips"
       style={{
         display: "flex",
         flexWrap: "wrap",
@@ -93,6 +100,7 @@ export function ChipListEditor({ values, options, placeholder = "Add…", maxIte
           {v}
           <button
             type="button"
+            aria-label={`Remove ${v}`}
             onClick={(e) => { e.stopPropagation(); remove(i); }}
             style={{
               background: "none",
@@ -110,7 +118,14 @@ export function ChipListEditor({ values, options, placeholder = "Add…", maxIte
           </button>
         </span>
       ))}
-      {canAdd && (
+      {canAdd && pickFromSheet && (
+        <button type="button" className="pbs-chip-add" onClick={() => setPicking(true)}>+ {placeholder}</button>
+      )}
+      {picking && options && (
+        <IdSheet title={placeholder} options={options} value="" onClose={() => setPicking(false)}
+          onPick={(value) => { setPicking(false); add(value); }} />
+      )}
+      {canAdd && !pickFromSheet && (
         <input
           ref={inputRef}
           list={options ? dlId : undefined}

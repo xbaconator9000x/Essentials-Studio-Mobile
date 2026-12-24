@@ -3,15 +3,18 @@
  * - Left: list of maps with encounter data
  * - Right: per-encounter-type probability bar + editable slots
  */
-import { useCallback, useId } from "react";
+import { useCallback, useState } from "react";
 import { useEntityEditor } from "../../../hooks/useEntityEditor";
 import { loadEncounters } from "../../../services/pbsUnified";
 import { saveEncounters } from "../../../services/pbsDistributor";
 import { usePbsEntityContext } from "../PbsEntityContext";
+import { encounterKey } from "../../../services/pbsEncounters";
+import { ENCOUNTER_GROUPS } from "../../../services/pbsOptions";
 import type { EncounterEntry, EncounterSlot, EncounterTable } from "../../../types/pbsEntityTypes";
 import { EntityListPanel } from "../shared/EntityListPanel";
+import { IdInput } from "../shared/form";
 
-const getId = (e: EncounterEntry) => String(e.mapId);
+const getId = encounterKey;
 
 const ENCOUNTER_TYPE_COLORS: Record<string, string> = {
   Land: "#78C850", LandMorning: "#a8e878", LandDay: "#78C850", LandNight: "#305098",
@@ -19,12 +22,13 @@ const ENCOUNTER_TYPE_COLORS: Record<string, string> = {
   SuperRod: "#3050d8", BugContest: "#A8B820", RockSmash: "#B8A038", Headbutt: "#A8A878",
 };
 
-function ProbabilityBar({ table, pokemonNames, onUpdate }: {
+function ProbabilityBar({ table, pokemonNames, onDensity, onRemove, onUpdate }: {
   table: EncounterTable;
   pokemonNames: string[];
+  onDensity: (density: number | undefined) => void;
+  onRemove: () => void;
   onUpdate: (slots: EncounterSlot[]) => void;
 }) {
-  const datalistId = useId();
   const total = table.slots.reduce((s, sl) => s + sl.probability, 0) || 1;
 
   const updateSlot = (idx: number, patch: Partial<EncounterSlot>) => {
@@ -45,9 +49,6 @@ function ProbabilityBar({ table, pokemonNames, onUpdate }: {
 
   return (
     <div style={{ marginBottom: 16 }}>
-      <datalist id={datalistId}>
-        {pokemonNames.map((n) => <option key={n} value={n} />)}
-      </datalist>
 
       {/* Type header */}
       <div style={{
@@ -57,7 +58,15 @@ function ProbabilityBar({ table, pokemonNames, onUpdate }: {
         borderRadius: "4px 4px 0 0",
       }}>
         {table.type}
-        <span style={{ fontSize: 10, fontWeight: 400 }}>({table.slots.length} slots)</span>
+        <span style={{ fontSize: 10, fontWeight: 400 }}>({table.slots.length})</span>
+        <label className="pbs-density" style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 4, fontSize: 11 }}
+          title="Chance of a battle at each step. Leave blank for the game's usual chance.">
+          Chance per step
+          <input type="number" min={1} max={100} value={table.density ?? ""} placeholder="usual"
+            onChange={(e) => onDensity(parseInt(e.target.value, 10) || undefined)} style={{ width: 58, ...slotInp }} />
+        </label>
+        <button type="button" aria-label={`Remove ${table.type}`} onClick={onRemove}
+          style={{ background: "none", border: "none", color: "#fff", cursor: "pointer", fontSize: 15 }}>×</button>
       </div>
 
       {/* Probability stacked bar */}
@@ -79,12 +88,12 @@ function ProbabilityBar({ table, pokemonNames, onUpdate }: {
       {/* Slot rows */}
       <div style={{ border: "1px solid #ccd0da", borderTop: "none", borderRadius: "0 0 4px 4px", overflow: "hidden" }}>
         {table.slots.map((sl, i) => (
-          <div key={i} style={{
+          <div key={i} className="pbs-slot" style={{
             display: "flex", alignItems: "center", gap: 6, padding: "4px 8px",
             background: i % 2 ? "#f0f2f5" : "#fff", borderTop: i > 0 ? "1px solid #e6e9ef" : "none",
             fontSize: 11,
           }}>
-            <div style={{
+            <div className="pbs-slot-dot" style={{
               width: 8, height: 8, borderRadius: "50%", flexShrink: 0,
               background: `hsl(${i * 37 % 360},60%,55%)`,
             }} />
@@ -92,22 +101,20 @@ function ProbabilityBar({ table, pokemonNames, onUpdate }: {
               type="number"
               value={sl.probability}
               onChange={(e) => updateSlot(i, { probability: parseInt(e.target.value, 10) || 0 })}
-              title="Probability weight"
+              aria-label="Share of encounters" title="Share of encounters"
               style={{ width: 42, ...slotInp }}
             />
             <span style={{ color: "#8c8fa1", fontSize: 10, flexShrink: 0 }}>
               {Math.round(sl.probability / total * 100)}%
             </span>
-            <input
-              list={datalistId}
-              value={sl.species}
-              onChange={(e) => updateSlot(i, { species: e.target.value })}
+            <IdInput label="Pokémon" required options={pokemonNames} value={sl.species} onChange={(value) => updateSlot(i, { species: value })}
               placeholder="Species"
               style={{ flex: 1, ...slotInp }}
             />
             <span style={{ color: "#8c8fa1", fontSize: 10, flexShrink: 0 }}>Lv</span>
             <input
               type="number"
+              aria-label="Lowest level"
               value={sl.minLevel}
               onChange={(e) => updateSlot(i, { minLevel: parseInt(e.target.value, 10) || 1 })}
               style={{ width: 38, ...slotInp }}
@@ -115,16 +122,17 @@ function ProbabilityBar({ table, pokemonNames, onUpdate }: {
             <span style={{ color: "#8c8fa1", fontSize: 10 }}>–</span>
             <input
               type="number"
+              aria-label="Highest level"
               value={sl.maxLevel}
               onChange={(e) => updateSlot(i, { maxLevel: parseInt(e.target.value, 10) || 1 })}
               style={{ width: 38, ...slotInp }}
             />
-            <button onClick={() => removeSlot(i)} style={{ background: "none", border: "none", cursor: "pointer", color: "#fe640b", fontSize: 13 }}>×</button>
+            <button className="pbs-row-remove" aria-label={`Remove ${sl.species || "slot"}`} onClick={() => removeSlot(i)} style={{ background: "none", border: "none", cursor: "pointer", color: "#fe640b", fontSize: 13 }}>×</button>
           </div>
         ))}
         <div style={{ padding: "4px 8px", background: "#f8f9fb" }}>
-          <button onClick={addSlot} style={{ fontSize: 10, padding: "2px 8px", background: "#1e66f5", color: "#fff", border: "none", borderRadius: 3, cursor: "pointer" }}>
-            + Add slot
+          <button className="pbs-add-button" onClick={addSlot} style={{ fontSize: 10, padding: "2px 8px", background: "#1e66f5", color: "#fff", border: "none", borderRadius: 3, cursor: "pointer" }}>
+            + Add Pokémon
           </button>
         </div>
       </div>
@@ -142,9 +150,14 @@ export function EncountersPanel() {
   const { items, selectedId, selected, loading, error, select, update, add, remove } =
     useEntityEditor("pbs-encounters", getId, loadFn, saveFn);
 
+  const [newMap, setNewMap] = useState("");
+  const freeMaps = [...mapNames].filter(([id]) => !items.some((entry) => entry.mapId === id && !entry.mapVersion))
+    .sort(([a], [b]) => a - b);
   const handleAdd = () => {
-    const mapId = Math.max(0, ...items.map((e) => e.mapId)) + 1;
-    add({ mapId, mapName: `Map ${mapId}`, tables: [] });
+    const mapId = Number(newMap) || freeMaps[0]?.[0];
+    if (!mapId) return;
+    add({ mapId, mapName: mapNames.get(mapId) ?? `Map ${mapId}`, tables: [] });
+    setNewMap("");
   };
 
   const addTable = (type: string) => {
@@ -153,14 +166,12 @@ export function EncountersPanel() {
     update(getId(selected), { tables: [...selected.tables, { type, slots: [] }] });
   };
 
-  const updateTableSlots = (type: string, slots: EncounterSlot[]) => {
+  const updateTable = (type: string, patch: Partial<EncounterTable>) => {
     if (!selected) return;
     update(getId(selected), {
-      tables: selected.tables.map((t) => t.type === type ? { ...t, slots } : t),
+      tables: selected.tables.map((t) => t.type === type ? { ...t, ...patch } : t),
     });
   };
-
-  const AVAILABLE_TYPES = ["Land", "LandMorning", "LandDay", "LandNight", "Water", "Cave", "OldRod", "GoodRod", "SuperRod", "BugContest", "RockSmash", "Headbutt"];
 
   return (
     <div style={{ display: "flex", flex: 1, overflow: "hidden" }}>
@@ -168,12 +179,17 @@ export function EncountersPanel() {
         items={items}
         selectedId={selectedId}
         getId={getId}
-        getLabel={(e) => `${e.mapId} — ${e.mapName}`}
+        getLabel={(e) => `${encounterKey(e)} — ${e.mapName}`}
         onSelect={select}
         onAdd={handleAdd}
         onDelete={remove}
         loading={loading}
         addLabel="+ Add Map"
+        addControl={freeMaps.length > 0 && (
+          <select aria-label="Map to add" value={newMap} onChange={(e) => setNewMap(e.target.value)} style={slotInp}>
+            {freeMaps.map(([id, name]) => <option key={id} value={id}>{id} — {name}</option>)}
+          </select>
+        )}
       />
 
       <div style={{ flex: 1, overflow: "auto", padding: 16 }}>
@@ -182,27 +198,28 @@ export function EncountersPanel() {
         {selected && (
           <div>
             <div style={{ fontSize: 15, fontWeight: 700, color: "#4c4f69", borderBottom: "1px solid #ccd0da", paddingBottom: 8, marginBottom: 12 }}>
-              Map {selected.mapId} — {selected.mapName}
+              Map {encounterKey(selected).replace(",", ", version ")} — {selected.mapName}
             </div>
 
-            {/* Add encounter type */}
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginBottom: 12 }}>
-              {AVAILABLE_TYPES.filter((t) => !selected.tables.some((tb) => tb.type === t)).map((t) => (
-                <button key={t} onClick={() => addTable(t)} style={{
-                  fontSize: 10, padding: "2px 8px", background: "#e6e9ef",
-                  color: "#4c4f69", border: "1px solid #ccd0da", borderRadius: 3, cursor: "pointer",
-                }}>
-                  + {t}
-                </button>
+            <select className="pbs-add-encounter" aria-label="Add encounter type" value="" onChange={(e) => addTable(e.target.value)}
+              style={{ ...slotInp, marginBottom: 12, fontSize: 12, padding: "5px 8px" }}>
+              <option value="">+ Add encounter type…</option>
+              {ENCOUNTER_GROUPS.map(([group, types]) => (
+                <optgroup key={group} label={group}>
+                  {types.filter((type) => !selected.tables.some((table) => table.type === type))
+                    .map((type) => <option key={type} value={type}>{type.replace(/([a-z])([A-Z])/g, "$1 $2")}</option>)}
+                </optgroup>
               ))}
-            </div>
+            </select>
 
             {selected.tables.map((table) => (
               <ProbabilityBar
                 key={table.type}
                 table={table}
                 pokemonNames={pokemonNames}
-                onUpdate={(slots) => updateTableSlots(table.type, slots)}
+                onUpdate={(slots) => updateTable(table.type, { slots })}
+                onDensity={(density) => updateTable(table.type, { density })}
+                onRemove={() => update(getId(selected), { tables: selected.tables.filter((t) => t.type !== table.type) })}
               />
             ))}
           </div>

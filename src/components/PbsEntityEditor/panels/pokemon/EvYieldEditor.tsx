@@ -1,4 +1,4 @@
-import { evInp } from "./shared";
+import { evInp } from "../../shared/form";
 
 const EV_STATS = ["HP", "ATTACK", "DEFENSE", "SPEED", "SPECIAL_ATTACK", "SPECIAL_DEFENSE"] as const;
 

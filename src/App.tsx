@@ -1339,6 +1339,14 @@ function AppContent() {
               busy={loading || saving}
               onContinue={() => setMobileSection("maps")}
               onSave={() => void handleSaveAll()}
+              onOpenPbs={() => setShowPbs(true)}
+              onOpenDatabase={() => setShowDatabase(true)}
+              onOpenScripts={() => setShowScripts(true)}
+              onOpenSprites={() => {
+                setSpriteReturnSection("projects");
+                setMobileSection("sprites");
+                setShowSprites(true);
+              }}
             />
           )}
           <details className="app-mobile-project-options">

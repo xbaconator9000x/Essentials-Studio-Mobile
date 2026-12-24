@@ -297,8 +297,7 @@ try {
   const mapAfterPbs = await invokeRead("load_map", { projectPath: root, mapId: 1 });
   assert.equal(mapAfterPbs.tiles[differences[0].index], differences[0].tile);
   const eventAfterPbs = await invokeRead("load_event", { projectPath: root, mapId: 1, eventId: 7 });
-  assert.equal(eventAfterPbs.pages[0].list[0].parameters[0], "");
-  assert.equal(eventAfterPbs.pages[0].list[1].parameters[0], updatedDialogue);
+  assert.equal(eventAfterPbs.pages[0].list[0].parameters[0], updatedDialogue);
   await page.screenshot({ path: join(evidence, "browser-pbs-saved.png"), fullPage: true });
 
   // Restart the actual React app and Rust bridge against the existing working

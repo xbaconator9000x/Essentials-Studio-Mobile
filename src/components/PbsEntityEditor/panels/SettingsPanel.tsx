@@ -4,12 +4,15 @@ import { saveMetadata } from "../../../services/pbsDistributor";
 import { usePbsEntityContext } from "../PbsEntityContext";
 import { useEditorRegistration } from "../../../context/ProjectSaveContext";
 import { savePbsSnapshot } from "../../../services/pbsSaveGuards";
+import { DIRECTIONS } from "../../../services/pbsOptions";
 import type { MetadataEntry, PlayerChar } from "../../../types/pbsEntityTypes";
 import { ChipListEditor } from "../shared/ChipListEditor";
 import { previewAudioSafe } from "../../../services/tauriApi";
 import { buildAssetUrl } from "../../../services/assetUrl";
+import { Field, OptionSelect, inp } from "../shared/form";
 
-const EMPTY_CHAR: PlayerChar = { trainerType: "", walkCharset: "" };
+const nextPlayer = (chars: PlayerChar[]): PlayerChar =>
+  ({ number: Math.max(0, ...chars.map((char) => char.number)) + 1, trainerType: "", walkCharset: "" });
 
 function BgmField({
   label, value, projectPath, type = "BGM",
@@ -39,28 +42,26 @@ function BgmField({
 }
 
 function PlayerCharEditor({
-  char, idx, projectPath, trainerTypeNames,
+  char, projectPath, trainerTypeNames,
   onChange, onRemove,
 }: {
-  char: PlayerChar; idx: number; projectPath: string; trainerTypeNames: string[];
+  char: PlayerChar; projectPath: string; trainerTypeNames: string[];
   onChange: (patch: Partial<PlayerChar>) => void;
   onRemove: () => void;
 }) {
-  const dlId = `pc-dl-${idx}`;
   return (
     <div style={{ border: "1px solid #ccd0da", borderRadius: 6, padding: 12, background: "#f8f9fc" }}>
-      <datalist id={dlId}>{trainerTypeNames.map((n) => <option key={n} value={n} />)}</datalist>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <TrainerSprite projectPath={projectPath} id={char.trainerType} />
           <span style={{ fontSize: 12, fontWeight: 700, color: "#5c5f77" }}>
-            Player {String.fromCharCode(65 + idx)}
+            Player {char.number}
           </span>
         </div>
         <button onClick={onRemove} style={{ background: "none", border: "none", cursor: "pointer", color: "#fe640b", fontSize: 14 }}>×</button>
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-        <div style={{ display: "flex", gap: 8 }}>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <Field label="Trainer Type">
             <select
               value={char.trainerType}
@@ -105,25 +106,18 @@ function PlayerCharEditor({
                 value={char.home?.[i] ?? ""}
                 placeholder={["Map", "X", "Y"][i]}
                 onChange={(e) => {
-                  const h: [number, number, number, string] = [...(char.home ?? [0, 0, 0, "Down"])] as [number, number, number, string];
+                  const h: [number, number, number, string] = [...(char.home ?? [0, 0, 0, "2"])] as [number, number, number, string];
                   h[i] = parseInt(e.target.value, 10) || 0;
                   onChange({ home: h });
                 }}
                 style={{ ...inp, width: 65 }}
               />
             ))}
-            <select
-              value={char.home?.[3] ?? ""}
-              onChange={(e) => {
-                const h: [number, number, number, string] = [...(char.home ?? [0, 0, 0, "Down"])] as [number, number, number, string];
-                h[3] = e.target.value;
-                onChange({ home: h });
-              }}
-              style={{ ...inp, width: 80 }}
-            >
-              <option value="">—</option>
-              <option>Down</option><option>Up</option><option>Left</option><option>Right</option>
-            </select>
+            <OptionSelect label="Direction" value={char.home?.[3]} options={DIRECTIONS} blank="—" style={{ ...inp, width: 90 }}
+              onChange={(direction) => {
+                const [map, x, y] = char.home ?? [0, 0, 0];
+                onChange({ home: [map, x, y, direction || "2"] });
+              }} />
             {char.home && (
               <button onClick={() => onChange({ home: undefined })} style={{ padding: "4px 8px", background: "none", border: "1px solid #ccd0da", borderRadius: 4, cursor: "pointer", color: "#fe640b", fontSize: 11 }}>Clear</button>
             )}
@@ -153,7 +147,6 @@ export function SettingsPanel() {
 
   // Build sorted map list for the map selector
   const mapList = Array.from(mapNames.entries()).sort((a, b) => a[0] - b[0]);
-  const mapDlId = "settings-map-dl";
 
   const [meta, setMeta] = useState<MetadataEntry | null>(null);
   const [dirty, setDirty] = useState(false);
@@ -249,8 +242,7 @@ export function SettingsPanel() {
   useEditorRegistration("pbs-settings", doSave, doCancel, dirty);
 
   if (loading) return <div style={{ padding: 20, color: "#8c8fa1", fontSize: 12 }}>Loading...</div>;
-  if (error) return <div style={{ padding: 20, color: "#d20f39", fontSize: 12 }}>{error}</div>;
-  if (!meta) return null;
+  if (!meta) return error ? <div style={{ padding: 20, color: "#d20f39", fontSize: 12 }}>{error}</div> : null;
 
   const updateChar = (idx: number, patch: Partial<PlayerChar>) => {
     const chars = [...meta.playerChars];
@@ -263,11 +255,9 @@ export function SettingsPanel() {
       <div style={{ fontSize: 15, fontWeight: 700, color: "#4c4f69", borderBottom: "1px solid #ccd0da", paddingBottom: 8, marginBottom: 16 }}>
         Global Project Settings
       </div>
+      {error && <div role="alert" style={{ color: "#d20f39", fontSize: 12, marginBottom: 12 }}>{error}</div>}
 
       <Section title="Starting Position">
-        <datalist id={mapDlId}>
-          {mapList.map(([id, name]) => <option key={id} value={id}>{id} — {name}</option>)}
-        </datalist>
         <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
           <Field label="Map">
             <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
@@ -292,9 +282,7 @@ export function SettingsPanel() {
             <input type="number" value={meta.startingY} onChange={(e) => update({ startingY: parseInt(e.target.value, 10) || 0 })} style={{ ...inp, width: 70 }} />
           </Field>
           <Field label="Direction">
-            <select value={meta.startingDirection} onChange={(e) => update({ startingDirection: e.target.value })} style={inp}>
-              <option>Down</option><option>Up</option><option>Left</option><option>Right</option>
-            </select>
+            <OptionSelect value={meta.startingDirection} options={DIRECTIONS} onChange={(v) => update({ startingDirection: v })} />
           </Field>
           <Field label="Start Money">
             <input type="number" value={meta.startMoney ?? ""} onChange={(e) => update({ startMoney: parseInt(e.target.value, 10) || undefined })} style={{ ...inp, width: 90 }} placeholder="3000" />
@@ -318,7 +306,7 @@ export function SettingsPanel() {
       </Section>
 
       <Section title="Music">
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 8 }}>
           <BgmField label="Wild Battle BGM" value={meta.wildBattleBGM} projectPath={projectPath} onChange={(v) => update({ wildBattleBGM: v })} />
           <BgmField label="Trainer Battle BGM" value={meta.trainerBattleBGM} projectPath={projectPath} onChange={(v) => update({ trainerBattleBGM: v })} />
           <BgmField label="Wild Victory BGM" value={meta.wildVictoryBGM} projectPath={projectPath} onChange={(v) => update({ wildVictoryBGM: v })} />
@@ -329,31 +317,12 @@ export function SettingsPanel() {
         </div>
       </Section>
 
-      <Section title="Region Map">
-        <Field label="Town Map Bitmap">
-          <input
-            value={meta.townMapBitmap ?? ""}
-            onChange={(e) => update({ townMapBitmap: e.target.value || undefined })}
-            placeholder="e.g. Graphics/UI/Town Map/town_map"
-            style={inp}
-          />
-        </Field>
-        <Field label="Region Map Files">
-          <ChipListEditor
-            values={meta.regionMaps}
-            onChange={(v) => update({ regionMaps: v })}
-            placeholder="e.g. town_map"
-          />
-        </Field>
-      </Section>
-
       <Section title="Player Characters">
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
           {meta.playerChars.map((char, i) => (
             <PlayerCharEditor
-              key={i}
+              key={char.number}
               char={char}
-              idx={i}
               projectPath={projectPath}
               trainerTypeNames={trainerTypeNames}
               onChange={(patch) => updateChar(i, patch)}
@@ -363,7 +332,7 @@ export function SettingsPanel() {
         </div>
         {meta.playerChars.length < 8 && (
           <button
-            onClick={() => update({ playerChars: [...meta.playerChars, { ...EMPTY_CHAR }] })}
+            onClick={() => update({ playerChars: [...meta.playerChars, nextPlayer(meta.playerChars)] })}
             style={{ fontSize: 11, padding: "3px 10px", background: "#1e66f5", color: "#fff", border: "none", borderRadius: 3, cursor: "pointer", marginTop: 8 }}
           >
             + Add Player Character
@@ -385,16 +354,4 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
-      <label style={{ fontSize: 11, fontWeight: 600, color: "#5c5f77" }}>{label}</label>
-      {children}
-    </div>
-  );
-}
 
-const inp: React.CSSProperties = {
-  padding: "4px 8px", fontSize: 12, border: "1px solid #ccd0da", borderRadius: 4,
-  background: "#fff", color: "#4c4f69", width: "100%", boxSizing: "border-box",
-};

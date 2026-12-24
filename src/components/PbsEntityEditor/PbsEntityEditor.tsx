@@ -57,9 +57,8 @@ export function PbsEntityEditor({ projectPath, mapNames, onClose }: Props) {
   const [activeSection, setActiveSection] = useState<SectionId>("pokemon");
   const phone = usePhoneLayout();
   const [recordsOpen, setRecordsOpen] = useState(false);
-  // Shared PBS lists become an on-demand drawer on phones; specialist
-  // sections without EntityListPanel retain their native record controls.
-  const hasRecordList = (["pokemon", "moves", "abilities", "items", "encounters", "world"] as SectionId[]).includes(activeSection);
+  // Record lists become an on-demand drawer on phones. Settings has no list.
+  const hasRecordList = activeSection !== "settings";
   const switchSection = (id: SectionId) => {
     setRecordsOpen(false);
     setActiveSection(id);
