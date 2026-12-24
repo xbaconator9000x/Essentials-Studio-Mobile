@@ -28,9 +28,10 @@ interface Props {
   showPreview?: boolean;
   /** Allow empty/none selection */
   allowNone?: boolean;
+  label?: string;
 }
 
-export function AssetPicker({ projectPath, assetType, value, onChange, showPreview = true, allowNone = true }: Props) {
+export function AssetPicker({ projectPath, assetType, value, onChange, showPreview = true, allowNone = true, label }: Props) {
   return (
     <SharedAssetPicker
       projectPath={projectPath}
@@ -41,6 +42,7 @@ export function AssetPicker({ projectPath, assetType, value, onChange, showPrevi
       allowNone={allowNone}
       audioPreview={false}
       selectStyle={DB_SELECT_STYLE}
+      label={label}
     />
   );
 }
@@ -49,11 +51,12 @@ export function AssetPicker({ projectPath, assetType, value, onChange, showPrevi
  * AudioAssetPicker — same as AssetPicker but for audio folders (BGM, BGS, ME, SE).
  * No preview thumbnail, just the dropdown.
  */
-export function AudioAssetPicker({ projectPath, assetType, value, onChange }: {
+export function AudioAssetPicker({ projectPath, assetType, value, onChange, label }: {
   projectPath: string;
   assetType: string;
   value: string;
   onChange: (name: string) => void;
+  label?: string;
 }) {
   return (
     <SharedAssetPicker
@@ -65,6 +68,7 @@ export function AudioAssetPicker({ projectPath, assetType, value, onChange }: {
       allowNone={true}
       audioPreview={false}
       selectStyle={DB_SELECT_STYLE}
+      label={label}
     />
   );
 }

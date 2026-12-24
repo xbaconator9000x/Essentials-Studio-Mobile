@@ -4,9 +4,9 @@ import { themeColor } from "../../../../services/theme";
 
 export function RadarChart({ stats }: { stats: BaseStats }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const SIZE = 160;
+  const SIZE = 240;
   const CENTER = SIZE / 2;
-  const RADIUS = 64;
+  const RADIUS = 90;
   const labels = ["HP", "Atk", "Def", "SpA", "SpD", "Spe"];
   const values = [stats.hp, stats.atk, stats.def, stats.spa, stats.spd, stats.spe];
   const MAX = 255;
@@ -16,6 +16,9 @@ export function RadarChart({ stats }: { stats: BaseStats }) {
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
+    const density = window.devicePixelRatio || 1;
+    canvas.width = canvas.height = SIZE * density;
+    ctx.scale(density, density);
     ctx.clearRect(0, 0, SIZE, SIZE);
 
     const angle = (i: number) => (Math.PI * 2 * i) / 6 - Math.PI / 2;
@@ -64,14 +67,15 @@ export function RadarChart({ stats }: { stats: BaseStats }) {
 
     // Labels
     ctx.fillStyle = themeColor("text");
-    ctx.font = "bold 9px sans-serif";
-    ctx.textAlign = "center";
+    ctx.font = "bold 12px sans-serif";
     ctx.textBaseline = "middle";
     for (let i = 0; i < 6; i++) {
       const p = point(i, RADIUS + 14);
+      ctx.textAlign = i % 3 === 0 ? "center" : i < 3 ? "right" : "left";
+      if (i % 3) p.x = i < 3 ? SIZE - 2 : 2;
       ctx.fillText(`${labels[i]} ${values[i]}`, p.x, p.y);
     }
   }, [stats]);
 
-  return <canvas ref={canvasRef} width={SIZE} height={SIZE} style={{ display: "block" }} />;
+  return <canvas ref={canvasRef} style={{ display: "block", width: SIZE, height: SIZE }} />;
 }

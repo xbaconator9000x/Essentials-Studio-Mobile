@@ -99,7 +99,7 @@ export function AnimationFrameEditor({ frames, frameMax = 0, timings, onChange, 
   return (
     <div>
       {/* Playback controls */}
-      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
+      <div className="db-frame-playback" style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
         <button
           onClick={togglePlay}
           disabled={totalFrames === 0}
@@ -116,13 +116,13 @@ export function AnimationFrameEditor({ frames, frameMax = 0, timings, onChange, 
         >
           {isPlaying ? "⏸ Pause" : "▶ Play"}
         </button>
-        <span style={{ fontSize: 10, color: "var(--color-subtext0)" }}>
+        <span style={{ fontSize: 13, color: "var(--color-subtext0)" }}>
           {isPlaying ? `Playing ${selFrame + 1} / ${totalFrames}` : `${totalFrames} frame(s)`}
         </span>
       </div>
 
       {/* Frame timeline */}
-      <div style={{ display: "flex", gap: 2, marginBottom: 8, flexWrap: "wrap" }}>
+      <div className="db-frames" style={{ display: "flex", gap: 2, marginBottom: 8, flexWrap: "wrap" }}>
         {Array.from({ length: totalFrames }, (_, i) => {
           const isSelected = selFrame === i;
           const isPlayHead = isPlaying && isSelected;
@@ -132,6 +132,8 @@ export function AnimationFrameEditor({ frames, frameMax = 0, timings, onChange, 
               key={i}
               onClick={() => { if (!isPlaying) { setSelFrame(i); setSelCell(0); } }}
               title={timingTooltip(i)}
+              aria-label={`Frame ${i + 1}`}
+              aria-pressed={isSelected}
               style={{
                 width: 28,
                 height: 22,
@@ -162,13 +164,13 @@ export function AnimationFrameEditor({ frames, frameMax = 0, timings, onChange, 
           );
         })}
         {totalFrames === 0 && (
-          <span style={{ fontSize: 11, color: "var(--color-overlay0)" }}>No frames (frame_max = 0)</span>
+          <span style={{ fontSize: 13, color: "var(--color-overlay0)" }}>No frames (frame_max = 0)</span>
         )}
       </div>
 
       {frame && !isPlaying && (
         <>
-          <div style={{ fontSize: 11, color: "var(--color-subtext0)", marginBottom: 4 }}>
+          <div style={{ fontSize: 13, color: "var(--color-subtext0)", marginBottom: 4 }}>
             Frame {selFrame + 1} — {frame.cell_max} cell(s)
           </div>
 
@@ -186,7 +188,7 @@ export function AnimationFrameEditor({ frames, frameMax = 0, timings, onChange, 
           </div>
 
           {!cellDataAvailable && (
-            <div style={{ fontSize: 10, color: "var(--color-overlay0)", marginTop: 6 }}>
+            <div style={{ fontSize: 13, color: "var(--color-overlay0)", marginTop: 6 }}>
               Cell data is stored in binary Table format and is preserved on save.
             </div>
           )}
@@ -195,7 +197,7 @@ export function AnimationFrameEditor({ frames, frameMax = 0, timings, onChange, 
 
       {/* Show frame index info when frames array is empty but frameMax > 0 */}
       {!frame && totalFrames > 0 && !isPlaying && (
-        <div style={{ fontSize: 10, color: "var(--color-overlay0)", marginTop: 4 }}>
+        <div style={{ fontSize: 13, color: "var(--color-overlay0)", marginTop: 4 }}>
           Frame {selFrame + 1} — data stored in binary format, preserved on save.
         </div>
       )}

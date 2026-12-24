@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
 import { useEntityEditor } from "../../../hooks/useEntityEditor";
 import { loadItems } from "../../../services/pbsUnified";
 import { saveItems } from "../../../services/pbsDistributor";
@@ -7,23 +7,15 @@ import { pocketOptions } from "../../../services/pbsOptions";
 import type { ItemEntry } from "../../../types/pbsEntityTypes";
 import { EntityListPanel } from "../shared/EntityListPanel";
 import { ChipListEditor } from "../shared/ChipListEditor";
-import { buildAssetUrl } from "../../../services/assetUrl";
+import { ProjectGraphic } from "../../shared/ProjectGraphic";
 import { CheckField, Field, IdInput, OptionSelect, Row2, inp } from "../shared/form";
 import { RecordIdField } from "../shared/RecordIdField";
 
 const getId = (it: ItemEntry) => it.id;
 
 function ItemIcon({ projectPath, id }: { projectPath: string; id: string }) {
-  const [failed, setFailed] = useState(false);
-  if (!id || failed) return <span style={{ width: 24, height: 24, display: "inline-block" }} />;
-  return (
-    <img
-      src={buildAssetUrl(`${projectPath}/Graphics/Items/${id}.png`)}
-      alt={id}
-      onError={() => setFailed(true)}
-      style={{ width: 24, height: 24, imageRendering: "pixelated", objectFit: "contain" }}
-    />
-  );
+  const blank = <span style={{ width: 24, height: 24, display: "inline-block" }} />;
+  return <ProjectGraphic projectPath={projectPath} path={id ? `Items/${id}.png` : null} size={24} fallback={blank} />;
 }
 
 export function ItemsPanel() {
@@ -66,12 +58,7 @@ export function ItemsPanel() {
           <div style={{ display: "flex", flexDirection: "column", gap: 12, maxWidth: 520 }}>
             {/* Header with large icon */}
             <div style={{ display: "flex", alignItems: "center", gap: 12, borderBottom: "1px solid var(--color-surface0)", paddingBottom: 8 }}>
-              <img
-                src={buildAssetUrl(`${projectPath}/Graphics/Items/${selected.id}.png`)}
-                alt={selected.id}
-                style={{ width: 48, height: 48, imageRendering: "pixelated", objectFit: "contain" }}
-                onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
-              />
+              <ProjectGraphic projectPath={projectPath} path={`Items/${selected.id}.png`} size={48} />
               <div>
                 <div style={{ fontSize: 15, fontWeight: 700, color: "var(--color-text)" }}>{selected.name}</div>
                 <div style={{ fontSize: 11, color: "var(--color-overlay0)" }}>{selected.id} · {pockets.find(([id]) => id === selected.pocket)?.[1] ?? selected.pocket}</div>

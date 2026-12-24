@@ -45,7 +45,7 @@ import {
   rememberRecentProjectPath,
 } from "./services/recentProject";
 import { installEditorBackHandler } from "./services/editorBackNavigation";
-import { runBackHandler } from "./services/backStack";
+import { hasBackHandler, runBackHandler } from "./services/backStack";
 import { ErrorBoundary } from "./components/shared/ErrorBoundary";
 import { MobileProjectHome } from "./components/MobileProjectHome";
 import { MapThumbnailStore } from "./services/mapThumbnails";
@@ -119,7 +119,7 @@ async function showFolderPicker(): Promise<string | null> {
  */
 function AppContent() {
   const { saveAll, dirtyCount, dirtyIds, hasUnsavedEdits, updateDirty } = useProjectSave();
-  const canOpenProjectFolder = supportsDirectProjectFolderOpen(navigator.userAgent);
+  const canOpenProjectFolder = supportsDirectProjectFolderOpen(navigator.userAgent, isWebApp);
   const isAndroid = !canOpenProjectFolder && !isWebApp;
   useEffect(() => {
     // Android 15 draws the WebView edge to edge, under the status bar. Mark the
@@ -298,7 +298,7 @@ function AppContent() {
     const sentinel = { essentialsStudioBack: true };
     const hasBackLayer = () => {
       const state = mobileBackState.current;
-      return Boolean(
+      return hasBackHandler() || Boolean(
         state.editingEvent || state.showDatabase || state.showScripts || state.showPbs ||
         state.showSprites || state.propsMapId !== null || state.createMapParentId !== null ||
         state.toolsTab !== null || state.renamingMap !== null ||
@@ -1552,7 +1552,7 @@ function AppContent() {
         <div className="editor-modal-overlay">
           <div className="editor-modal">
             <ErrorBoundary name="The database editor" onClose={() => setShowDatabase(false)}>
-<DatabaseEditor projectPath={project.path} initialCommonEvent={openAt.commonEvent} onClose={() => setShowDatabase(false)} />
+<DatabaseEditor projectPath={project.path} mapInfos={project.map_infos} initialCommonEvent={openAt.commonEvent} onClose={() => setShowDatabase(false)} />
 </ErrorBoundary>
           </div>
         </div>

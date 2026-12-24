@@ -34,3 +34,21 @@ it("gives Android back to the newest open sheet", () => {
   expect(runBackHandler()).toBe(false);
   expect(closed).toEqual(["sheet", "list"]);
 });
+
+it("closes only the newest layer on Escape", () => {
+  const closed: string[] = [];
+  const releaseList = pushBackHandler(() => closed.push("list"));
+  const releaseSheet = pushBackHandler(() => { closed.push("sheet"); releaseSheet(); });
+  const behind = vi.fn();
+  window.addEventListener("keydown", behind);
+  const press = () => document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  press();
+  expect(closed).toEqual(["sheet"]);
+  press();
+  expect(closed).toEqual(["sheet", "list"]);
+  expect(behind).not.toHaveBeenCalled();
+  releaseList();
+  press();
+  expect(behind).toHaveBeenCalledTimes(1);
+  window.removeEventListener("keydown", behind);
+});

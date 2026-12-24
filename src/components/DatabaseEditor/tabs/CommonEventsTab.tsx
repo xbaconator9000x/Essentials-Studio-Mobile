@@ -58,7 +58,6 @@ export function CommonEventsTab({ projectPath, initialId }: Props) {
             <div className="db-section">
               <div className="db-section-title">Event Commands</div>
               <EventCommandList projectPath={projectPath} commands={ce.list} maxHeight={400} onChange={list => u({ list })} />
-              <div style={{ fontSize: 10, color: "var(--color-overlay0)", marginTop: 4 }}>{ce.list.length} command(s)</div>
             </div>
           </div>
         ) : (

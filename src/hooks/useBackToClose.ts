@@ -11,18 +11,6 @@ export function useBackToClose(onClose: () => void, active = true): void {
   useEffect(() => { closeRef.current = onClose; }, [onClose]);
   useEffect(() => {
     if (!active) return;
-    const release = pushBackHandler(() => closeRef.current());
-    // A real key press travels down from the window, so capturing comes first.
-    const handleKey = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      closeRef.current();
-    };
-    window.addEventListener("keydown", handleKey, true);
-    return () => {
-      release();
-      window.removeEventListener("keydown", handleKey, true);
-    };
+    return pushBackHandler(() => closeRef.current());
   }, [active]);
 }

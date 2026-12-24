@@ -319,6 +319,7 @@ async fn dispatch(command: &str, args: &Value, root: &Path) -> Result<Value, Str
             }
             serial(project::list_asset_files(path, asset_type).await)
         }
+        "read_project_graphic" => serial(project_archive::read_project_graphic(path, required(args, "path")?).await),
         "read_private_project_image" => {
             let kind: String = required(args, "assetType")?;
             let name: String = required(args, "assetName")?;

@@ -495,6 +495,14 @@ mod tests {
         assert!(read("se", "Cries/RAICHU").is_err_and(|e| e.contains("not found")));
         assert!(read("se", "../secret").is_err());
         assert!(read("tileset", "Cries/PIKACHU").is_err());
+        fs::create_dir_all(root.join("Graphics/Pokemon/Front")).unwrap();
+        fs::write(root.join("Graphics/Pokemon/Front/PIKACHU.png"), b"img").unwrap();
+        fs::write(root.join("secret.png"), b"no").unwrap();
+        let image = |path: &str| runtime.block_on(super::read_project_graphic(
+            root.to_string_lossy().into_owned(), path.into()));
+        assert_eq!(image("pokemon/front/Pikachu.PNG").unwrap(), "data:image/png;base64,aW1n");
+        assert!(image("../secret.png").is_err());
+        assert!(image("Pokemon/Front/RAICHU.png").is_err());
         fs::remove_dir_all(root).unwrap();
     }
 
@@ -993,6 +1001,38 @@ pub async fn read_private_project_image(
     Ok(format!("data:{mime};base64,{}", STANDARD.encode(bytes)))
 }
 
+/// Read any image under the project's Graphics folder, such as `Pokemon/Front/PIKACHU.png`,
+/// for pages that cannot open files themselves. File names match whatever their case.
+#[tauri::command]
+pub async fn read_project_graphic(project_path: String, path: String) -> Result<String, String> {
+    let project = canonicalize(&project_path).map_err(|e| e.to_string())?;
+    let mut found = project.join("Graphics");
+    for part in Path::new(&path).components() {
+        let Component::Normal(name) = part else {
+            return Err("Invalid image path".into());
+        };
+        let exact = found.join(name);
+        found = if exact.exists() {
+            exact
+        } else {
+            let wanted = name.to_string_lossy().to_lowercase();
+            let stem = wanted.strip_suffix(".png");
+            let names: Vec<_> = fs::read_dir(&found).map_err(|_| "Image not found")?.flatten()
+                .map(|entry| (entry.file_name().to_string_lossy().to_lowercase(), entry.path())).collect();
+            // Callers only know a picture by its name, and a few are not PNGs.
+            let other = |name: &str| name.rsplit_once('.')
+                .is_some_and(|(base, kind)| Some(base) == stem && matches!(kind, "jpg" | "jpeg" | "gif" | "bmp"));
+            names.iter().find(|(name, _)| *name == wanted)
+                .or_else(|| names.iter().find(|(name, _)| other(name)))
+                .ok_or("Image not found")?.1.clone()
+        };
+    }
+    let extension = found.extension().and_then(|e| e.to_str()).unwrap_or_default().to_lowercase();
+    let (file, mime) = checked_private_image_path(&found, &project, &extension)?;
+    let bytes = fs::read(file).map_err(|e| e.to_string())?;
+    Ok(format!("data:{mime};base64,{}", STANDARD.encode(bytes)))
+}
+
 /// A sound for the page to play itself, where there is no native player.
 #[derive(serde::Serialize)]
 pub struct ProjectSound {
@@ -1007,7 +1047,7 @@ pub async fn read_project_audio(
     asset_type: String,
     asset_name: String,
 ) -> Result<ProjectSound, String> {
-    crate::commands::util::validate_asset_name(&asset_name)?;
+    crate::commands::util::validate_sound_name(&asset_name)?;
     let project = canonicalize(&project_path).map_err(|e| e.to_string())?;
     let (base, directory, extensions) = crate::commands::util::asset_dirs(&asset_type)
         .filter(|(base, _, _)| *base == "Audio")

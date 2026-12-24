@@ -49,6 +49,7 @@ pub fn run() {
             list_tileset_names,
             preview_audio,
             read_project_audio,
+            read_project_graphic,
             stop_audio,
             is_audio_playing,
             load_script_list,

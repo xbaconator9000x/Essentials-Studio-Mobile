@@ -13,10 +13,11 @@
  * since all 48 patterns share the same property value.
  * Regular tiles (IDs 384+) use the tileset image as a single CSS background.
  */
-import { useState, useRef, useCallback, useEffect } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { renderAutotilePattern } from "../../../services/autotileData";
 import { loadImage } from "../../../services/imageLoader";
-import { graphicAssetUrl } from "../../../services/assetUrl";
+import { useGraphic } from "../../../hooks/useGraphic";
+import { usePhoneLayout } from "../../../hooks/usePhoneLayout";
 
 export type PropertyMode = "passage" | "passage_4dir" | "priorities" | "bush_flag" | "counter_flag" | "terrain_tags";
 
@@ -189,19 +190,25 @@ function Badge({ mode, value }: { mode: PropertyMode; value: number }) {
 /* ─── Value cycling helpers ───────────────────────────────────── */
 
 const HINT_TEXT: Record<PropertyMode, string> = {
-  passage:      "Click: toggle ○ passable / ✕ impassable",
-  passage_4dir: "Click: toggle direction — Right-click: cycle all",
-  priorities:   "Click: cycle 0-5 — Right-click: cycle backwards",
-  bush_flag:    "Click: toggle bush flag on/off",
-  counter_flag: "Click: toggle counter flag on/off",
-  terrain_tags: `Click: cycle 0-${MAX_TERRAIN_TAG} — Right-click: cycle backwards`,
+  passage:      "Tap a tile to block or open it. ○ can be walked on, ✕ cannot.",
+  passage_4dir: "Tap near an edge of a tile to block or open that side.",
+  priorities:   "Tap to raise the priority, from 0 to 5. Above 0 draws over the player.",
+  bush_flag:    "Tap tiles that hide the player's feet, such as tall grass.",
+  counter_flag: "Tap tiles the player can talk across, such as shop counters.",
+  terrain_tags: "Tap to go to the next terrain tag.",
 };
 
-/** Forward-cycle a value for left-click */
-function cycleForward(mode: PropertyMode, val: number): number {
+/** The passage bit for the side of a tile nearest a point measured from its centre. */
+export function tappedSide(x: number, y: number): number {
+  if (Math.abs(x) > Math.abs(y)) return x < 0 ? DIR_LEFT : DIR_RIGHT;
+  return y < 0 ? DIR_UP : DIR_DOWN;
+}
+
+/** Forward-cycle a value for left-click. The higher passage bits are the bush and counter flags, so they stay. */
+export function cycleForward(mode: PropertyMode, val: number): number {
   switch (mode) {
-    case "passage":      return (val & 0x0F) === 0x0F ? 0 : 0x0F;
-    case "passage_4dir": return (val & 0x0F) === 0x0F ? 0 : 0x0F; // toggle all
+    case "passage":      return (val & 0x0F) === 0x0F ? val & ~0x0F : val | 0x0F;
+    case "passage_4dir": return (val & 0x0F) === 0x0F ? val & ~0x0F : val | 0x0F; // toggle all
     case "priorities":   return ((val ?? 0) + 1) % 6;
     case "bush_flag":    return val ? 0 : 1;
     case "counter_flag": return val ? 0 : 1;
@@ -212,14 +219,14 @@ function cycleForward(mode: PropertyMode, val: number): number {
 /** Backward-cycle a value for right-click */
 function cycleBackward(mode: PropertyMode, val: number): number {
   switch (mode) {
-    case "passage":      return (val & 0x0F) === 0x0F ? 0 : 0x0F;
+    case "passage":      return (val & 0x0F) === 0x0F ? val & ~0x0F : val | 0x0F;
     case "passage_4dir": {
       // Cycle individual direction bits: toggle each direction one at a time
       const cycle = [0, DIR_DOWN, DIR_LEFT, DIR_RIGHT, DIR_UP,
                      DIR_DOWN | DIR_LEFT, DIR_DOWN | DIR_RIGHT, DIR_UP | DIR_LEFT, DIR_UP | DIR_RIGHT,
                      DIR_DOWN | DIR_UP, DIR_LEFT | DIR_RIGHT, 0x0F];
       const idx = cycle.indexOf(val & 0x0F);
-      return cycle[(idx + 1) % cycle.length];
+      return (val & ~0x0F) | cycle[(idx + 1) % cycle.length];
     }
     case "priorities":   return ((val ?? 0) - 1 + 6) % 6;
     case "bush_flag":    return val ? 0 : 1;
@@ -265,7 +272,7 @@ function useAutotileImages(projectPath?: string, autotileNames?: string[]): (HTM
  * Renders an autotile pattern directly to a canvas element.
  * Avoids toDataURL() entirely — no CORS taint issues.
  */
-function AutotileCanvas({ img }: { img: HTMLImageElement | null }) {
+function AutotileCanvas({ img, size }: { img: HTMLImageElement | null; size: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const canvas = ref.current;
@@ -283,7 +290,7 @@ function AutotileCanvas({ img }: { img: HTMLImageElement | null }) {
       width={32}
       height={32}
       style={{
-        position: "absolute", inset: 0,
+        position: "absolute", inset: 0, width: size, height: size,
         imageRendering: "pixelated",
         pointerEvents: "none",
       }}
@@ -303,21 +310,36 @@ export function TilePropertyEditor({ data, mode, projectPath, tilesetName, autot
 
   const autotileImages = useAutotileImages(projectPath, autotileNames);
 
-  const tilesetBgUrl = (projectPath && tilesetName)
-    ? `url("${graphicAssetUrl(projectPath, "Tilesets", tilesetName)}")`
-    : undefined;
+  const tilesetImage = useGraphic(projectPath ?? "", projectPath && tilesetName ? `Tilesets/${tilesetName}.png` : null);
+  const tilesetBgUrl = tilesetImage ? `url("${tilesetImage}")` : undefined;
+
+  // Fill the width of a phone, so that each tile is big enough to tap.
+  const phone = usePhoneLayout();
+  const [cell, setCell] = useState(CELL_SIZE);
+  useLayoutEffect(() => {
+    const box = containerRef.current;
+    if (!box || !phone) { setCell(CELL_SIZE); return; }
+    const fit = () => { if (box.clientWidth) setCell(Math.max(CELL_SIZE, Math.floor(box.clientWidth / COLS))); };
+    fit();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(fit);
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [phone]);
+
+  /** What a tap does to one tile. For directions it flips the side that was tapped. */
+  const tapped = useCallback((event: React.MouseEvent, value: number) => {
+    if (mode !== "passage_4dir") return cycleForward(mode, value);
+    const box = event.currentTarget.getBoundingClientRect();
+    return value ^ tappedSide(event.clientX - box.left - box.width / 2, event.clientY - box.top - box.height / 2);
+  }, [mode]);
 
   /** Left-click handler for regular tiles */
-  const handleClick = useCallback((index: number) => {
+  const handleClick = useCallback((event: React.MouseEvent, index: number) => {
     const copy = [...data];
-    if (mode === "passage_4dir") {
-      // In 4-dir mode, left-click cycles through individual directions
-      copy[index] = cycleBackward(mode, copy[index] ?? 0);
-    } else {
-      copy[index] = cycleForward(mode, copy[index] ?? 0);
-    }
+    copy[index] = tapped(event, copy[index] ?? 0);
     onChange(copy);
-  }, [data, mode, onChange]);
+  }, [data, tapped, onChange]);
 
   /** Right-click handler for regular tiles */
   const handleRightClick = useCallback((e: React.MouseEvent, index: number) => {
@@ -328,17 +350,15 @@ export function TilePropertyEditor({ data, mode, projectPath, tilesetName, autot
   }, [data, mode, onChange]);
 
   /** Left-click for autotile slots — updates all 48 entries */
-  const handleAutotileClick = useCallback((slot: number) => {
+  const handleAutotileClick = useCallback((event: React.MouseEvent, slot: number) => {
     const copy = [...data];
     const startIdx = slot * AUTOTILE_SLOT_SIZE;
-    const newVal = mode === "passage_4dir"
-      ? cycleBackward(mode, copy[startIdx] ?? 0)
-      : cycleForward(mode, copy[startIdx] ?? 0);
+    const newVal = tapped(event, copy[startIdx] ?? 0);
     for (let i = startIdx; i < startIdx + AUTOTILE_SLOT_SIZE && i < copy.length; i++) {
       copy[i] = newVal;
     }
     onChange(copy);
-  }, [data, mode, onChange]);
+  }, [data, tapped, onChange]);
 
   /** Right-click for autotile slots — updates all 48 entries */
   const handleAutotileRightClick = useCallback((e: React.MouseEvent, slot: number) => {
@@ -356,17 +376,17 @@ export function TilePropertyEditor({ data, mode, projectPath, tilesetName, autot
     return <div style={{ fontSize: 11, color: "var(--color-overlay0)", padding: 4 }}>No tile data available</div>;
   }
 
-  const gridWidth = COLS * CELL_SIZE;
+  const gridWidth = COLS * cell;
 
   return (
     <div>
-      <div style={{ fontSize: 10, color: "var(--color-overlay0)", marginBottom: 4 }}>
-        {HINT_TEXT[mode]}
+      <div style={{ fontSize: phone ? 14 : 11, color: "var(--color-subtext0)", marginBottom: 6 }}>
+        {HINT_TEXT[mode]}{!phone && (mode === "priorities" || mode === "terrain_tags") ? " Right-click goes back." : ""}
       </div>
       <div
         ref={containerRef}
         style={{
-          maxHeight: 14 * CELL_SIZE + 2,
+          maxHeight: phone ? "70dvh" : 14 * cell + 2,
           overflowY: "auto",
           border: "1px solid var(--color-surface0)",
           borderRadius: 3,
@@ -376,7 +396,7 @@ export function TilePropertyEditor({ data, mode, projectPath, tilesetName, autot
         {/* Autotile section — one cell per slot */}
         <div style={{
           padding: "2px 6px",
-          fontSize: 9, fontWeight: 600,
+          fontSize: 12, fontWeight: 600,
           color: "var(--color-overlay0)", background: "var(--color-mantle)",
           borderBottom: "1px solid var(--color-surface0)",
           textTransform: "uppercase", letterSpacing: 0.5,
@@ -395,23 +415,23 @@ export function TilePropertyEditor({ data, mode, projectPath, tilesetName, autot
             return (
               <div key={slot} style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
                 <div
-                  onClick={() => handleAutotileClick(slot)}
+                  onClick={(event) => handleAutotileClick(event, slot)}
                   onContextMenu={(e) => handleAutotileRightClick(e, slot)}
                   onMouseEnter={() => setHoveredIdx(-(slot + 1))}
                   onMouseLeave={() => setHoveredIdx(null)}
                   style={{
-                    width: CELL_SIZE, height: CELL_SIZE,
+                    width: cell, height: cell,
                     position: "relative", cursor: "pointer",
                     border: isHovered ? "1px solid var(--color-blue)" : "1px solid var(--color-surface0)",
                     boxSizing: "border-box",
                   }}
                 >
-                  <AutotileCanvas img={atImage} />
+                  <AutotileCanvas img={atImage} size={cell} />
                   <Badge mode={mode} value={val} />
                 </div>
                 <div style={{
-                  fontSize: 7, color: "var(--color-surface2)",
-                  textAlign: "center", width: CELL_SIZE,
+                  fontSize: 10, color: "var(--color-subtext0)",
+                  textAlign: "center", width: cell,
                   overflow: "hidden", textOverflow: "ellipsis",
                   whiteSpace: "nowrap", padding: "1px 0",
                 }}>
@@ -427,7 +447,7 @@ export function TilePropertyEditor({ data, mode, projectPath, tilesetName, autot
           <div>
             <div style={{
               padding: "3px 6px",
-              fontSize: 9, fontWeight: 600,
+              fontSize: 12, fontWeight: 600,
               color: "var(--color-blue)", background: "var(--color-mantle)",
               borderBottom: "1px solid var(--color-surface0)",
               borderTop: "1px solid var(--color-surface1)",
@@ -437,23 +457,23 @@ export function TilePropertyEditor({ data, mode, projectPath, tilesetName, autot
             </div>
             <div style={{ display: "flex" }}>
               {/* Row number gutter */}
-              <div style={{ flexShrink: 0, width: 28 }}>
+              {!phone && <div style={{ flexShrink: 0, width: 28 }}>
                 {Array.from({ length: regularTileRows }, (_, ri) => (
                   <div key={ri} style={{
-                    width: 28, height: CELL_SIZE,
+                    width: 28, height: cell,
                     display: "flex", alignItems: "center", justifyContent: "center",
-                    fontSize: 7, color: "var(--color-surface2)",
+                    fontSize: 10, color: "var(--color-subtext0)",
                     borderRight: "1px solid var(--color-surface0)",
                   }}>
                     {regularTileStartRow + ri}
                   </div>
                 ))}
-              </div>
+              </div>}
               {/* Tile grid with tileset as single background image */}
               <div style={{
                 position: "relative",
                 width: gridWidth,
-                height: regularTileRows * CELL_SIZE,
+                height: regularTileRows * cell,
                 backgroundImage: tilesetBgUrl,
                 backgroundSize: `${gridWidth}px auto`,
                 backgroundRepeat: "no-repeat",
@@ -470,15 +490,15 @@ export function TilePropertyEditor({ data, mode, projectPath, tilesetName, autot
                   return (
                     <div
                       key={ci}
-                      onClick={() => handleClick(index)}
+                      onClick={(event) => handleClick(event, index)}
                       onContextMenu={(e) => handleRightClick(e, index)}
                       onMouseEnter={() => setHoveredIdx(index)}
                       onMouseLeave={() => setHoveredIdx(null)}
                       style={{
                         position: "absolute",
-                        left: col * CELL_SIZE,
-                        top: row * CELL_SIZE,
-                        width: CELL_SIZE, height: CELL_SIZE,
+                        left: col * cell,
+                        top: row * cell,
+                        width: cell, height: cell,
                         cursor: "pointer",
                         border: isHovered ? "1px solid var(--color-blue)" : "1px solid rgba(49,50,68,0.5)",
                         boxSizing: "border-box",
@@ -495,7 +515,7 @@ export function TilePropertyEditor({ data, mode, projectPath, tilesetName, autot
       </div>
 
       {/* Status bar */}
-      <div style={{ fontSize: 10, color: "var(--color-overlay0)", marginTop: 2, display: "flex", justifyContent: "space-between" }}>
+      <div style={{ fontSize: 12, color: "var(--color-overlay0)", marginTop: 4, display: "flex", justifyContent: "space-between" }}>
         <span>{data.length} tiles ({rows} rows × {COLS} cols)</span>
         {hoveredIdx !== null && hoveredIdx < 0 && (
           <span>

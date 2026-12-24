@@ -16,22 +16,15 @@ import { RecordIdField } from "../shared/RecordIdField";
 import { ChipListEditor } from "../shared/ChipListEditor";
 import { CheckField, Field, IdInput, OptionSelect, inp } from "../shared/form";
 import type { BaseStats, TrainerEntry, TrainerTypeEntry, TrainerPokemon } from "../../../types/pbsEntityTypes";
-import { previewAudioSafe } from "../../../services/tauriApi";
-import { buildAssetUrl } from "../../../services/assetUrl";
+import { AssetPicker } from "../../shared/AssetPicker";
+import { ProjectGraphic } from "../../shared/ProjectGraphic";
 
 const getTrainerId = (t: TrainerEntry) => t.id;
 const newTrainerId = () => `new-trainer-${Date.now()}`;
 const getTypeId = (t: TrainerTypeEntry) => t.id;
 
 function TrainerTypeSprite({ projectPath, id }: { projectPath: string; id: string }) {
-  return (
-    <img
-      src={buildAssetUrl(`${projectPath}/Graphics/Trainers/${id}.png`)}
-      alt={id}
-      style={{ width: 32, height: 32, imageRendering: "pixelated", objectFit: "contain" }}
-      onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
-    />
-  );
+  return <ProjectGraphic projectPath={projectPath} path={`Trainers/${id}.png`} size={32} />;
 }
 
 const STATS = [["hp", "HP"], ["atk", "Atk"], ["def", "Def"], ["spa", "Sp. Atk"], ["spd", "Sp. Def"], ["spe", "Speed"]] as const;
@@ -349,6 +342,7 @@ export function TrainersPanel() {
 
       {/* Right detail */}
       <div style={{ flex: 1, overflow: "auto", padding: 16 }}>
+        {!selectedType && !selectedTrainer && <p className="pbs-empty">Choose a trainer or trainer type.</p>}
         {/* Trainer Type detail */}
         {selectedType && (
           <div style={{ display: "flex", flexDirection: "column", gap: 12, maxWidth: 480 }}>
@@ -357,14 +351,14 @@ export function TrainersPanel() {
               <span style={{ fontSize: 15, fontWeight: 700, color: "var(--color-text)" }}>{selectedType.name}</span>
             </div>
 
-            <div style={{ display: "flex", gap: 12 }}>
+            <div className="pbs-field-row" style={{ display: "flex", gap: 12 }}>
               <RecordIdField kind="trainerType" id={selectedType.id} taken={typesEditor.items.map(getTypeId)}
                 onChange={(id) => { typesEditor.update(selectedType.id, { id }); setSelectedTypeId(id); }} />
               <Field label="Name">
                 <input value={selectedType.name} onChange={(e) => typesEditor.update(selectedType.id, { name: e.target.value })} style={inp} />
               </Field>
             </div>
-            <div style={{ display: "flex", gap: 12 }}>
+            <div className="pbs-field-row" style={{ display: "flex", gap: 12 }}>
               <Field label="Gender">
                 <OptionSelect value={selectedType.gender} options={["Male", "Female", "Unknown"]} onChange={(gender) => typesEditor.update(selectedType.id, { gender })} />
               </Field>
@@ -381,15 +375,8 @@ export function TrainersPanel() {
               const labels: Record<string, string> = { battleBGM: "Battle BGM", victoryBGM: "Victory BGM", introBGM: "Intro BGM" };
               return (
                 <Field key={key} label={labels[key]}>
-                  <div style={{ display: "flex", gap: 6 }}>
-                    <input value={selectedType[key] ?? ""} onChange={(e) => typesEditor.update(selectedType.id, { [key]: e.target.value || undefined })} style={{ ...inp, flex: 1 }} />
-                    {selectedType[key] && (
-                      <button
-                        onClick={() => previewAudioSafe(projectPath, "BGM", selectedType[key]!, 0.8)}
-                        style={{ padding: "4px 8px", fontSize: 11, background: "var(--color-blue)", color: "#fff", border: "none", borderRadius: 4, cursor: "pointer" }}
-                      >▶</button>
-                    )}
-                  </div>
+                  <AssetPicker projectPath={projectPath} assetType="BGM" label={labels[key]}
+                    value={selectedType[key] ?? ""} onChange={(name) => typesEditor.update(selectedType.id, { [key]: name || undefined })} />
                 </Field>
               );
             })}

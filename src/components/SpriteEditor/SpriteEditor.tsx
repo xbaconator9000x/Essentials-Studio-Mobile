@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { usePhoneLayout } from "../../hooks/usePhoneLayout";
+import { AssetSheet } from "../shared/AssetSheet";
 import { confirmEditor } from "../../services/editorDialog";
 import { clearImageCache, loadCharacterImage } from "../../services/imageLoader";
 import {
@@ -105,6 +107,8 @@ export function SpriteEditor({ projectPath, onClose, onSaved }: Props) {
   const { updateDirty } = useProjectSave();
   const [names, setNames] = useState<string[]>([]);
   const [spriteSearch, setSpriteSearch] = useState("");
+  const phone = usePhoneLayout();
+  const [choosingSprite, setChoosingSprite] = useState(false);
   const [listedProjectPath, setListedProjectPath] = useState<string | null>(null);
   const [selectedName, setSelectedName] = useState("");
   const [importedSpriteName, setImportedSpriteName] = useState<string | null>(null);
@@ -1645,6 +1649,12 @@ export function SpriteEditor({ projectPath, onClose, onSaved }: Props) {
               ))}
             </div>
             <div className="sprite-editor-quick-group" role="group" aria-label="Sprite assets" data-mobile-panel="assets">
+              {phone ? (
+                <button type="button" className="asset-choice" disabled={!selectedName || importedSpriteName !== null || dirty || loading || saving}
+                  aria-label={`Choose sprite: ${selectedName}`} onClick={() => setChoosingSprite(true)}>
+                  <span className="asset-choice-name">{selectedName || "No sprites"}</span><span aria-hidden="true">▾</span>
+                </button>
+              ) : (<>
               <input type="search" className="sprite-editor-quick-search"
                 aria-label="Quick filter project sprites" placeholder="Find sprite…"
                 value={spriteSearch} disabled={loading || saving}
@@ -1659,6 +1669,12 @@ export function SpriteEditor({ projectPath, onClose, onSaved }: Props) {
                 {filteredNames.map((name) => <option key={name} value={name}>{name}</option>)}
               </select>
               {spriteSearch.trim() && !filteredNames.length && <span role="status">No matching sprites</span>}
+              </>)}
+              {choosingSprite && (
+                <AssetSheet title="Choose a sprite" projectPath={projectPath} names={names} value={selectedName} source={{ folder: "Characters" }}
+                  onPick={(name) => { setChoosingSprite(false); if (name !== selectedName) selectProjectSprite(name); }}
+                  onClose={() => setChoosingSprite(false)} />
+              )}
               <label className={`sprite-editor-quick-import${dirty || saving ? " is-disabled" : ""}`}>
                 Import image
                 <input

@@ -8,7 +8,7 @@ import { DIRECTIONS } from "../../../services/pbsOptions";
 import type { MetadataEntry, PlayerChar } from "../../../types/pbsEntityTypes";
 import { ChipListEditor } from "../shared/ChipListEditor";
 import { previewAudioSafe } from "../../../services/tauriApi";
-import { buildAssetUrl } from "../../../services/assetUrl";
+import { ProjectGraphic } from "../../shared/ProjectGraphic";
 import { Field, OptionSelect, inp } from "../shared/form";
 
 const nextPlayer = (chars: PlayerChar[]): PlayerChar =>
@@ -130,14 +130,7 @@ function PlayerCharEditor({
 
 function TrainerSprite({ projectPath, id }: { projectPath: string; id: string }) {
   if (!id) return <span style={{ width: 32, height: 32, display: "inline-block" }} />;
-  return (
-    <img
-      src={buildAssetUrl(`${projectPath}/Graphics/Trainers/${id}.png`)}
-      alt={id}
-      style={{ width: 32, height: 32, imageRendering: "pixelated", objectFit: "contain", flexShrink: 0 }}
-      onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
-    />
-  );
+  return <ProjectGraphic projectPath={projectPath} path={`Trainers/${id}.png`} size={32} />;
 }
 
 export function SettingsPanel() {

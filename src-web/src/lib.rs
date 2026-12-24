@@ -96,6 +96,7 @@ fn run(command: &str, mut args: Value) -> Result<Value, String> {
         write_raw_pbs_file(project_path, filename, content);
         load_map_events(project_path, map_id);
         load_all_script_sources(project_path);
+        read_project_graphic(project_path, path);
         read_project_audio(project_path, asset_type, asset_name);
         rename_record_assets(project_path, kind, from, to, apply);
         } with app {

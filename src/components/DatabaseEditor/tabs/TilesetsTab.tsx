@@ -163,24 +163,15 @@ export function TilesetsTab({ projectPath }: Props) {
                   <div className="db-field"><span className="db-field-label">SY</span><input type="number" value={t.fog_sy} onChange={e => u({ fog_sy: +e.target.value })} /></div>
                 </div>
               </div>
-              <div className="db-column">
+              <div className="db-column db-column--main">
                 <div className="db-section">
                   <div className="db-section-title">Tile Properties</div>
-                  <div style={{ display: "flex", gap: 2, marginBottom: 6, flexWrap: "wrap" }}>
+                  <div className="db-modes" role="group" aria-label="Tile property">
                     {TILE_TABS.map(({ mode, label }) => (
                       <button
                         key={mode}
                         onClick={() => setTileTab(mode)}
-                        style={{
-                          padding: "3px 8px",
-                          fontSize: 10,
-                          fontWeight: tileTab === mode ? 600 : 400,
-                          background: tileTab === mode ? "var(--color-blue)" : "var(--color-surface0)",
-                          color: tileTab === mode ? "var(--color-base)" : "var(--color-subtext0)",
-                          border: "1px solid " + (tileTab === mode ? "var(--color-blue)" : "var(--color-surface1)"),
-                          borderRadius: 3,
-                          cursor: "pointer",
-                        }}
+                        aria-pressed={tileTab === mode}
                       >
                         {label}
                       </button>

@@ -2,7 +2,7 @@ import type { RpgAnimation, RpgAnimationTiming, RpgAudioFile } from "../../../ty
 import { useDatabase } from "../useDatabase";
 import { DatabaseListPanel } from "../DatabaseListPanel";
 import { useEditorRegistration } from "../../../context/ProjectSaveContext";
-import { AssetPicker } from "../controls/AssetPicker";
+import { AssetPicker, AudioAssetPicker } from "../controls/AssetPicker";
 import { AnimationFrameEditor } from "../controls/AnimationFrameEditor";
 import { AnimationPreviewCanvas } from "../controls/AnimationPreviewCanvas";
 import { useState } from "react";
@@ -123,7 +123,7 @@ export function AnimationsTab({ projectPath }: Props) {
                   {selTiming >= 0 && a.timings[selTiming] && (
                     <div style={{ marginTop: 8 }}>
                       <div className="db-field"><span className="db-field-label">Frame</span><input type="number" value={a.timings[selTiming].frame} min={0} onChange={e => updateTiming(selTiming, { frame: +e.target.value })} /></div>
-                      <div className="db-field"><span className="db-field-label">SE Name</span><input type="text" value={a.timings[selTiming].se?.name ?? ""} onChange={e => updateTiming(selTiming, { se: { ...(a.timings[selTiming].se ?? { name: "", volume: 80, pitch: 100 }), name: e.target.value } as RpgAudioFile })} /></div>
+                      <div className="db-field"><span className="db-field-label">SE Name</span><AudioAssetPicker projectPath={projectPath} assetType="SE" label="Sound" value={a.timings[selTiming].se?.name ?? ""} onChange={name => updateTiming(selTiming, { se: { ...(a.timings[selTiming].se ?? { name: "", volume: 80, pitch: 100 }), name } as RpgAudioFile })} /></div>
                       <div className="db-field"><span className="db-field-label">SE Volume</span><input type="number" value={a.timings[selTiming].se?.volume ?? 80} min={0} max={100} onChange={e => updateTiming(selTiming, { se: { ...(a.timings[selTiming].se ?? { name: "", volume: 80, pitch: 100 }), volume: +e.target.value } as RpgAudioFile })} /></div>
                       <div className="db-field"><span className="db-field-label">SE Pitch</span><input type="number" value={a.timings[selTiming].se?.pitch ?? 100} min={50} max={150} onChange={e => updateTiming(selTiming, { se: { ...(a.timings[selTiming].se ?? { name: "", volume: 80, pitch: 100 }), pitch: +e.target.value } as RpgAudioFile })} /></div>
                       <div className="db-field"><span className="db-field-label">Flash Scope</span>

@@ -1,5 +1,3 @@
-import { isWebApp } from "./runtime";
-
-export function supportsDirectProjectFolderOpen(userAgent: string): boolean {
-  return !isWebApp && !/Android/i.test(userAgent);
+export function supportsDirectProjectFolderOpen(userAgent: string, webApp = false): boolean {
+  return !webApp && !/Android/i.test(userAgent);
 }
