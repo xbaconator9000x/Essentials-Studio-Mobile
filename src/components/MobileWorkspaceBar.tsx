@@ -6,6 +6,7 @@ interface Props {
   section: MobileWorkspaceSection;
   projectName: string;
   mapName?: string | null;
+  mapSize?: { width: number; height: number } | null;
   dirtyCount: number;
   busy: boolean;
   editingEnabled: boolean;
@@ -17,15 +18,18 @@ interface Props {
 
 /** The strip along the top of a phone: what is open, whether it is saved, and Save and Export. */
 export function MobileWorkspaceBar({
-  section, projectName, mapName, dirtyCount, busy, editingEnabled,
+  section, projectName, mapName, mapSize = null, dirtyCount, busy, editingEnabled,
   onShowProjects, onToggleEditing, onSaveAll, onExportZip,
 }: Props) {
   const onMap = section === "maps";
   const title = onMap ? mapName || "Select a map" : projectName;
   const status = (
-    <span className={dirtyCount ? "app-mobile-workspace-dirty" : "app-mobile-workspace-clean"}
-      role="status" aria-live="polite" aria-atomic="true">
-      {dirtyCount ? `${dirtyCount} unsaved` : "Saved"}
+    <span className="app-mobile-workspace-status">
+      <span className={dirtyCount ? "app-mobile-workspace-dirty" : "app-mobile-workspace-clean"}
+        role="status" aria-live="polite" aria-atomic="true">
+        {dirtyCount ? `${dirtyCount} unsaved` : "Saved"}
+      </span>
+      {onMap && mapSize && <span> · {`${mapSize.width} × ${mapSize.height} tiles`}</span>}
     </span>
   );
   return (

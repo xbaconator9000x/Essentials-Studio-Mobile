@@ -26,6 +26,12 @@ describe("phone workspace bar", () => {
     for (const action of Object.values(actions)) expect(action).toHaveBeenCalledOnce();
   });
 
+  it("says how big the open map is", () => {
+    renderActions({ mapSize: { width: 30, height: 24 } });
+    expect(screen.getByText(/30 × 24 tiles/)).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toBe("2 unsaved");
+  });
+
   it("offers a way back to view only while editing", () => {
     renderActions({ editingEnabled: true });
     expect(button("Switch map to view mode").getAttribute("aria-pressed")).toBe("true");

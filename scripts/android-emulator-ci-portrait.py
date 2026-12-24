@@ -264,11 +264,12 @@ def map_canvas_tap_points(
     if len(bounds) != 1:
         raise AssertionError(f"Expected one accessible app-owned map canvas; found {bounds!r}")
 
-    dimensions = []
+    found = set()
     for text in owned_labels(nodes, package):
-        match = re.search(r"Map\s*\[\d+\]\s*(\d+)x(\d+)", text)
+        match = re.search(r"(\d+) × (\d+) tiles", text)
         if match:
-            dimensions.append(tuple(map(int, match.groups())))
+            found.add(tuple(map(int, match.groups())))
+    dimensions = list(found)
     if len(dimensions) != 1 or not (1 <= dimensions[0][0] <= 999
                                     and 1 <= dimensions[0][1] <= 999):
         raise AssertionError(f"Could not identify one map size in app-owned UI: {dimensions!r}")

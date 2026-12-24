@@ -1375,6 +1375,7 @@ function AppContent() {
           mapName={currentMapId !== null
             ? (project.map_infos[currentMapId]?.name ?? `Map ${String(currentMapId).padStart(3, "0")}`)
             : null}
+          mapSize={mapData && { width: mapData.width, height: mapData.height }}
           dirtyCount={dirtyCount}
           busy={loading || saving}
           editingEnabled={mobileEditEnabled}

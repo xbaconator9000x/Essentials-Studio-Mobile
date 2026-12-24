@@ -15,9 +15,8 @@
 .app-mobile-workspace-name { max-width: 100%; overflow: hidden; font-size: 14px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 button.app-mobile-workspace-name { display: flex; gap: 4px; min-height: 0; line-height: 1.3; padding: 0; border: 0; background: transparent; color: var(--color-text); text-align: left; }
 button.app-mobile-workspace-name > span:first-child { overflow: hidden; text-overflow: ellipsis; }
-.app-mobile-workspace-dirty, .app-mobile-workspace-clean { font-size: 11px; }
+.app-mobile-workspace-status { max-width: 100%; overflow: hidden; color: var(--color-subtext0); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
 .app-mobile-workspace-dirty { color: var(--color-accent); }
-.app-mobile-workspace-clean { color: var(--color-subtext0); }
 .app-mobile-workspace-actions { display: flex; flex: 0 0 auto; gap: 6px; }
 .app-mobile-workspace-actions > button, .app-mobile-workspace-edit {
   min-height: 40px;

@@ -62,8 +62,7 @@ class AndroidEmulatorHarnessTests(unittest.TestCase):
             {"package": package, "content-desc": "Map tile editing canvas",
              "class": "android.view.View", "enabled": "true",
              "bounds": "[0,709][1080,2120]"},
-            # The actual WebView combines 2x2 and Layer in one text node.
-            {"package": package, "text": "Map [001] 2x2Layer 1/3Tile: 393"},
+            {"package": package, "text": "Saved · 2 × 2 tiles"},
         ]
         points = harness.map_canvas_tap_points(nodes, package, 440)
         self.assertEqual(points, [(132, 841), (132, 753), (44, 841), (44, 753)])
@@ -82,7 +81,7 @@ class AndroidEmulatorHarnessTests(unittest.TestCase):
     def test_small_native_map_tile_centres_use_live_density_and_map_size(self):
         package = "com.xbaconator.essentialsstudiomobile"
         nodes = [
-            {"package": package, "text": "Map [042] 1x3Layer 2/3Tile: 385"},
+            {"package": package, "text": "1 unsaved · 1 × 3 tiles"},
             {"package": package, "content-desc": "Map tile editing canvas",
              "bounds": "[12,400][400,1100]"},
         ]
