@@ -1,0 +1,40 @@
+.map-phone-bar { display: flex; flex: 0 0 auto; align-items: center; gap: 4px; box-sizing: border-box; height: 44px; padding: 3px max(6px, env(safe-area-inset-right)) 3px max(6px, env(safe-area-inset-left)); border-bottom: 1px solid var(--color-surface0); background: var(--color-base); }
+.map-phone-layers { display: flex; flex: 1; min-width: 0; max-width: 420px; padding: 2px; border-radius: 12px; background: var(--color-surface0); }
+.map-phone-bar > .map-phone-icon:nth-child(2) { margin-left: auto; }
+.map-phone-layers button { flex: 1 1 0; min-width: 0; height: 34px; padding: 0 4px; border: 0; border-radius: 10px; background: transparent; color: var(--color-text); font-size: 14px; }
+.map-phone-layers button:nth-child(4) { flex-grow: 1.7; }
+.map-phone-layers button[aria-pressed="true"] { background: var(--color-base); color: var(--color-accent); font-weight: 600; }
+.map-phone-layers .is-hidden-layer { opacity: 0.45; text-decoration: line-through; }
+.map-phone-icon { display: flex; flex: 0 0 44px; align-items: center; justify-content: center; height: 38px; padding: 0; border: 0; border-radius: 12px; background: transparent; color: var(--color-text); }
+.map-phone-icon[aria-expanded="true"] { background: var(--color-blue-bg); color: var(--color-accent); }
+
+.map-sheet-switch { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; font-size: 16px; }
+.map-sheet-switch small { display: block; color: var(--color-subtext0); font-size: 13px; }
+.map-sheet-switch input { flex: 0 0 auto; width: 24px; height: 24px; accent-color: var(--color-accent); }
+.map-sheet-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.map-sheet-buttons + .map-sheet-buttons { margin-top: 8px; }
+.map-sheet-buttons button { flex: 1 1 calc(50% - 4px); min-height: 46px; padding: 0 10px; border: 0; border-radius: 12px; background: var(--color-surface0); color: var(--color-text); font-size: 15px; }
+.map-sheet-buttons button:disabled { opacity: 0.4; }
+.map-sheet-zoom { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.map-sheet-zoom input { flex: 1; min-width: 0; min-height: 40px; accent-color: var(--color-accent); }
+.map-sheet-zoom output { min-width: 48px; text-align: right; }
+.map-sheet-offset { display: flex; gap: 12px; margin-bottom: 8px; }
+.map-sheet-offset label { display: flex; flex: 1; align-items: center; gap: 8px; min-width: 0; font-size: 15px; }
+.map-sheet-offset input { flex: 1; box-sizing: border-box; width: 0; min-width: 0; min-height: 44px; padding: 0 12px; border: 1px solid var(--color-surface1); border-radius: 10px; background: var(--color-mantle); color: var(--color-text); font-size: 16px; }
+
+/* On its side a phone is short, so the tools move to a column beside the map. */
+@media (max-width: 900px) and (orientation: landscape) {
+  .map-editor.map-editor--phone { display: grid; grid-template: "bar bar" auto "map dock" minmax(0, 1fr) / minmax(0, 1fr) auto; }
+  .map-editor--phone > .map-phone-bar { grid-area: bar; }
+  .map-editor--phone > .map-editor-canvas-container { grid-area: map; min-height: 0; }
+  .map-editor--phone > .map-paint-dock-host { grid-area: dock; border-top: 0; border-left: 1px solid var(--color-surface0); }
+  .map-editor--phone .map-paint-dock { height: 100%; padding: 4px; }
+  .map-editor--phone .paint-dock-primary { display: grid; grid-template-columns: repeat(2, 56px); align-content: space-evenly; height: 100%; }
+  .map-editor--phone .paint-dock-divider { display: none; }
+  .map-editor--phone .paint-dock-btn { min-height: 46px; }
+  .map-editor--phone .paint-dock-extra { top: 0; right: 100%; bottom: 0; left: auto; display: grid; grid-template-columns: repeat(2, 56px); align-content: space-evenly; border-top: 0; border-left: 1px solid var(--color-surface0); }
+  .map-editor--phone .paint-dock-hint { top: auto; display: flex; width: max-content; }
+  .map-editor--phone .map-view-dock { flex-direction: column; justify-content: center; gap: 12px; width: 112px; }
+  .map-editor--phone .map-view-dock button { padding: 0 12px; }
+  .map-editor--phone .map-phone-message { right: calc(100% + 8px); bottom: 8px; left: auto; max-width: 60vw; transform: none; }
+}

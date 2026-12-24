@@ -77,7 +77,7 @@ export function PageProperties({ page, onUpdatePage, projectPath, switchNames, v
             names={variableNames}
             label="Variable ID"
           />
-          <span style={{ color: "#8c8fa1", fontSize: 10 }}>&gt;=</span>
+          <span style={{ color: "var(--color-overlay0)", fontSize: 10 }}>&gt;=</span>
           <NumberInput label="Minimum variable value" value={page.condition.variable_value} onChange={(v) => updateCondition("variable_value", v)} />
         </EditableCondition>
         <EditableCondition
@@ -138,7 +138,7 @@ export function PageProperties({ page, onUpdatePage, projectPath, switchNames, v
               </button>
             </div>
             <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-              <span style={{ fontSize: 10, color: "#8c8fa1" }}>Dir:</span>
+              <span style={{ fontSize: 10, color: "var(--color-overlay0)" }}>Dir:</span>
               <select
                 className="prop-select"
                 aria-label="Character facing direction"
@@ -150,7 +150,7 @@ export function PageProperties({ page, onUpdatePage, projectPath, switchNames, v
                 <option value={6}>Right</option>
                 <option value={8}>Up</option>
               </select>
-              <span style={{ fontSize: 10, color: "#8c8fa1" }}>Opacity:</span>
+              <span style={{ fontSize: 10, color: "var(--color-overlay0)" }}>Opacity:</span>
               <NumberInput label="Character opacity" value={page.graphic.opacity} onChange={(v) => updateGraphic("opacity", v)} min={0} max={255} />
             </div>
           </div>
@@ -245,7 +245,7 @@ export function PageProperties({ page, onUpdatePage, projectPath, switchNames, v
                   )
                 )}
                 {page.move_route.list.length > 6 && (
-                  <div className="move-route-item" style={{ color: "#8c8fa1" }}>
+                  <div className="move-route-item" style={{ color: "var(--color-overlay0)" }}>
                     ...and {page.move_route.list.length - 6} more
                   </div>
                 )}

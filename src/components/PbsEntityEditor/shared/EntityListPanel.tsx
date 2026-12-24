@@ -78,11 +78,11 @@ export function EntityListPanel<T>({
     <div className="pbs-entity-list" style={{
       width: 220, flexShrink: 0,
       display: "flex", flexDirection: "column",
-      borderRight: "1px solid #ccd0da",
-      background: "#e6e9ef",
+      borderRight: "1px solid var(--color-surface0)",
+      background: "var(--color-mantle)",
     }}>
       {/* Search */}
-      <div style={{ padding: "6px 8px", borderBottom: "1px solid #ccd0da" }}>
+      <div style={{ padding: "6px 8px", borderBottom: "1px solid var(--color-surface0)" }}>
         <input
           value={search}
           aria-label="Search records"
@@ -90,8 +90,8 @@ export function EntityListPanel<T>({
           placeholder="Search..."
           style={{
             width: "100%", padding: "3px 6px", fontSize: 11,
-            border: "1px solid #ccd0da", borderRadius: 3,
-            background: "#fff", color: "#4c4f69", boxSizing: "border-box",
+            border: "1px solid var(--color-surface0)", borderRadius: 3,
+            background: "var(--color-card)", color: "var(--color-text)", boxSizing: "border-box",
           }}
         />
       </div>
@@ -100,10 +100,10 @@ export function EntityListPanel<T>({
       <div ref={listRef} style={{ flex: 1, overflowY: "auto" }}
         onScroll={(e) => setView({ top: e.currentTarget.scrollTop, height: e.currentTarget.clientHeight || 1000 })}>
         {loading && (
-          <div style={{ padding: 12, fontSize: 11, color: "#8c8fa1" }}>Loading...</div>
+          <div style={{ padding: 12, fontSize: 11, color: "var(--color-overlay0)" }}>Loading...</div>
         )}
         {!loading && filtered.length === 0 && (
-          <div style={{ padding: 12, fontSize: 11, color: "#8c8fa1" }}>
+          <div style={{ padding: 12, fontSize: 11, color: "var(--color-overlay0)" }}>
             {search ? "No matches." : "Empty."}
           </div>
         )}
@@ -126,8 +126,8 @@ export function EntityListPanel<T>({
                 boxSizing: "border-box", overflow: "hidden",
                 display: "flex", alignItems: "center", gap: 6,
                 padding: "0 8px", cursor: "pointer",
-                background: isSelected ? "#1e66f5" : "transparent",
-                color: isSelected ? "#fff" : "#4c4f69",
+                background: isSelected ? "var(--color-blue)" : "transparent",
+                color: isSelected ? "#fff" : "var(--color-text)",
                 fontSize: 11,
               }}
             >
@@ -149,7 +149,7 @@ export function EntityListPanel<T>({
                 }}
                 style={{
                   background: "none", border: "none", cursor: "pointer",
-                  color: isSelected ? "rgba(255,255,255,0.6)" : "#acb0be",
+                  color: isSelected ? "rgba(255,255,255,0.6)" : "var(--color-surface2)",
                   fontSize: 13, padding: "0 2px", lineHeight: 1, flexShrink: 0,
                 }}
               >
@@ -162,14 +162,14 @@ export function EntityListPanel<T>({
       </div>
 
       {/* Add button */}
-      {onAdd && (<div className="pbs-entity-add-row" style={{ padding: "6px 8px", borderTop: "1px solid #ccd0da", display: "flex", flexDirection: "column", gap: 6 }}>
+      {onAdd && (<div className="pbs-entity-add-row" style={{ padding: "6px 8px", borderTop: "1px solid var(--color-surface0)", display: "flex", flexDirection: "column", gap: 6 }}>
         {addControl}
         <button
           className="pbs-entity-add"
           onClick={onAdd}
           style={{
             width: "100%", padding: "4px 0", fontSize: 11,
-            background: "#1e66f5", color: "#fff", border: "none",
+            background: "var(--color-blue)", color: "#fff", border: "none",
             borderRadius: 3, cursor: "pointer",
           }}
         >

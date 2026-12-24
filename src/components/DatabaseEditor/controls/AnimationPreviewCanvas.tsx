@@ -232,13 +232,13 @@ export function AnimationPreviewCanvas({
         style={{
           width: CANVAS_WIDTH,
           height: CANVAS_HEIGHT,
-          border: "1px solid #ccd0da",
+          border: "1px solid var(--color-surface0)",
           borderRadius: 3,
-          background: "#dce0e8",
+          background: "var(--color-crust)",
         }}
       />
       {!animationName && (
-        <div style={{ fontSize: 10, color: "#8c8fa1", marginTop: 2 }}>
+        <div style={{ fontSize: 10, color: "var(--color-overlay0)", marginTop: 2 }}>
           Select an animation graphic to preview frames
         </div>
       )}

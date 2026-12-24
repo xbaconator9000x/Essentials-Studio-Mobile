@@ -39,9 +39,9 @@ export function FormsTab({
   return (
     <div className="pbs-forms" style={{ display: "flex", gap: 12, minHeight: 300 }}>
       {/* Form list */}
-      <div className="pbs-form-list" style={{ width: 140, flexShrink: 0, display: "flex", flexDirection: "column", border: "1px solid #ccd0da", borderRadius: 4, overflow: "hidden" }}>
+      <div className="pbs-form-list" style={{ width: 140, flexShrink: 0, display: "flex", flexDirection: "column", border: "1px solid var(--color-surface0)", borderRadius: 4, overflow: "hidden" }}>
         <div style={{ flex: 1, overflowY: "auto" }}>
-          {forms.length === 0 && <div style={{ padding: 8, fontSize: 11, color: "#8c8fa1" }}>No forms.</div>}
+          {forms.length === 0 && <div style={{ padding: 8, fontSize: 11, color: "var(--color-overlay0)" }}>No forms.</div>}
           {forms.map((f, i) => (
             <div
               key={f.formNumber}
@@ -49,17 +49,17 @@ export function FormsTab({
               onClick={() => setSelectedIdx(i)}
               style={{
                 display: "flex", alignItems: "center", padding: "5px 8px", cursor: "pointer",
-                background: i === selectedIdx ? "#1e66f5" : "transparent",
-                color: i === selectedIdx ? "#fff" : "#4c4f69", fontSize: 11,
+                background: i === selectedIdx ? "var(--color-blue)" : "transparent",
+                color: i === selectedIdx ? "#fff" : "var(--color-text)", fontSize: 11,
               }}
             >
               <span style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{f.formNumber}. {f.formName || "Unnamed"}</span>
-              <button className="pbs-row-remove" aria-label={`Remove ${f.formName || `form ${f.formNumber}`}`} onClick={(e) => { e.stopPropagation(); removeForm(i); }} style={{ background: "none", border: "none", cursor: "pointer", color: i === selectedIdx ? "rgba(255,255,255,0.6)" : "#acb0be", fontSize: 13 }}>×</button>
+              <button className="pbs-row-remove" aria-label={`Remove ${f.formName || `form ${f.formNumber}`}`} onClick={(e) => { e.stopPropagation(); removeForm(i); }} style={{ background: "none", border: "none", cursor: "pointer", color: i === selectedIdx ? "rgba(255,255,255,0.6)" : "var(--color-surface2)", fontSize: 13 }}>×</button>
             </div>
           ))}
         </div>
-        <div style={{ padding: "4px 6px", borderTop: "1px solid #ccd0da" }}>
-          <button className="pbs-add-button" onClick={addForm} style={{ width: "100%", padding: "3px 0", fontSize: 10, background: "#1e66f5", color: "#fff", border: "none", borderRadius: 3, cursor: "pointer" }}>+ Add Form</button>
+        <div style={{ padding: "4px 6px", borderTop: "1px solid var(--color-surface0)" }}>
+          <button className="pbs-add-button" onClick={addForm} style={{ width: "100%", padding: "3px 0", fontSize: 10, background: "var(--color-blue)", color: "#fff", border: "none", borderRadius: 3, cursor: "pointer" }}>+ Add Form</button>
         </div>
       </div>
 
@@ -89,7 +89,7 @@ export function FormsTab({
 
           {selected.baseStats !== undefined ? (
             <div>
-              <div style={{ fontSize: 11, fontWeight: 600, color: "#5c5f77", marginBottom: 4 }}>Base Stats Override</div>
+              <div style={{ fontSize: 11, fontWeight: 600, color: "var(--color-subtext1)", marginBottom: 4 }}>Base Stats Override</div>
               <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                 {(["hp","atk","def","spa","spd","spe"] as const).map((k) => (
                   <Field key={k} label={k.toUpperCase()}>
@@ -101,13 +101,13 @@ export function FormsTab({
                   </Field>
                 ))}
                 <div style={{ display: "flex", alignItems: "flex-end" }}>
-                  <button onClick={() => updateForm({ baseStats: undefined })} style={{ padding: "4px 8px", fontSize: 10, background: "none", border: "1px solid #ccd0da", borderRadius: 3, cursor: "pointer", color: "#fe640b" }}>Clear</button>
+                  <button onClick={() => updateForm({ baseStats: undefined })} style={{ padding: "4px 8px", fontSize: 10, background: "none", border: "1px solid var(--color-surface0)", borderRadius: 3, cursor: "pointer", color: "var(--color-peach)" }}>Clear</button>
                 </div>
               </div>
             </div>
           ) : (
             <button onClick={() => updateForm({ baseStats: { hp:45, atk:45, def:45, spa:45, spd:45, spe:45 } })}
-              style={{ alignSelf: "flex-start", fontSize: 10, padding: "3px 10px", background: "none", border: "1px dashed #ccd0da", borderRadius: 3, cursor: "pointer", color: "#8c8fa1" }}>
+              style={{ alignSelf: "flex-start", fontSize: 10, padding: "3px 10px", background: "none", border: "1px dashed var(--color-surface0)", borderRadius: 3, cursor: "pointer", color: "var(--color-overlay0)" }}>
               + Override Base Stats
             </button>
           )}
@@ -131,7 +131,7 @@ export function FormsTab({
       )}
 
       {!selected && forms.length === 0 && (
-        <div style={{ color: "#8c8fa1", fontSize: 12, alignSelf: "center" }}>No forms. Click "+ Add Form" to add one.</div>
+        <div style={{ color: "var(--color-overlay0)", fontSize: 12, alignSelf: "center" }}>No forms. Click "+ Add Form" to add one.</div>
       )}
     </div>
   );

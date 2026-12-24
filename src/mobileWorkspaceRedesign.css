@@ -45,23 +45,6 @@
     font-weight: 500;
     color: var(--color-subtext1);
   }
-  /* Settings is a compact tool launcher, not another project dashboard. */
-  .app-body--mobile-settings .app-mobile-settings {
-    padding: 8px 9px;
-    gap: 7px;
-  }
-  .app-mobile-settings > h1,
-  .app-mobile-settings > p,
-  .app-mobile-tools-section > p { display: none; }
-  .app-mobile-tools-section { padding-top: 0; border-top: 0; gap: 6px; }
-  .app-mobile-tools-section h2 { font-size: 13px; }
-  .app-mobile-tools-grid { gap: 5px; }
-  .app-mobile-tools-grid button {
-    min-height: 36px;
-    padding: 4px 6px;
-    font-size: 12px;
-    border-radius: 5px;
-  }
   .app-mobile-safety-note summary { min-height: 30px; font-size: 11px; }
 }
 
@@ -436,12 +419,12 @@
 .app-welcome-btn-sub { font-size: 12px; font-weight: 400; opacity: .85; }
 .app-welcome-card {
   margin: 0; padding: 10px 12px; border-radius: 10px;
-  background: var(--color-surface1); border: 1px solid var(--color-border, rgba(0,0,0,.12));
+  background: var(--color-base); border: 1px solid var(--color-border, rgba(0,0,0,.12));
   font-size: 14px;
 }
 .app-welcome-progress {
   position: relative; overflow: hidden; border-radius: 10px; min-height: 40px;
-  background: var(--color-surface1); display: grid; align-items: center; padding: 0 12px;
+  background: var(--color-base); display: grid; align-items: center; padding: 0 12px;
   font-size: 14px;
 }
 .app-welcome-progress-bar {
@@ -455,7 +438,7 @@
 }
 .app-welcome-steps li {
   counter-increment: step; position: relative; display: grid; gap: 2px;
-  padding: 10px 12px 10px 48px; border-radius: 12px; background: var(--color-surface1);
+  padding: 10px 12px 10px 48px; border-radius: 12px; background: var(--color-base);
   font-size: 14px; line-height: 1.35;
 }
 .app-welcome-steps li::before {
@@ -464,7 +447,8 @@
   background: var(--color-accent); color: #fff; font-weight: 700; font-size: 13px;
 }
 .app-welcome-steps li span { opacity: .8; }
-@media (prefers-reduced-motion: reduce) { .app-welcome-progress-bar { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .app-welcome-progress-bar { transition: none; }
+}
 .app-welcome-content .app-welcome-btn:not(.app-welcome-btn--primary) {
   background: transparent; color: var(--color-accent);
   border: 1.5px solid var(--color-accent);
@@ -603,4 +587,10 @@
   .db-bottom-bar, .pbs-entity-bottom-bar { min-height: 48px; }
   .db-save-btn, .db-cancel-btn, .pbs-entity-bottom-bar .pbs-btn { min-width: 76px; min-height: 40px; border-radius: 9px; font-size: 14px; }
   .script-code-editor .cm-editor { font-size: 14px; }
+}
+
+/* On a map the tools are at the bottom, so messages go below the row of layers. */
+@media (max-width: 900px) {
+  .app--workspace .app-mobile-operation-feedback:has(~ .app-body--mobile-maps) { top: 98px; bottom: auto; }
+  html.platform-android .app--workspace .app-mobile-operation-feedback:has(~ .app-body--mobile-maps) { top: calc(98px + max(env(safe-area-inset-top, 0px), 28px)); }
 }

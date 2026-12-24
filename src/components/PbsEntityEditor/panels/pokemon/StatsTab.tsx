@@ -13,30 +13,30 @@ export function StatsTab({ stats, onChange }: { stats: BaseStats; onChange: (s: 
         <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 8 }}>
           {STAT_KEYS.map((key, i) => (
             <div key={key} style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <span style={{ width: 32, fontSize: 11, fontWeight: 600, color: "#5c5f77", textAlign: "right" }}>{STAT_LABELS[i]}</span>
+              <span style={{ width: 32, fontSize: 11, fontWeight: 600, color: "var(--color-subtext1)", textAlign: "right" }}>{STAT_LABELS[i]}</span>
               <input
                 type="number"
                 min={1}
                 max={255}
                 value={stats[key]}
                 onChange={(e) => onChange({ ...stats, [key]: parseInt(e.target.value, 10) || 0 })}
-                style={{ width: 56, padding: "3px 6px", fontSize: 12, border: "1px solid #ccd0da", borderRadius: 3, background: "#fff", color: "#4c4f69", textAlign: "center" }}
+                style={{ width: 56, padding: "3px 6px", fontSize: 12, border: "1px solid var(--color-surface0)", borderRadius: 3, background: "var(--color-card)", color: "var(--color-text)", textAlign: "center" }}
               />
               <div style={{
                 height: 10, borderRadius: 5, overflow: "hidden",
-                background: "#e6e9ef", width: 120,
+                background: "var(--color-mantle)", width: 120,
               }}>
                 <div style={{
                   height: "100%", borderRadius: 5,
                   width: `${Math.min(100, (stats[key] / 255) * 100)}%`,
-                  background: stats[key] >= 100 ? "#40a02b" : stats[key] >= 60 ? "#df8e1d" : "#d20f39",
+                  background: stats[key] >= 100 ? "var(--color-green)" : stats[key] >= 60 ? "var(--color-yellow)" : "var(--color-red)",
                 }} />
               </div>
-              <span style={{ fontSize: 10, color: "#8c8fa1", width: 28 }}>{stats[key]}</span>
+              <span style={{ fontSize: 10, color: "var(--color-overlay0)", width: 28 }}>{stats[key]}</span>
             </div>
           ))}
         </div>
-        <div style={{ fontSize: 11, color: "#8c8fa1" }}>Total: <strong>{total}</strong></div>
+        <div style={{ fontSize: 11, color: "var(--color-overlay0)" }}>Total: <strong>{total}</strong></div>
       </div>
       <RadarChart stats={stats} />
     </div>

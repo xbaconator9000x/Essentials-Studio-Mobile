@@ -16,6 +16,7 @@ import {
 } from "../types";
 import { AUTOTILE_RECTS } from "./autotileData";
 import { effectiveBlockedPassageMask } from "./mapPassability";
+import { isDarkTheme } from "./theme";
 
 /**
  * Debug instrumentation toggle. Off by default so production builds carry no
@@ -152,7 +153,7 @@ export class MapRenderer {
     const endY = Math.min(this.mapHeight, Math.ceil(viewportY + canvasH / tileSize));
 
     // Clear canvas
-    this.ctx.fillStyle = "#e0e2ea";
+    this.ctx.fillStyle = isDarkTheme() ? "#181825" : "#e0e2ea";
     this.ctx.fillRect(0, 0, canvasW, canvasH);
 
     // Render tiles — non-active layers are dimmed so the active layer stands out

@@ -400,7 +400,7 @@
 }
 
 .sprite-editor-dirty {
-  color: #df8e1d;
+  color: var(--color-yellow);
   font-size: 12px;
 }
 

@@ -30,6 +30,6 @@ html.platform-android .map-position { padding-top: max(env(safe-area-inset-top, 
 .map-position-map-area canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
 .map-position-event, .map-position-marker { position: absolute; box-sizing: border-box; pointer-events: none; }
 .map-position-event { border: 2px solid rgba(255, 255, 255, .8); border-radius: 4px; background: rgba(30, 32, 48, .35); }
-.map-position-marker { border: 3px solid #fff; border-radius: 4px; outline: 3px solid #1e66f5; box-shadow: 0 0 0 6px rgba(30, 102, 245, .35); }
+.map-position-marker { border: 3px solid #fff; border-radius: 4px; outline: 3px solid var(--color-blue); box-shadow: 0 0 0 6px rgba(30, 102, 245, .35); }
 .map-position footer span { flex: 1; font-size: 15px; font-variant-numeric: tabular-nums; }
 .map-position footer button { font-size: 22px; }

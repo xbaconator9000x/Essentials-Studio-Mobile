@@ -29,7 +29,7 @@ function PokemonHeader({ header, projectPath }: { header: string; projectPath: s
   return (
     <div style={{
       display: "flex", alignItems: "center", gap: 12,
-      padding: "8px 12px", background: "#e6e9ef", borderBottom: "1px solid #ccd0da",
+      padding: "8px 12px", background: "var(--color-mantle)", borderBottom: "1px solid var(--color-surface0)",
     }}>
       <div style={{ position: "relative", width: 80, height: 80 }}>
         {!frontFailed && !shinyFailed && (
@@ -45,9 +45,9 @@ function PokemonHeader({ header, projectPath }: { header: string; projectPath: s
         )}
       </div>
       <div>
-        <div style={{ fontSize: 14, fontWeight: 700, color: "#4c4f69" }}>{header}</div>
+        <div style={{ fontSize: 14, fontWeight: 700, color: "var(--color-text)" }}>{header}</div>
         <div style={{ display: "flex", gap: 6, marginTop: 4, alignItems: "center" }}>
-          <label style={{ fontSize: 10, color: "#8c8fa1", display: "flex", alignItems: "center", gap: 3, cursor: "pointer" }}>
+          <label style={{ fontSize: 10, color: "var(--color-overlay0)", display: "flex", alignItems: "center", gap: 3, cursor: "pointer" }}>
             <input
               type="checkbox"
               checked={shiny}
@@ -74,7 +74,7 @@ export function PbsFieldEditor({ filename, section, onUpdateField, onAddField, o
 
   if (!section) {
     return (
-      <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", color: "#8c8fa1", fontSize: 12 }}>
+      <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", color: "var(--color-overlay0)", fontSize: 12 }}>
         Select a section to edit
       </div>
     );
@@ -90,8 +90,8 @@ export function PbsFieldEditor({ filename, section, onUpdateField, onAddField, o
       {/* Section header label (for non-pokemon files) */}
       {!POKEMON_SPRITE_FILES.has(filename) && (
         <div style={{
-          padding: "6px 12px", background: "#e6e9ef", borderBottom: "1px solid #ccd0da",
-          fontSize: 13, fontWeight: 700, color: "#4c4f69",
+          padding: "6px 12px", background: "var(--color-mantle)", borderBottom: "1px solid var(--color-surface0)",
+          fontSize: 13, fontWeight: 700, color: "var(--color-text)",
         }}>
           [{section.header}]
         </div>
@@ -110,14 +110,14 @@ export function PbsFieldEditor({ filename, section, onUpdateField, onAddField, o
           />
         ))}
         {section.fields.length === 0 && (
-          <div style={{ padding: 12, fontSize: 11, color: "#8c8fa1" }}>No fields — add one below</div>
+          <div style={{ padding: 12, fontSize: 11, color: "var(--color-overlay0)" }}>No fields — add one below</div>
         )}
       </div>
 
       {/* Add field */}
       <div style={{
-        padding: "6px 8px", borderTop: "1px solid #ccd0da",
-        display: "flex", gap: 4, background: "#eff1f5",
+        padding: "6px 8px", borderTop: "1px solid var(--color-surface0)",
+        display: "flex", gap: 4, background: "var(--color-base)",
       }}>
         <input
           value={newKey}
@@ -126,8 +126,8 @@ export function PbsFieldEditor({ filename, section, onUpdateField, onAddField, o
           placeholder="FieldName"
           style={{
             flex: 1, padding: "3px 6px", fontSize: 11,
-            border: "1px solid #ccd0da", borderRadius: 3,
-            background: "#fff", color: "#4c4f69",
+            border: "1px solid var(--color-surface0)", borderRadius: 3,
+            background: "var(--color-card)", color: "var(--color-text)",
           }}
         />
         <button
@@ -135,7 +135,7 @@ export function PbsFieldEditor({ filename, section, onUpdateField, onAddField, o
           disabled={!newKey.trim()}
           style={{
             padding: "3px 8px", fontSize: 11,
-            background: "#1e66f5", color: "#fff",
+            background: "var(--color-blue)", color: "#fff",
             border: "none", borderRadius: 3, cursor: "pointer",
           }}
         >

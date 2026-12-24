@@ -118,41 +118,24 @@ class AndroidEmulatorHarnessTests(unittest.TestCase):
         self.assertFalse(harness.has_unsaved_map([
             {"package": package, "text": "0 unsaved"}], package))
 
-    def test_saved_map_navigation_reopens_collapsed_context_tools(self):
-        # The Save All receipt leaves the map's disclosure collapsed. Reopening
-        # through open_map_tools must restore the actual Choose another map
-        # control before the native test taps it.
-        collapsed = [{"class": "android.widget.Button", "text": "Show map tools",
-                      "bounds": "[10,10][120,60]", "enabled": "true",
-                      "clickable": "true"}]
-        expanded = collapsed + [
-            {"class": "android.widget.Button", "text": "Enable map editing",
-             "bounds": "[10,70][160,120]", "enabled": "true", "clickable": "true"},
-            {"class": "android.widget.Button", "text": "Choose another map",
-             "bounds": "[10,130][160,180]", "enabled": "true", "clickable": "true"},
-        ]
-        with patch.object(harness, "ui_nodes", side_effect=[collapsed, collapsed, collapsed, expanded]), \
-             patch.object(harness, "tap") as tapped, \
-             patch.object(harness.time, "sleep"):
-            result = harness.open_map_tools("native-map-before-reopen", timeout=2)
-        tapped.assert_called_once_with((65, 35), hold_ms=120)
-        self.assertEqual(harness.action(result, "Choose another map"), (85, 155))
+    @staticmethod
+    def _button(text, bounds="[10,10][120,60]"):
+        return {"class": "android.widget.Button", "text": text, "bounds": bounds,
+                "enabled": "true", "clickable": "true"}
 
-    def test_map_tools_already_expanded_does_not_toggle_disclosure(self):
-        expanded = [
-            {"class": "android.widget.Button", "text": "Hide map tools",
-             "bounds": "[10,10][120,60]", "enabled": "true", "clickable": "true"},
-            {"class": "android.widget.Button", "text": "Switch map to view mode",
-             "bounds": "[10,70][160,120]", "enabled": "true", "clickable": "true"},
-            {"class": "android.widget.Button", "text": "Choose another map",
-             "bounds": "[10,130][160,180]", "enabled": "true", "clickable": "true"},
-        ]
-        with patch.object(harness, "ui_nodes", return_value=expanded) as read, \
-             patch.object(harness, "tap") as tapped:
-            result = harness.open_map_tools("already-expanded", timeout=2)
-        read.assert_called_once()
-        tapped.assert_not_called()
-        self.assertEqual(harness.action(result, "Choose another map"), (85, 155))
+    def test_map_controls_turns_editing_on_once(self):
+        viewing, editing = [self._button("Enable map editing")], [self._button("Switch map to view mode")]
+        with patch.object(harness, "ui_nodes", side_effect=[viewing, editing]), \
+             patch.object(harness, "tap") as tapped, patch.object(harness.time, "sleep"):
+            self.assertEqual(harness.map_controls("map", editing=True, timeout=5), editing)
+        tapped.assert_called_once_with((65, 35), hold_ms=120)
+
+    def test_map_controls_leaves_the_mode_alone_unless_asked(self):
+        for text in ("Enable map editing", "Switch map to view mode"):
+            with patch.object(harness, "ui_nodes", return_value=[self._button(text)]), \
+                 patch.object(harness, "tap") as tapped:
+                harness.map_controls("map", timeout=2)
+            tapped.assert_not_called()
 
     def test_launcher_anr_cannot_be_misidentified_as_editor_anr(self):
         package = "com.xbaconator.essentialsstudiomobile"

@@ -39,6 +39,6 @@
 .rename-record ul { margin: 0; padding: 0; list-style: none; }
 .rename-record li { padding: 6px 0; border-top: 1px solid var(--color-surface0); font-size: 13px; overflow-wrap: anywhere; }
 .rename-record li strong { display: block; }
-.rename-record-problem { color: var(--color-red, #d20f39); }
+.rename-record-problem { color: var(--color-red); }
 .rename-record-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .rename-record-actions button { min-height: 44px; padding: 0 20px; border-radius: 10px; font-size: 15px; }

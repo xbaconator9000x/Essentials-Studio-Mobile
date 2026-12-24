@@ -42,7 +42,7 @@ function NewIdInput({ id, taken, onChange }: { id: string; taken: readonly strin
       <input aria-label="Internal ID" value={draft} autoCapitalize="characters" autoCorrect="off" spellCheck={false} style={inp}
         aria-invalid={!!problem} onChange={(event) => setDraft(event.target.value.trim())}
         onBlur={() => { if (problem) setDraft(id); else if (draft !== id) onChange(draft); }} />
-      {problem && <span role="alert" style={{ color: "#d20f39", fontSize: 12 }}>{problem}</span>}
+      {problem && <span role="alert" style={{ color: "var(--color-red)", fontSize: 12 }}>{problem}</span>}
     </Field>
   );
 }

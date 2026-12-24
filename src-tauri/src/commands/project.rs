@@ -52,6 +52,14 @@ pub struct TilesetRenderInfo {
     pub terrain_tags: Vec<i16>,
 }
 
+/// The title from Game.ini. It is only shown to people, and older projects may
+/// store it in a Windows encoding, so a problem reading it never stops anything.
+pub(crate) fn project_title(project: &Path) -> String {
+    std::fs::read(project.join("Game.ini")).ok()
+        .and_then(|ini| parse_ini_title(&ini))
+        .unwrap_or_else(|| "Untitled Project".to_string())
+}
+
 /// Open an RMXP project directory.
 ///
 /// Validates the directory structure, loads MapInfos, System, and Tilesets.
@@ -65,22 +73,7 @@ pub async fn open_project(path: String) -> Result<ProjectInfo, String> {
         return Err("Not a valid RMXP project: Game.rxproj not found".to_string());
     }
 
-    // Game.ini is only used for display metadata. XP projects may contain
-    // legacy Windows-encoded titles, so a decoding issue must not block opening
-    // the actual Marshal project data.
-    let ini_path = project_path.join("Game.ini");
-    let name = if ini_path.exists() {
-        match std::fs::read(&ini_path) {
-            Ok(ini_content) => parse_ini_title(&ini_content)
-                .unwrap_or_else(|| "Untitled Project".to_string()),
-            Err(error) => {
-                eprintln!("[open_project] Could not read optional Game.ini title: {error}");
-                "Untitled Project".to_string()
-            }
-        }
-    } else {
-        "Untitled Project".to_string()
-    };
+    let name = project_title(&project_path);
 
     // Load MapInfos.rxdata
     let map_infos_path = project_path.join("Data").join("MapInfos.rxdata");

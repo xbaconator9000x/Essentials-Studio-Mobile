@@ -101,21 +101,6 @@ def action(nodes: list[dict[str, str]], name: str) -> tuple[int, int] | None:
     return None
 
 
-def toggle_points(nodes: list[dict[str, str]], fallback: tuple[int, int]) -> list[tuple[int, int]]:
-    """Candidate tap points inside a button: centre, lower-middle, lower-right."""
-    for node in nodes:
-        found = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.get("bounds", ""))
-        if found:
-            left, top, right, bottom = map(int, found.groups())
-            height = bottom - top
-            return [
-                ((left + right) // 2, top + height // 2),
-                ((left + right) // 2, top + int(height * 0.75)),
-                (right - (right - left) // 4, top + int(height * 0.75)),
-            ]
-    return [fallback]
-
-
 def tap(coords: tuple[int, int], hold_ms: int = 0) -> None:
     if hold_ms:
         # A zero-length `input tap` can be too brief for the WebView to count as
@@ -372,73 +357,32 @@ def clickable_imported_map(nodes: list[dict[str, str]], package: str,
     return point
 
 
-def open_map_tools(name: str, timeout: int = 35) -> list[dict[str, str]]:
-    """Expand canvas-first contextual tools through actual Android accessibility.
-
-    Each command closes the disclosure; tests must reopen it before the next
-    command instead of assuming a permanently expanded desktop toolbar.
-    """
-    nodes = ui_nodes(name + "-initial")
-    if action(nodes, "Enable map editing") or action(nodes, "Switch map to view mode"):
-        return nodes
+def map_controls(name: str, editing: bool | None = None, timeout: int = 35) -> list[dict[str, str]]:
+    """Wait for the map screen, switching editing on or off first if asked."""
     deadline = time.monotonic() + timeout
-    attempts = 0
-    attempt_log: list[dict[str, object]] = []
+    taps = 0
     last_labels: list[str] = []
     while time.monotonic() < deadline:
-        # Android WebView accessibility can publish the previous frame after
-        # navigation or disclosure. Re-read the *current* hierarchy rather than
-        # tapping a coordinate captured before the map workspace settled.
-        current = ui_nodes(name + "-disclosure")
-        if action(current, "Enable map editing") or action(current, "Switch map to view mode"):
-            return current
-        # A leftover operation banner (for example "Project ZIP import cancelled")
-        # sits over the top of the map toolbar and can take the touch meant for
-        # the disclosure toggle. Dismiss it first, and log that it was present.
+        # The WebView can publish the previous frame for a moment, so read the
+        # screen again before every tap instead of reusing coordinates.
+        current = ui_nodes(f"{name}-controls")
+        last_labels = [label(node) for node in current if label(node)]
+        # A leftover message sits over the top bar and would take the touch.
         dismiss = action(current, "Dismiss operation message")
         if dismiss:
-            attempt_log.append({"dismissed_operation_banner": dismiss})
             tap(dismiss)
             time.sleep(1)
             continue
-        last_labels = [label(node) for node in current if label(node)]
-        toggle = action(current, "Show map tools")
-        if toggle and attempts < 3:
-            toggle_nodes = [n for n in current if "Show map tools" in label(n)]
-            attempt_log.append({
-                "tap": toggle,
-                "bounds": [n.get("bounds") for n in toggle_nodes],
-                "enabled": [n.get("enabled") for n in toggle_nodes],
-                "clickable": [n.get("clickable") for n in toggle_nodes],
-                "selected": [n.get("selected") for n in toggle_nodes],
-                "class": [n.get("class") for n in toggle_nodes],
-                "already_editable": bool(action(current, "Switch map to view mode")),
-                "paint_workflow_visible": any("Mobile paint workflow" in label(n) for n in current),
-            })
-            # Earlier runs tapped only the centre (y=50) and never opened the
-            # group. Vary the point inside the button across attempts, away from
-            # the top edge where the status bar can take the touch, and log it.
-            points = toggle_points(toggle_nodes, toggle)
-            point = points[attempts % len(points)]
-            attempt_log[-1]["tap_point"] = point
-            tap(point, hold_ms=120)
-            attempts += 1
-            # Read the toolbar state shortly after the tap, so a group that opens
-            # and closes again is distinguishable from one that never opens.
-            time.sleep(0.5)
-            quick = ui_nodes(name + f"-after-tap-{attempts}")
-            attempt_log[-1]["state_0_5s"] = [label(n) for n in quick if label(n).startswith("Toolbar state")]
-            time.sleep(1.5)
-            continue
-        if action(current, "Hide map tools"):
-            # The disclosure is already open: do not toggle it shut.
-            time.sleep(2)
-            continue
+        start, stop = action(current, "Enable map editing"), action(current, "Switch map to view mode")
+        if (start and editing is not True) or (stop and editing is not False):
+            return current
+        if (start or stop) and taps < 3:
+            tap(start or stop, hold_ms=120)
+            taps += 1
         time.sleep(2)
-    raise AssertionError(
-        f"Map contextual tools did not expand to an accessible editing state "
-        f"after {attempts} disclosure attempts; attempts={attempt_log!r}; "
-        f"visible labels={last_labels!r}")
+    raise AssertionError(f"Map controls did not reach editing={editing} after {taps} taps; "
+                         f"visible labels={last_labels!r}")
+
 
 def native_map_edit_and_save(package: str) -> dict[str, object]:
     """Paint one actual synthetic map tile through Android touch then Save All.
@@ -446,12 +390,11 @@ def native_map_edit_and_save(package: str) -> dict[str, object]:
     This checks UI mutation and Save All acknowledgement, NOT yet the bytes in
     a SAF-exported ZIP. The receipt explicitly keeps export/reimport unverified.
     """
-    original = open_map_tools("native-edit-before", timeout=30)
+    original = map_controls("native-edit-before", timeout=30)
     if has_unsaved_map(original, package):
         raise AssertionError("Synthetic map was already dirty before native edit")
     before_map_sha256 = private_imported_map_sha256(package)
-    tap_button(original, "Enable map editing")
-    enabled = open_map_tools("native-edit-enabled", timeout=30)
+    enabled = map_controls("native-edit-enabled", editing=True, timeout=30)
     tap_button(enabled, "Open tile palette")
     # The palette keeps its arrow controls collapsed by default on phones.
     palette = wait_ui("Tile ID and arrow controls", "native-edit-tile-palette", timeout=35)
@@ -463,7 +406,7 @@ def native_map_edit_and_save(package: str) -> dict[str, object]:
     tap_button(palette, "Tile right")
     palette = wait_ui("Tile down", "native-edit-tile-selected", timeout=25)
     tap_button(palette, "Tile down")
-    current = open_map_tools("native-edit-close-palette", timeout=25)
+    current = wait_ui("Hide tile palette", "native-edit-close-palette", timeout=25)
     tap_button(current, "Hide tile palette")
     canvas = wait_ui("Map tile editing canvas", "native-edit-canvas", timeout=35)
     density = device_screen_density()
@@ -518,7 +461,7 @@ def native_map_edit_and_save(package: str) -> dict[str, object]:
 
     # Reopen via the real mobile map tree; never assume a status badge alone
     # establishes that the editor remained reachable after save.
-    current = open_map_tools("native-map-before-reopen", timeout=35)
+    current = map_controls("native-map-before-reopen", timeout=35)
     tap_button(current, "Choose another map")
     project_nodes = wait_ui("Synthetic Map", "native-map-reopen-list", timeout=40)
     position = locate(project_nodes, "Synthetic Map")
@@ -657,7 +600,7 @@ def synthetic_project_ui(package: str, source: Path) -> dict[str, object]:
     # activate Maps through the real bottom navigation before inspecting tools;
     # canvas presence alone is not proof that its toolbar is the visible view.
     visible = ui_nodes("portrait-map-workspace-before")
-    if not action(visible, "Show map tools") and not action(visible, "Hide map tools"):
+    if not action(visible, "Choose another map"):
         maps_tab = next((node for node in visible
                          if node.get("package") == package
                          and label(node).strip() == "Maps"
@@ -667,47 +610,55 @@ def synthetic_project_ui(package: str, source: Path) -> dict[str, object]:
         if maps_tab is None:
             raise AssertionError("Imported canvas exists but Maps workspace navigation is unavailable")
         tap(locate([maps_tab], "Maps"))
-    map_nodes = open_map_tools("portrait-map-editor", timeout=35)
+    map_nodes = map_controls("portrait-map-editor", editing=True, timeout=35)
     portrait_map = screenshot("portrait-map-editor")
     assert_visible_controls(map_nodes, ("Save all changes", "Export project ZIP",
-                            "Choose another map", "Enable map editing", "Open tile palette"),
+                            "Choose another map", "Switch map to view mode", "Open tile palette"),
                             portrait_map)
     tap_button(map_nodes, "Open tile palette")
-    tiles_nodes = open_map_tools("portrait-map-tiles", timeout=35)
+    tiles_nodes = wait_ui("Hide tile palette", "portrait-map-tiles", timeout=35)
     screenshot("portrait-map-tiles")
     tap_button(tiles_nodes, "Hide tile palette")
 
     # Rotate WHILE THE MAP is open, not merely on the start screen.
-    landscape_nodes, landscape = rotate(True, "landscape-map-editor", "Show map tools")
-    landscape_nodes = open_map_tools("landscape-map-tools")
+    landscape_nodes, landscape = rotate(True, "landscape-map-editor", "Choose another map")
+    landscape_nodes = map_controls("landscape-map-tools", editing=True)
     assert_visible_controls(landscape_nodes, ("Save all changes", "Export project ZIP",
-                            "Choose another map", "Enable map editing", "Open tile palette"),
+                            "Choose another map", "Switch map to view mode", "Open tile palette"),
                             landscape)
     screenshot("landscape-map-editor")
     tap_button(landscape_nodes, "Open tile palette")
-    landscape_tiles = open_map_tools("landscape-map-tiles", timeout=35)
+    landscape_tiles = wait_ui("Hide tile palette", "landscape-map-tiles", timeout=35)
     screenshot("landscape-map-tiles")
     tap_button(landscape_tiles, "Hide tile palette")
 
-    # The landscape screen must keep mobile navigation and the existing
-    # desktop-backed database, scripts and PBS entrypoints usable.
+    # Settings and the bottom navigation must survive turning the phone.
     current = wait_ui("Settings", "landscape-nav", timeout=20)
     tap_button(current, "Settings")
-    settings = wait_ui("Project save and export", "landscape-settings", timeout=35)
-    assert_visible_controls(settings, ("Save all changes", "Export project ZIP",
-                            "Database", "Ruby Scripts", "PBS Data", "Sprite Editor"),
+    settings = wait_ui("Same as phone", "landscape-settings", timeout=35)
+    assert_visible_controls(settings, ("Save all changes", "Export project ZIP", "Same as phone", "Dark"),
                             screenshot("landscape-settings"))
-    portrait_settings, ps = rotate(False, "portrait-settings", "Project save and export")
-    assert_visible_controls(portrait_settings, ("Save all changes", "Export project ZIP",
-                            "Database", "Ruby Scripts", "PBS Data", "Sprite Editor"), ps)
+    portrait_settings, ps = rotate(False, "portrait-settings", "Same as phone")
+    assert_visible_controls(portrait_settings, ("Save all changes", "Export project ZIP", "Same as phone", "Dark"), ps)
     assert_visible_controls(portrait_settings, ("Projects", "Maps", "Sprites", "Settings"), ps)
+    # Every editor opens from the Projects screen, which also lists the copies
+    # that importing leaves on the phone.
+    tap_button(portrait_settings, "Projects")
+    home = wait_ui("Game data", "portrait-projects", timeout=35)
+    assert_visible_controls(home, ("Game data", "Database", "Scripts", "Find", "Check"), screenshot("portrait-projects"))
+    tap(locate(home, "Switch project or import ZIP"))
+    stored = wait_ui("Projects on this phone", "portrait-stored-projects", timeout=35)
+    screenshot("portrait-stored-projects")
+    if not any("Open now" in label(node) for node in stored):
+        raise AssertionError("The imported project is missing from the list of projects on this phone")
+    portrait_settings = stored
     tap_button(portrait_settings, "Maps")
     # The mobile router may show the project map list after switching away
     # from the map workspace. This is allowed only if the saved map can be
     # explicitly reopened through its real hierarchy row, with no new import.
     navigation_mode = "retained-map"
     current = ui_nodes("portrait-map-return-start")
-    if not locate(current, "Show map tools"):
+    if not locate(current, "Choose another map"):
         map_item = locate(current, "Synthetic Map")
         if map_item is None:
             current = wait_ui("Synthetic Map", "portrait-map-return-list", timeout=25)
@@ -716,9 +667,9 @@ def synthetic_project_ui(package: str, source: Path) -> dict[str, object]:
             raise AssertionError("Neither map canvas nor synthetic map entry is accessible after rotation")
         tap(map_item)
         navigation_mode = "map-list-reselected"
-    back_map = open_map_tools("portrait-map-return", timeout=40)
+    back_map = map_controls("portrait-map-return", timeout=40)
     assert_visible_controls(back_map, ("Save all changes", "Export project ZIP",
-                            "Enable map editing", "Open tile palette"),
+                            "Switch map to view mode", "Open tile palette"),
                             screenshot("portrait-map-return"))
     native_edit = native_map_edit_and_save(package)
     return {
@@ -728,8 +679,8 @@ def synthetic_project_ui(package: str, source: Path) -> dict[str, object]:
         "ui_checks": [
             "real synthetic RMXP ZIP selected with Android DocumentsUI",
             "project opened from original source ZIP", "portrait map canvas and tile drawer",
-            "landscape map canvas and tile drawer", "landscape project data editor actions",
-            "portrait project data editor actions", "map and toolbar survive rotation",
+            "landscape map canvas and tile drawer", "settings in both orientations",
+            "project editors and stored project list", "map and toolbar survive rotation",
         ],
     }
 

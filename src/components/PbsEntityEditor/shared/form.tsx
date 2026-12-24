@@ -6,7 +6,7 @@ import { SearchSheet } from "../../shared/SearchSheet";
 export function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="pbs-field" role="group" aria-label={label} style={{ display: "flex", flexDirection: "column", gap: 3 }}>
-      <span style={{ fontSize: 11, fontWeight: 600, color: "#5c5f77" }}>{label}</span>
+      <span style={{ fontSize: 11, fontWeight: 600, color: "var(--color-subtext1)" }}>{label}</span>
       {children}
     </div>
   );
@@ -20,7 +20,7 @@ export function CheckField({ label, checked, onChange }: {
   label: string; checked: boolean; onChange: (checked: boolean) => void;
 }) {
   return (
-    <label className="pbs-check" style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 12, color: "#4c4f69" }}>
+    <label className="pbs-check" style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 12, color: "var(--color-text)" }}>
       <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
       {label}
     </label>
@@ -28,12 +28,12 @@ export function CheckField({ label, checked, onChange }: {
 }
 
 export const inp: React.CSSProperties = {
-  padding: "4px 8px", fontSize: 12, border: "1px solid #ccd0da", borderRadius: 4,
-  background: "#fff", color: "#4c4f69", width: "100%", boxSizing: "border-box",
+  padding: "4px 8px", fontSize: 12, border: "1px solid var(--color-surface0)", borderRadius: 4,
+  background: "var(--color-card)", color: "var(--color-text)", width: "100%", boxSizing: "border-box",
 };
 export const evInp: React.CSSProperties = {
-  padding: "3px 6px", fontSize: 11, border: "1px solid #ccd0da", borderRadius: 3,
-  background: "#fff", color: "#4c4f69", boxSizing: "border-box",
+  padding: "3px 6px", fontSize: 11, border: "1px solid var(--color-surface0)", borderRadius: 3,
+  background: "var(--color-card)", color: "var(--color-text)", boxSizing: "border-box",
 };
 
 type Option = string | readonly [value: string, label: string];

@@ -121,16 +121,16 @@ function RegionPinCanvas({
 
   return (
     <div>
-      <div style={{ fontSize: 11, color: "#8c8fa1", marginBottom: 6 }}>
+      <div style={{ fontSize: 11, color: "var(--color-overlay0)", marginBottom: 6 }}>
         Drag pins to reposition. Click empty area to place pin for selected map.
-        {!imgLoaded && <span style={{ color: "#fe640b", marginLeft: 8 }}>Map image not found — place pins on blank canvas.</span>}
+        {!imgLoaded && <span style={{ color: "var(--color-peach)", marginLeft: 8 }}>Map image not found — place pins on blank canvas.</span>}
       </div>
       <canvas
         ref={canvasRef}
         width={canvasW}
         height={canvasH}
         style={{
-          border: "1px solid #ccd0da", borderRadius: 4,
+          border: "1px solid var(--color-surface0)", borderRadius: 4,
           cursor: dragging != null ? "grabbing" : "crosshair",
           display: "block", maxWidth: "100%", touchAction: "none",
         }}
@@ -203,14 +203,14 @@ export function WorldPanel() {
 
       <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden" }}>
         {/* Tab bar */}
-        <div className="pbs-tabs" style={{ display: "flex", borderBottom: "1px solid #ccd0da", padding: "4px 12px 0", background: "#dce0e8", flexShrink: 0 }}>
+        <div className="pbs-tabs" style={{ display: "flex", borderBottom: "1px solid var(--color-surface0)", padding: "4px 12px 0", background: "var(--color-crust)", flexShrink: 0 }}>
           {(["props", "pins", "connections"] as const).map((t) => (
             <button key={t} onClick={() => setTab(t)} style={{
-              padding: "4px 12px", fontSize: 11, background: tab === t ? "#eff1f5" : "transparent",
-              border: "1px solid", borderColor: tab === t ? "#ccd0da" : "transparent",
-              borderBottom: tab === t ? "1px solid #eff1f5" : "1px solid transparent",
+              padding: "4px 12px", fontSize: 11, background: tab === t ? "var(--color-base)" : "transparent",
+              border: "1px solid", borderColor: tab === t ? "var(--color-surface0)" : "transparent",
+              borderBottom: tab === t ? "1px solid var(--color-base)" : "1px solid transparent",
               borderRadius: "4px 4px 0 0", cursor: "pointer",
-              color: tab === t ? "#4c4f69" : "#8c8fa1", fontWeight: tab === t ? 600 : 400,
+              color: tab === t ? "var(--color-text)" : "var(--color-overlay0)", fontWeight: tab === t ? 600 : 400,
             }}>
               {t === "props" ? "Properties" : t === "pins" ? "Region Map" : "Connections"}
             </button>
@@ -218,18 +218,18 @@ export function WorldPanel() {
         </div>
 
         <div style={{ flex: 1, overflow: "auto", padding: 16 }}>
-          {error && <div style={{ color: "#d20f39", fontSize: 12, marginBottom: 8 }}>{error}</div>}
+          {error && <div style={{ color: "var(--color-red)", fontSize: 12, marginBottom: 8 }}>{error}</div>}
 
           {tab === "pins" && (
             <div>
               <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
-                <span style={{ fontSize: 11, color: "#5c5f77", fontWeight: 600 }}>Region:</span>
+                <span style={{ fontSize: 11, color: "var(--color-subtext1)", fontWeight: 600 }}>Region:</span>
                 {[0, 1, 2, 3].map((i) => (
                   <button key={i} onClick={() => setRegionIndex(i)} style={{
                     padding: "2px 8px", fontSize: 11, borderRadius: 3, cursor: "pointer",
-                    background: regionIndex === i ? "#1e66f5" : "#dce0e8",
-                    color: regionIndex === i ? "#fff" : "#4c4f69",
-                    border: "1px solid", borderColor: regionIndex === i ? "#1e66f5" : "#ccd0da",
+                    background: regionIndex === i ? "var(--color-blue)" : "var(--color-crust)",
+                    color: regionIndex === i ? "#fff" : "var(--color-text)",
+                    border: "1px solid", borderColor: regionIndex === i ? "var(--color-blue)" : "var(--color-surface0)",
                   }}>{i}</button>
                 ))}
               </div>
@@ -249,10 +249,10 @@ export function WorldPanel() {
 
           {tab === "props" && (
             <>
-              {!selected && !loading && <div style={{ color: "#8c8fa1", fontSize: 12 }}>Select a map.</div>}
+              {!selected && !loading && <div style={{ color: "var(--color-overlay0)", fontSize: 12 }}>Select a map.</div>}
               {selected && (
                 <div style={{ display: "flex", flexDirection: "column", gap: 12, maxWidth: 480 }}>
-                  <div style={{ fontSize: 15, fontWeight: 700, color: "#4c4f69", borderBottom: "1px solid #ccd0da", paddingBottom: 8 }}>
+                  <div style={{ fontSize: 15, fontWeight: 700, color: "var(--color-text)", borderBottom: "1px solid var(--color-surface0)", paddingBottom: 8 }}>
                     Map {selected.mapId} — {selected.mapName}
                   </div>
 
@@ -316,7 +316,7 @@ export function WorldPanel() {
                         />
                       ))}
                       {selected.healingSpot && (
-                        <button onClick={() => update(getId(selected), { healingSpot: undefined })} style={{ padding: "4px 8px", background: "none", border: "1px solid #ccd0da", borderRadius: 4, cursor: "pointer", color: "#fe640b", fontSize: 11 }}>Clear</button>
+                        <button onClick={() => update(getId(selected), { healingSpot: undefined })} style={{ padding: "4px 8px", background: "none", border: "1px solid var(--color-surface0)", borderRadius: 4, cursor: "pointer", color: "var(--color-peach)", fontSize: 11 }}>Clear</button>
                       )}
                     </div>
                   </Field>
@@ -555,7 +555,7 @@ function ConnectionsDiagram({
       ref={canvasRef}
       width={640}
       height={400}
-      style={{ border: "1px solid #ccd0da", borderRadius: 4, display: "block", maxWidth: "100%", background: "#eff1f5" }}
+      style={{ border: "1px solid var(--color-surface0)", borderRadius: 4, display: "block", maxWidth: "100%", background: "var(--color-base)" }}
     />
   );
 }
@@ -632,22 +632,22 @@ function ConnectionsEditor({ projectPath, mapNames, entries }: { projectPath: st
 
   const mapIds = Array.from(mapNames.keys()).sort((a, b) => a - b);
 
-  if (loading) return <div style={{ color: "#8c8fa1", fontSize: 12 }}>Loading...</div>;
+  if (loading) return <div style={{ color: "var(--color-overlay0)", fontSize: 12 }}>Loading...</div>;
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-      {error && <div style={{ color: "#d20f39", fontSize: 12 }}>{error}</div>}
+      {error && <div style={{ color: "var(--color-red)", fontSize: 12 }}>{error}</div>}
       <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-        <span style={{ fontSize: 12, fontWeight: 700, color: "#4c4f69" }}>Map Connections ({connections.length})</span>
-        <button className="pbs-add-button" onClick={add} style={{ fontSize: 11, padding: "3px 10px", background: "#1e66f5", color: "#fff", border: "none", borderRadius: 3, cursor: "pointer" }}>+ Add</button>
-        {dirty && <button onClick={save} style={{ fontSize: 11, padding: "3px 10px", background: "#40a02b", color: "#fff", border: "none", borderRadius: 3, cursor: "pointer" }}>Save</button>}
+        <span style={{ fontSize: 12, fontWeight: 700, color: "var(--color-text)" }}>Map Connections ({connections.length})</span>
+        <button className="pbs-add-button" onClick={add} style={{ fontSize: 11, padding: "3px 10px", background: "var(--color-blue)", color: "#fff", border: "none", borderRadius: 3, cursor: "pointer" }}>+ Add</button>
+        {dirty && <button onClick={save} style={{ fontSize: 11, padding: "3px 10px", background: "var(--color-green)", color: "#fff", border: "none", borderRadius: 3, cursor: "pointer" }}>Save</button>}
         <div style={{ marginLeft: "auto", display: "flex", gap: 4 }}>
           {(["table", "visual"] as const).map((mode) => (
             <button key={mode} onClick={() => setViewMode(mode)} style={{
               fontSize: 10, padding: "2px 8px", borderRadius: 3, cursor: "pointer",
-              background: viewMode === mode ? "#4c4f69" : "#dce0e8",
-              color: viewMode === mode ? "#fff" : "#5c5f77",
-              border: "1px solid", borderColor: viewMode === mode ? "#4c4f69" : "#ccd0da",
+              background: viewMode === mode ? "var(--color-text)" : "var(--color-crust)",
+              color: viewMode === mode ? "#fff" : "var(--color-subtext1)",
+              border: "1px solid", borderColor: viewMode === mode ? "var(--color-text)" : "var(--color-surface0)",
             }}>{mode === "table" ? "Table" : "Visual"}</button>
           ))}
         </div>
@@ -659,15 +659,15 @@ function ConnectionsEditor({ projectPath, mapNames, entries }: { projectPath: st
         <div style={{ overflowX: "auto" }}>
           <table className="pbs-connections" style={{ borderCollapse: "collapse", fontSize: 11, width: "100%" }}>
             <thead>
-              <tr style={{ background: "#dce0e8" }}>
+              <tr style={{ background: "var(--color-crust)" }}>
                 {["Map A", "Dir", "Offset", "Map B", "Dir", "Offset", ""].map((h, i) => (
-                  <th key={i} style={{ padding: "4px 8px", textAlign: "left", fontWeight: 600, color: "#5c5f77", borderBottom: "1px solid #ccd0da", whiteSpace: "nowrap" }}>{h}</th>
+                  <th key={i} style={{ padding: "4px 8px", textAlign: "left", fontWeight: 600, color: "var(--color-subtext1)", borderBottom: "1px solid var(--color-surface0)", whiteSpace: "nowrap" }}>{h}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
               {connections.map((c, i) => (
-                <tr key={i} style={{ background: i % 2 === 0 ? "#fff" : "#f8f9fc" }}>
+                <tr key={i} style={{ background: i % 2 === 0 ? "#fff" : "var(--color-card)" }}>
                   <td style={{ padding: "3px 6px" }}>
                     <select aria-label="First map" value={c.map1} onChange={(e) => update(i, { map1: parseInt(e.target.value, 10) })} style={cellSel}>
                       {mapIds.map((id) => <option key={id} value={id}>{mapLabel(id)}</option>)}
@@ -697,12 +697,12 @@ function ConnectionsEditor({ projectPath, mapNames, entries }: { projectPath: st
                     <input type="number" aria-label="Second map offset" value={c.offset2} onChange={(e) => update(i, { offset2: parseInt(e.target.value, 10) || 0 })} style={{ ...cellSel, width: 60 }} />
                   </td>
                   <td style={{ padding: "3px 6px" }}>
-                    <button className="pbs-row-remove" aria-label="Remove" onClick={() => remove(i)} style={{ background: "none", border: "none", cursor: "pointer", color: "#fe640b", fontSize: 14 }}>×</button>
+                    <button className="pbs-row-remove" aria-label="Remove" onClick={() => remove(i)} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--color-peach)", fontSize: 14 }}>×</button>
                   </td>
                 </tr>
               ))}
               {connections.length === 0 && (
-                <tr><td colSpan={7} style={{ padding: "12px 8px", color: "#8c8fa1", textAlign: "center" }}>No connections. Click "+ Add" to create one.</td></tr>
+                <tr><td colSpan={7} style={{ padding: "12px 8px", color: "var(--color-overlay0)", textAlign: "center" }}>No connections. Click "+ Add" to create one.</td></tr>
               )}
             </tbody>
           </table>
@@ -713,6 +713,6 @@ function ConnectionsEditor({ projectPath, mapNames, entries }: { projectPath: st
 }
 
 const cellSel: React.CSSProperties = {
-  padding: "2px 5px", fontSize: 11, border: "1px solid #ccd0da", borderRadius: 3,
-  background: "#fff", color: "#4c4f69", boxSizing: "border-box", width: "100%",
+  padding: "2px 5px", fontSize: 11, border: "1px solid var(--color-surface0)", borderRadius: 3,
+  background: "var(--color-card)", color: "var(--color-text)", boxSizing: "border-box", width: "100%",
 };

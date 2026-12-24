@@ -36,7 +36,7 @@ export function RankTableEditor({ ranks, labels, onChange }: Props) {
   };
 
   if (labels.length === 0) {
-    return <div style={{ fontSize: 11, color: "#8c8fa1", padding: 4 }}>No entries to rank</div>;
+    return <div style={{ fontSize: 11, color: "var(--color-overlay0)", padding: 4 }}>No entries to rank</div>;
   }
 
   return (
@@ -53,13 +53,13 @@ export function RankTableEditor({ ranks, labels, onChange }: Props) {
               gap: 6,
               padding: "1px 6px",
               fontSize: 11,
-              borderBottom: "1px solid #dce0e8",
+              borderBottom: "1px solid var(--color-crust)",
             }}
           >
-            <span style={{ color: "#8c8fa1", width: 28, flexShrink: 0, fontSize: 10 }}>
+            <span style={{ color: "var(--color-overlay0)", width: 28, flexShrink: 0, fontSize: 10 }}>
               {String(idx).padStart(3, "0")}
             </span>
-            <span style={{ flex: 1, color: "#6c6f85", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+            <span style={{ flex: 1, color: "var(--color-subtext0)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
               {label || `#${idx}`}
             </span>
             <select
@@ -70,10 +70,10 @@ export function RankTableEditor({ ranks, labels, onChange }: Props) {
                 padding: "1px 2px",
                 fontSize: 11,
                 fontWeight: 600,
-                background: "#dce0e8",
-                border: "1px solid #bcc0cc",
+                background: "var(--color-crust)",
+                border: "1px solid var(--color-surface1)",
                 borderRadius: 2,
-                color: RANK_COLORS[rank] ?? "#6c6f85",
+                color: RANK_COLORS[rank] ?? "var(--color-subtext0)",
                 textAlign: "center",
               }}
             >

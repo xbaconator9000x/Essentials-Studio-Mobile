@@ -130,7 +130,7 @@ export function ActorSelector({ params, onChange, idx }: {
   return (
     <div className="cmd-param-row">
       <NInput label="Actor ID:" value={num(params[idx])} onChange={(v) => onChange(idx, v)} min={1} />
-      <span className="cmd-param-label" style={{ fontSize: 10, color: "#8c8fa1" }}>(0 = entire party)</span>
+      <span className="cmd-param-label" style={{ fontSize: 10, color: "var(--color-overlay0)" }}>(0 = entire party)</span>
     </div>
   );
 }
@@ -146,11 +146,11 @@ export function PbsNamePicker({ label, names, prefix, onPick }: { label: string;
         value={value}
         onChange={(e) => setValue(e.target.value)}
         placeholder={label}
-        style={{ padding: "2px 5px", fontSize: 11, border: "1px solid #ccd0da", borderRadius: 3, width: 110 }}
+        style={{ padding: "2px 5px", fontSize: 11, border: "1px solid var(--color-surface0)", borderRadius: 3, width: 110 }}
       />
       <button
         onClick={() => { if (value) { onPick(`${prefix}${value}`); setValue(""); } }}
-        style={{ padding: "2px 6px", fontSize: 10, background: "#1e66f5", color: "#fff", border: "none", borderRadius: 3, cursor: "pointer" }}
+        style={{ padding: "2px 6px", fontSize: 10, background: "var(--color-blue)", color: "#fff", border: "none", borderRadius: 3, cursor: "pointer" }}
       >Insert</button>
     </div>
   );

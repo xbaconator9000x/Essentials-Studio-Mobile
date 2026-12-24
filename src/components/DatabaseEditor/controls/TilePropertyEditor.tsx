@@ -81,7 +81,7 @@ function PassageBadge({ value }: { value: number }) {
       position: "absolute", inset: 0,
       display: "flex", alignItems: "center", justifyContent: "center",
       background: blocked ? "rgba(243, 139, 168, 0.45)" : "rgba(166, 227, 161, 0.25)",
-      color: blocked ? "#d20f39" : "#40a02b",
+      color: blocked ? "var(--color-red)" : "var(--color-green)",
       fontSize: 14, fontWeight: 700,
       textShadow: "0 1px 2px rgba(0,0,0,0.8), 0 0 4px rgba(0,0,0,0.6)",
       pointerEvents: "none",
@@ -107,7 +107,7 @@ function Passage4DirBadge({ value }: { value: number }) {
       position: "absolute", inset: 0,
       display: "flex", alignItems: "center", justifyContent: "center",
       background: allBlocked ? "rgba(243, 139, 168, 0.45)" : allOpen ? "rgba(166, 227, 161, 0.25)" : "rgba(249, 226, 175, 0.35)",
-      color: allBlocked ? "#d20f39" : allOpen ? "#40a02b" : "#df8e1d",
+      color: allBlocked ? "var(--color-red)" : allOpen ? "var(--color-green)" : "var(--color-yellow)",
       fontSize: allBlocked || allOpen ? 14 : 9,
       fontWeight: 700,
       textShadow: "0 1px 2px rgba(0,0,0,0.8), 0 0 4px rgba(0,0,0,0.6)",
@@ -125,7 +125,7 @@ function PriorityBadge({ value }: { value: number }) {
       position: "absolute", inset: 0,
       display: "flex", alignItems: "center", justifyContent: "center",
       background: `${PRIORITY_COLORS[value] ?? "#bcc0cc"}55`,
-      color: PRIORITY_COLORS[value] ?? "#6c6f85",
+      color: PRIORITY_COLORS[value] ?? "var(--color-subtext0)",
       fontSize: 14, fontWeight: 700,
       textShadow: "0 1px 2px rgba(0,0,0,0.8), 0 0 4px rgba(0,0,0,0.6)",
       pointerEvents: "none",
@@ -142,8 +142,8 @@ function FlagBadge({ value, onColor }: { value: number; onColor: string }) {
     <div style={{
       position: "absolute", inset: 0,
       display: "flex", alignItems: "center", justifyContent: "center",
-      background: on ? `${onColor}55` : "rgba(69, 71, 90, 0.35)",
-      color: on ? onColor : "#acb0be",
+      background: on ? `color-mix(in srgb, ${onColor} 33%, transparent)` : "rgba(69, 71, 90, 0.35)",
+      color: on ? onColor : "var(--color-surface2)",
       fontSize: 14, fontWeight: 700,
       textShadow: "0 1px 2px rgba(0,0,0,0.8), 0 0 4px rgba(0,0,0,0.6)",
       pointerEvents: "none",
@@ -160,7 +160,7 @@ function TagBadge({ value }: { value: number }) {
       display: "flex", flexDirection: "column",
       alignItems: "center", justifyContent: "center",
       background: `${TAG_COLORS[value] ?? "#bcc0cc"}55`,
-      color: TAG_COLORS[value] ?? "#6c6f85",
+      color: TAG_COLORS[value] ?? "var(--color-subtext0)",
       fontWeight: 700,
       textShadow: "0 1px 2px rgba(0,0,0,0.8), 0 0 4px rgba(0,0,0,0.6)",
       pointerEvents: "none",
@@ -180,8 +180,8 @@ function Badge({ mode, value }: { mode: PropertyMode; value: number }) {
     case "passage":      return <PassageBadge value={value} />;
     case "passage_4dir": return <Passage4DirBadge value={value} />;
     case "priorities":   return <PriorityBadge value={value} />;
-    case "bush_flag":    return <FlagBadge value={value} onColor="#40a02b" />;
-    case "counter_flag": return <FlagBadge value={value} onColor="#1e66f5" />;
+    case "bush_flag":    return <FlagBadge value={value} onColor="var(--color-green)" />;
+    case "counter_flag": return <FlagBadge value={value} onColor="var(--color-blue)" />;
     case "terrain_tags": return <TagBadge value={value} />;
   }
 }
@@ -353,14 +353,14 @@ export function TilePropertyEditor({ data, mode, projectPath, tilesetName, autot
   }, [data, mode, onChange]);
 
   if (data.length === 0) {
-    return <div style={{ fontSize: 11, color: "#8c8fa1", padding: 4 }}>No tile data available</div>;
+    return <div style={{ fontSize: 11, color: "var(--color-overlay0)", padding: 4 }}>No tile data available</div>;
   }
 
   const gridWidth = COLS * CELL_SIZE;
 
   return (
     <div>
-      <div style={{ fontSize: 10, color: "#8c8fa1", marginBottom: 4 }}>
+      <div style={{ fontSize: 10, color: "var(--color-overlay0)", marginBottom: 4 }}>
         {HINT_TEXT[mode]}
       </div>
       <div
@@ -368,17 +368,17 @@ export function TilePropertyEditor({ data, mode, projectPath, tilesetName, autot
         style={{
           maxHeight: 14 * CELL_SIZE + 2,
           overflowY: "auto",
-          border: "1px solid #ccd0da",
+          border: "1px solid var(--color-surface0)",
           borderRadius: 3,
-          background: "#dce0e8",
+          background: "var(--color-crust)",
         }}
       >
         {/* Autotile section — one cell per slot */}
         <div style={{
           padding: "2px 6px",
           fontSize: 9, fontWeight: 600,
-          color: "#8c8fa1", background: "#e6e9ef",
-          borderBottom: "1px solid #ccd0da",
+          color: "var(--color-overlay0)", background: "var(--color-mantle)",
+          borderBottom: "1px solid var(--color-surface0)",
           textTransform: "uppercase", letterSpacing: 0.5,
         }}>
           Autotiles
@@ -402,7 +402,7 @@ export function TilePropertyEditor({ data, mode, projectPath, tilesetName, autot
                   style={{
                     width: CELL_SIZE, height: CELL_SIZE,
                     position: "relative", cursor: "pointer",
-                    border: isHovered ? "1px solid #1e66f5" : "1px solid #ccd0da",
+                    border: isHovered ? "1px solid var(--color-blue)" : "1px solid var(--color-surface0)",
                     boxSizing: "border-box",
                   }}
                 >
@@ -410,7 +410,7 @@ export function TilePropertyEditor({ data, mode, projectPath, tilesetName, autot
                   <Badge mode={mode} value={val} />
                 </div>
                 <div style={{
-                  fontSize: 7, color: "#acb0be",
+                  fontSize: 7, color: "var(--color-surface2)",
                   textAlign: "center", width: CELL_SIZE,
                   overflow: "hidden", textOverflow: "ellipsis",
                   whiteSpace: "nowrap", padding: "1px 0",
@@ -428,9 +428,9 @@ export function TilePropertyEditor({ data, mode, projectPath, tilesetName, autot
             <div style={{
               padding: "3px 6px",
               fontSize: 9, fontWeight: 600,
-              color: "#1e66f5", background: "#e6e9ef",
-              borderBottom: "1px solid #ccd0da",
-              borderTop: "1px solid #bcc0cc",
+              color: "var(--color-blue)", background: "var(--color-mantle)",
+              borderBottom: "1px solid var(--color-surface0)",
+              borderTop: "1px solid var(--color-surface1)",
               textTransform: "uppercase", letterSpacing: 0.5,
             }}>
               Regular Tiles {tilesetName ? `— ${tilesetName}` : ""}
@@ -442,8 +442,8 @@ export function TilePropertyEditor({ data, mode, projectPath, tilesetName, autot
                   <div key={ri} style={{
                     width: 28, height: CELL_SIZE,
                     display: "flex", alignItems: "center", justifyContent: "center",
-                    fontSize: 7, color: "#acb0be",
-                    borderRight: "1px solid #ccd0da",
+                    fontSize: 7, color: "var(--color-surface2)",
+                    borderRight: "1px solid var(--color-surface0)",
                   }}>
                     {regularTileStartRow + ri}
                   </div>
@@ -480,7 +480,7 @@ export function TilePropertyEditor({ data, mode, projectPath, tilesetName, autot
                         top: row * CELL_SIZE,
                         width: CELL_SIZE, height: CELL_SIZE,
                         cursor: "pointer",
-                        border: isHovered ? "1px solid #1e66f5" : "1px solid rgba(49,50,68,0.5)",
+                        border: isHovered ? "1px solid var(--color-blue)" : "1px solid rgba(49,50,68,0.5)",
                         boxSizing: "border-box",
                       }}
                     >
@@ -495,7 +495,7 @@ export function TilePropertyEditor({ data, mode, projectPath, tilesetName, autot
       </div>
 
       {/* Status bar */}
-      <div style={{ fontSize: 10, color: "#8c8fa1", marginTop: 2, display: "flex", justifyContent: "space-between" }}>
+      <div style={{ fontSize: 10, color: "var(--color-overlay0)", marginTop: 2, display: "flex", justifyContent: "space-between" }}>
         <span>{data.length} tiles ({rows} rows × {COLS} cols)</span>
         {hoveredIdx !== null && hoveredIdx < 0 && (
           <span>

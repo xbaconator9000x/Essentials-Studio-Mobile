@@ -42,7 +42,8 @@ import {
   writeBooleanPanelPreference,
 } from "../../services/panelPreferences";
 import { MapScrollbars } from "./MapScrollbars";
-import { MapToolbar } from "./MapToolbar";
+import { MapPhoneControls } from "./MapPhoneControls";
+import { MapToolbar, type MapToolbarProps } from "./MapToolbar";
 import { MapEventList } from "./MapEventList";
 import { MapNavigator } from "./MapNavigator";
 import { parseMapCoordinate } from "../../services/mapCoordinateNavigation";
@@ -64,6 +65,9 @@ interface Props {
   hasClipboardEvent?: boolean;
   shortcutsDisabled?: boolean;
   readOnly?: boolean;
+  /** Show the touch controls: a row of layers and a dock, in place of the full toolbar. */
+  phone?: boolean;
+  onStartEditing?: () => void;
   onMapDirty: () => void;
   onOpenEvent?: (eventId: number, eventName: string) => void;
   onCreateEvent?: (x: number, y: number) => void;
@@ -89,6 +93,8 @@ export function MapEditor({
   hasClipboardEvent,
   shortcutsDisabled = false,
   readOnly = false,
+  phone = false,
+  onStartEditing,
   onMapDirty,
   onOpenEvent,
   onCreateEvent,
@@ -492,8 +498,6 @@ export function MapEditor({
   const clearSelectedTiles = useCallback(() => {
     if (!mapData || readOnly || !selectionStart || !selectionEnd || selectedLayer === 3
         || isPainting.current || isTouchPainting.current) return;
-    const layers = selectedLayer === -1 ? "all three tile layers" : `tile layer ${selectedLayer + 1}`;
-    if (!window.confirm(`Clear the selected map tiles on ${layers}? This can be undone.`)) return;
     const changes = clearMapTileRegion(mapData, {
       x1: selectionStart.x, y1: selectionStart.y,
       x2: selectionEnd.x, y2: selectionEnd.y,
@@ -1399,69 +1403,78 @@ export function MapEditor({
 
   const [dockHost, setDockHost] = useState<HTMLElement | null>(null);
 
+  const toolbarProps: MapToolbarProps | null = mapData && {
+    paintTool,
+    setPaintTool,
+    tileClipboard,
+    selectedLayer,
+    setSelectedLayer: chooseLayer,
+    showLayers,
+    onToggleLayerVisibility: toggleLayerVisibility,
+    showGrid,
+    setShowGrid,
+    showEventPins,
+    setShowEventPins: updateShowEventPins,
+    showCollisionOverlay,
+    setShowCollisionOverlay: updateShowCollisionOverlay,
+    paletteVisible,
+    onTogglePalette,
+    eventCount: mapData.events.length,
+    eventListVisible: showEventList,
+    onToggleEventList: () => setShowEventList((visible) => !visible),
+    canCreateEvent: Boolean(onCreateEvent),
+    canPasteEvent: Boolean(onPasteEvent),
+    eventPlacementMode,
+    eventPlacementPending,
+    onToggleEventPlacement: toggleEventPlacement,
+    onFitMap: fitMapToViewport,
+    navigatorVisible,
+    onToggleNavigator: () => {
+      setNavigatorVisible(value => !value);
+      setShowEventList(false);
+    },
+    zoom,
+    setZoom,
+    onUndo: () => { handleHistory("undo"); },
+    onRedo: () => { handleHistory("redo"); },
+    historyDisabled: shortcutsDisabled,
+    readOnly,
+    canCopyTiles,
+    canPasteTiles,
+    onCopyTiles: copySelectedTiles,
+    canClearTiles: !readOnly && !!selectionStart && !!selectionEnd && selectedLayer !== 3,
+    onClearTiles: clearSelectedTiles,
+    canTranslateTiles: !readOnly && !shortcutsDisabled && canCopyTiles,
+    onTranslateTiles: translateSelectedTiles,
+    onMirrorSelectedTiles: mirrorSelectedTiles,
+    onSwapSelectedLayers: swapSelectedLayers,
+    onCopySelectedTilesToLayer: copySelectedTilesToLayer,
+    onPasteTiles: pasteTilesAtCursor,
+    preserveEmptyPaste,
+    onPreserveEmptyPasteChange: setPreserveEmptyPaste,
+    hasClipboardEvent,
+  };
+
   // ALWAYS render the full layout — the canvas must exist at mount time
   // for the renderer creation and ResizeObserver effects to work.
   return (
-    <div className="map-editor">
+    <div className={phone ? "map-editor map-editor--phone" : "map-editor"}>
       {/* Toolbar — only show controls when a map is loaded */}
-      {mapData && (
-        <MapToolbar
-          dockHost={dockHost}
-          paintTool={paintTool}
-          setPaintTool={setPaintTool}
-          tileClipboard={tileClipboard}
-          selectedLayer={selectedLayer}
-          setSelectedLayer={chooseLayer}
-          showLayers={showLayers}
-          onToggleLayerVisibility={toggleLayerVisibility}
-          showGrid={showGrid}
-          setShowGrid={setShowGrid}
-          showEventPins={showEventPins}
-          setShowEventPins={updateShowEventPins}
-          showCollisionOverlay={showCollisionOverlay}
-          setShowCollisionOverlay={updateShowCollisionOverlay}
-          paletteVisible={paletteVisible}
-          onTogglePalette={onTogglePalette}
-          eventCount={mapData.events.length}
-          eventListVisible={showEventList}
-          onToggleEventList={() => setShowEventList((visible) => !visible)}
-          canCreateEvent={Boolean(onCreateEvent)}
-          canPasteEvent={Boolean(onPasteEvent)}
-          eventPlacementMode={eventPlacementMode}
-          eventPlacementPending={eventPlacementPending}
-          onToggleEventPlacement={toggleEventPlacement}
-          onFitMap={fitMapToViewport}
-          navigatorVisible={navigatorVisible}
-          onToggleNavigator={() => {
-            setNavigatorVisible(value => !value);
-            setShowEventList(false);
-          }}
-          zoom={zoom}
-          setZoom={setZoom}
-          onUndo={() => { handleHistory("undo"); }}
-          onRedo={() => { handleHistory("redo"); }}
-          historyDisabled={shortcutsDisabled}
-          readOnly={readOnly}
-          canCopyTiles={canCopyTiles}
-          canPasteTiles={canPasteTiles}
-          onCopyTiles={copySelectedTiles}
-          canClearTiles={!readOnly && !!selectionStart && !!selectionEnd && selectedLayer !== 3}
-          onClearTiles={clearSelectedTiles}
-          canTranslateTiles={!readOnly && !shortcutsDisabled && canCopyTiles}
-          onTranslateTiles={translateSelectedTiles}
-          onMirrorSelectedTiles={mirrorSelectedTiles}
-          onSwapSelectedLayers={swapSelectedLayers}
-          onCopySelectedTilesToLayer={copySelectedTilesToLayer}
-          onPasteTiles={pasteTilesAtCursor}
-          preserveEmptyPaste={preserveEmptyPaste}
-          onPreserveEmptyPasteChange={setPreserveEmptyPaste}
-          hasClipboardEvent={hasClipboardEvent}
-        />
+      {mapData && toolbarProps && (
+        phone
+          ? <MapPhoneControls {...toolbarProps} dockHost={dockHost} selectedTileId={selectedTileId}
+              tilesetImage={tilesetImage} autotileImages={autotileImages}
+              message={eventPlacementMessage} onStartEditing={onStartEditing}
+              onSelectAll={() => {
+                setSelectionStart({ x: 0, y: 0 });
+                setSelectionEnd({ x: mapData.width - 1, y: mapData.height - 1 });
+              }}
+              onDeselect={() => { setSelectionStart(null); setSelectionEnd(null); }} />
+          : <MapToolbar {...toolbarProps} />
       )}
 
       {/* Canvas container — ALWAYS rendered */}
       <div className="map-editor-canvas-container">
-        <div ref={setDockHost} className="map-paint-dock-host" />
         <canvas
           ref={canvasRef}
           className="map-editor-canvas"
@@ -1612,6 +1625,8 @@ export function MapEditor({
         )}
       </div>
 
+      {phone && <div ref={setDockHost} className="map-paint-dock-host" />}
+
       {/* Tile context menu */}
       {contextMenu && (
         <MapContextMenu
@@ -1629,7 +1644,7 @@ export function MapEditor({
       )}
 
       {/* Status bar */}
-      {mapData && (
+      {mapData && !phone && (
         <div className="map-editor-status">
           <span>
             Map [{String(mapData.id).padStart(3, "0")}] {mapData.width}x

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { TilesetRenderInfo } from "../../types";
 import { TILE_SIZE, FIRST_REGULAR_TILE } from "../../types";
 import { renderAutotilePattern } from "../../services/autotileData";
+import { TileThumb } from "../shared/TileThumb";
 import "./TilesetPalette.css";
 
 interface Props {
@@ -92,10 +93,12 @@ export function TilesetPalette({
     if (activeTab !== "tiles" || !tileIdIsValid(selectedTileId)) return;
     const panel = paletteScrollRef.current;
     if (!panel || panel.clientHeight <= 0) return;
-    const tileTop = Math.floor((selectedTileId - FIRST_REGULAR_TILE) / TILESET_COLUMNS) * TILE_SIZE * tileScale;
+    // On a phone the picker stretches to the width of the panel.
+    const size = (canvasRef.current?.clientWidth || TILESET_COLUMNS * TILE_SIZE * tileScale) / TILESET_COLUMNS;
+    const tileTop = Math.floor((selectedTileId - FIRST_REGULAR_TILE) / TILESET_COLUMNS) * size;
     if (tileTop < panel.scrollTop) panel.scrollTop = tileTop;
-    else if (tileTop + TILE_SIZE * tileScale > panel.scrollTop + panel.clientHeight)
-      panel.scrollTop = tileTop + TILE_SIZE * tileScale - panel.clientHeight;
+    else if (tileTop + size > panel.scrollTop + panel.clientHeight)
+      panel.scrollTop = tileTop + size - panel.clientHeight;
   }, [selectedTileId, activeTab, tileIdIsValid, tileScale]);
 
   const navigateTile = (dx: number, dy: number) => {
@@ -271,13 +274,13 @@ export function TilesetPalette({
         <button className="palette-close" onClick={onClose} aria-label="Close tileset palette">×</button>
       </div>
 
-      <div className="palette-recent-tiles" role="group" aria-label="Recently selected tiles">
+      <div className={`palette-recent-tiles${validRecentTiles.length ? "" : " is-empty"}`} role="group" aria-label="Recently selected tiles">
         <span className="palette-recent-label">Recent</span>
         {validRecentTiles.length ? validRecentTiles.map(id => (
           <button key={id} type="button" className={selectedTileId === id ? "active" : ""}
             aria-label={`Select recent tile ${id}`} aria-pressed={selectedTileId === id}
             onClick={() => { selectTile(id); setActiveTab(id < FIRST_REGULAR_TILE ? "autotiles" : "tiles"); }}>
-            {id}
+            <TileThumb tileId={id} tilesetImage={tilesetImage} autotileImages={autotileImages} />
           </button>
         )) : <span className="palette-recent-label">Select tiles to build shortcuts</span>}
       </div>
@@ -310,7 +313,7 @@ export function TilesetPalette({
           {tilesetImage && <button type="button" className="palette-navigation-toggle"
             aria-expanded={showNavigation} aria-controls="palette-advanced-navigation"
             onClick={() => setShowNavigation(value => !value)}>
-            {showNavigation ? "Hide tile ID and arrow controls" : "Tile ID and arrow controls"}
+            <span>{showNavigation ? "Hide tile ID and arrow controls" : "Tile ID and arrow controls"}</span>
           </button>}
           {tilesetImage && showNavigation && (
             <div id="palette-advanced-navigation" className="palette-tile-navigation" role="group" aria-label="Tile selection controls">
@@ -440,9 +443,6 @@ export function TilesetPalette({
         <span>ID: {displayTileId}</span>
         <span>P: {priority}</span>
       </div>
-      <button className="palette-use-tile" type="button" onClick={onClose}>
-        Paint with selected tile
-      </button>
     </div>
   );
 }

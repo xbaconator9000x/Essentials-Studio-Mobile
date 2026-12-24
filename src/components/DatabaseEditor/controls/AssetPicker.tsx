@@ -12,10 +12,10 @@ import { AssetPicker as SharedAssetPicker } from "../../shared/AssetPicker";
 const DB_SELECT_STYLE: React.CSSProperties = {
   padding: "3px 6px",
   fontSize: 12,
-  background: "#dce0e8",
-  border: "1px solid #bcc0cc",
+  background: "var(--color-crust)",
+  border: "1px solid var(--color-surface1)",
   borderRadius: 3,
-  color: "#4c4f69",
+  color: "var(--color-text)",
 };
 
 interface Props {

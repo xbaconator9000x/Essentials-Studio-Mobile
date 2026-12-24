@@ -67,11 +67,11 @@ export function PbsSectionList({ filename, sections, selectedHeader, onSelect, o
     <div style={{
       display: "flex", flexDirection: "column",
       width: 180, flexShrink: 0,
-      borderRight: "1px solid #ccd0da",
-      background: "#e6e9ef",
+      borderRight: "1px solid var(--color-surface0)",
+      background: "var(--color-mantle)",
     }}>
       {/* Search */}
-      <div style={{ padding: "6px 8px", borderBottom: "1px solid #ccd0da" }}>
+      <div style={{ padding: "6px 8px", borderBottom: "1px solid var(--color-surface0)" }}>
         <input
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
@@ -79,8 +79,8 @@ export function PbsSectionList({ filename, sections, selectedHeader, onSelect, o
           style={{
             width: "100%", boxSizing: "border-box",
             padding: "3px 6px", fontSize: 11,
-            border: "1px solid #ccd0da", borderRadius: 3,
-            background: "#eff1f5", color: "#4c4f69",
+            border: "1px solid var(--color-surface0)", borderRadius: 3,
+            background: "var(--color-base)", color: "var(--color-text)",
           }}
         />
       </div>
@@ -94,8 +94,8 @@ export function PbsSectionList({ filename, sections, selectedHeader, onSelect, o
             style={{
               display: "flex", alignItems: "center", gap: 6,
               padding: "4px 8px",
-              background: section.header === selectedHeader ? "#1e66f5" : "transparent",
-              color: section.header === selectedHeader ? "#fff" : "#4c4f69",
+              background: section.header === selectedHeader ? "var(--color-blue)" : "transparent",
+              color: section.header === selectedHeader ? "#fff" : "var(--color-text)",
               cursor: "pointer",
               fontSize: 11,
               userSelect: "none",
@@ -110,7 +110,7 @@ export function PbsSectionList({ filename, sections, selectedHeader, onSelect, o
               title="Delete section"
               style={{
                 background: "none", border: "none", cursor: "pointer",
-                color: section.header === selectedHeader ? "#cdd6f4" : "#8c8fa1",
+                color: section.header === selectedHeader ? "#cdd6f4" : "var(--color-overlay0)",
                 fontSize: 10, padding: "0 2px", lineHeight: 1,
                 flexShrink: 0,
               }}
@@ -120,14 +120,14 @@ export function PbsSectionList({ filename, sections, selectedHeader, onSelect, o
           </div>
         ))}
         {filtered.length === 0 && (
-          <div style={{ padding: 8, fontSize: 11, color: "#8c8fa1" }}>
+          <div style={{ padding: 8, fontSize: 11, color: "var(--color-overlay0)" }}>
             {filter ? "No matches" : "No sections"}
           </div>
         )}
       </div>
 
       {/* Add section */}
-      <div style={{ padding: "6px 8px", borderTop: "1px solid #ccd0da", display: "flex", gap: 4 }}>
+      <div style={{ padding: "6px 8px", borderTop: "1px solid var(--color-surface0)", display: "flex", gap: 4 }}>
         <input
           value={newHeader}
           onChange={(e) => setNewHeader(e.target.value)}
@@ -136,8 +136,8 @@ export function PbsSectionList({ filename, sections, selectedHeader, onSelect, o
           style={{
             flex: 1, boxSizing: "border-box",
             padding: "3px 6px", fontSize: 11,
-            border: "1px solid #ccd0da", borderRadius: 3,
-            background: "#eff1f5", color: "#4c4f69",
+            border: "1px solid var(--color-surface0)", borderRadius: 3,
+            background: "var(--color-base)", color: "var(--color-text)",
           }}
         />
         <button
@@ -145,7 +145,7 @@ export function PbsSectionList({ filename, sections, selectedHeader, onSelect, o
           disabled={!newHeader.trim()}
           style={{
             padding: "3px 8px", fontSize: 11,
-            background: "#1e66f5", color: "#fff",
+            background: "var(--color-blue)", color: "#fff",
             border: "none", borderRadius: 3, cursor: "pointer",
           }}
         >
@@ -153,7 +153,7 @@ export function PbsSectionList({ filename, sections, selectedHeader, onSelect, o
         </button>
       </div>
 
-      <div style={{ padding: "2px 8px 4px", fontSize: 9, color: "#8c8fa1" }}>
+      <div style={{ padding: "2px 8px 4px", fontSize: 9, color: "var(--color-overlay0)" }}>
         {sections.length} entries
       </div>
     </div>

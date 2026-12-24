@@ -1,15 +1,24 @@
-.map-paint-dock-host { position:absolute; left:0; right:0; bottom:0; z-index:20; pointer-events:none; }
-.map-paint-dock { box-sizing:border-box; pointer-events:auto; margin:0 6px calc(6px + env(safe-area-inset-bottom,0px)); padding:6px;
-  background:rgba(24,26,32,.94); border:1px solid rgba(255,255,255,.12); border-radius:16px;
-  box-shadow:0 6px 20px rgba(0,0,0,.45); display:flex; flex-direction:column; gap:4px; }
-.paint-dock-row { display:flex; align-items:center; justify-content:space-between; gap:2px; }
-.paint-dock-row:not(.paint-dock-primary) { flex-wrap:wrap; justify-content:flex-start; }
-.paint-dock-btn { flex:1 1 0; min-width:0; min-height:48px; padding:4px 2px; display:flex; flex-direction:column;
-  align-items:center; justify-content:center; gap:2px; font-size:10px; line-height:1; color:#e8eaf0;
-  background:transparent; border:0; border-radius:10px; touch-action:manipulation; }
-.paint-dock-btn.active { background:#3b6fe0; color:#fff; }
-.paint-dock-btn:disabled { opacity:.35; }
-.paint-dock-glyph { font-size:18px; font-weight:600; min-height:22px; display:flex; align-items:center; }
-.paint-dock-zoom { font-size:12px; }
-.paint-dock-divider { width:1px; align-self:stretch; background:rgba(255,255,255,.14); margin:4px 2px; }
-@media (min-width: 901px) { .map-paint-dock-host { display:none; } }
+.map-paint-dock-host { position: relative; z-index: 6; flex: 0 0 auto; background: var(--color-base); border-top: 1px solid var(--color-surface0); }
+.map-paint-dock-host:empty { display: none; }
+.map-paint-dock { box-sizing: border-box; padding: 4px max(6px, env(safe-area-inset-right)) 4px max(6px, env(safe-area-inset-left)); }
+.paint-dock-row { display: flex; align-items: center; justify-content: space-between; gap: 2px; }
+/* Extra rows sit over the map, so opening one never resizes or shifts it. */
+.paint-dock-extra { position: absolute; right: 0; bottom: 100%; left: 0; padding: 4px 6px; border-top: 1px solid var(--color-surface0); background: var(--color-base); }
+.paint-dock-btn {
+  display: flex; flex: 1 1 0; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  min-width: 0; min-height: 50px; padding: 4px 0; border: 0; border-radius: 12px;
+  background: transparent; color: var(--color-text); font-size: 11px; line-height: 1; white-space: nowrap; touch-action: manipulation;
+}
+.paint-dock-btn > span:last-child { text-transform: none; }
+.paint-dock-btn > span:last-child::first-letter { text-transform: uppercase; }
+.paint-dock-btn.active { background: var(--color-accent); color: #fff; }
+.paint-dock-btn:disabled { opacity: 0.35; }
+.paint-dock-glyph { display: flex; align-items: center; min-height: 22px; font-size: 18px; font-weight: 600; }
+.paint-dock-zoom { font-size: 12px; }
+.paint-dock-divider { align-self: stretch; width: 1px; margin: 8px 2px; background: var(--color-surface0); }
+.paint-dock-tile { width: 24px; height: 24px; border-radius: 4px; outline: 1px solid var(--color-surface2); image-rendering: pixelated; }
+.paint-dock-hint { font-size: 14px; }
+.paint-dock-hint span { padding-left: 8px; }
+.map-view-dock { display: flex; align-items: center; justify-content: space-between; min-height: 58px; padding-left: 16px; color: var(--color-subtext0); font-size: 14px; }
+.map-view-dock button, .paint-dock-hint button { min-height: 44px; padding: 0 20px; border: 0; border-radius: 12px; background: var(--color-accent); color: #fff; font-size: 15px; font-weight: 600; }
+.map-phone-message { position: absolute; bottom: calc(100% + 8px); left: 50%; box-sizing: border-box; width: max-content; max-width: calc(100% - 16px); margin: 0; padding: 8px 14px; border-radius: 12px; background: var(--color-text); color: var(--color-base); font-size: 13px; pointer-events: none; transform: translateX(-50%); }

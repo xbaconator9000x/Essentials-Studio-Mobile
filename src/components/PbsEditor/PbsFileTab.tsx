@@ -12,7 +12,7 @@ export function PbsFileTab({ projectPath, filename }: Props) {
 
   if (pbs.loading) {
     return (
-      <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", color: "#8c8fa1", fontSize: 12 }}>
+      <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", color: "var(--color-overlay0)", fontSize: 12 }}>
         Loading {filename}...
       </div>
     );
@@ -20,7 +20,7 @@ export function PbsFileTab({ projectPath, filename }: Props) {
 
   if (pbs.error) {
     return (
-      <div style={{ flex: 1, padding: 16, color: "#d20f39", fontSize: 12 }}>
+      <div style={{ flex: 1, padding: 16, color: "var(--color-red)", fontSize: 12 }}>
         Error: {pbs.error}
       </div>
     );

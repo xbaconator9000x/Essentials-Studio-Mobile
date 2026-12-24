@@ -191,33 +191,11 @@
   color: var(--color-overlay0);
 }
 
-@media (max-width: 900px) {
-  .tileset-palette {
-    position: absolute;
-    z-index: 8;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    width: min(90vw, 340px);
-    max-width: 100%;
-    min-width: 0;
-    box-shadow: -8px 0 20px rgba(0, 0, 0, 0.3);
-  }
-
-  .palette-header {
-    min-height: 52px;
-  }
-
-  .palette-close {
-    display: block;
-  }
-}
-
 .autotile-item { width: 100%; border: 0; background: transparent; text-align: left; color: inherit; }
 .autotile-item:disabled { opacity: .5; cursor: default; }
 .tileset-canvas:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; }
 @media (max-width: 900px) {
-  .palette-tabs button, .autotile-item { min-height: 44px; }
+  .autotile-item { min-height: 44px; }
 }
 
 /* Touch navigation for the 8-column RPG Maker XP tileset coordinate system. */
@@ -293,30 +271,9 @@
   border-color: var(--color-accent);
   color: var(--color-accent);
 }
-@media (max-width: 900px) {
-  .palette-recent-tiles button { min-height: 44px; min-width: 48px; }
-  .tileset-palette { width: min(96vw, 400px); }
-  .palette-tabs button { font-size: 13px; }
-}
 
 /* Scroll gestures navigate the tileset; only taps may select a tile. */
 .tileset-canvas { touch-action: pan-y; user-select: none; }
-.palette-use-tile { display: none; }
-@media (max-width: 900px) {
-  .palette-use-tile {
-    display: block;
-    flex: 0 0 auto;
-    min-height: 48px;
-    margin: 6px max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
-    border: 1px solid var(--color-accent);
-    border-radius: 8px;
-    background: var(--color-accent);
-    color: #fff;
-    font: inherit;
-    font-weight: 600;
-    touch-action: manipulation;
-  }
-}
 
 /* Magnification changes display size only, never native RMXP tile coordinates. */
 .palette-scroll--tiles { overflow-x: auto; overscroll-behavior: contain; }
@@ -325,12 +282,49 @@
 .palette-tile-scale span { font-size: 12px; color: var(--color-subtext1); margin-right: auto; }
 .palette-tile-scale button { min-width: 44px; min-height: 40px; border-radius: 6px; border: 1px solid var(--color-surface1); background: var(--color-surface0); color: var(--color-text); }
 .palette-tile-scale button.active { border-color: var(--color-accent); color: var(--color-accent); }
-@media (max-width: 900px) { .palette-tile-scale button { min-height: 44px; } }
 
 /* Precise tile navigation is available on demand, keeping the picker compact. */
 .palette-navigation-toggle { width: 100%; flex: 0 0 auto; min-height: 40px; padding: 6px 12px; text-align: left; border: 0; border-bottom: 1px solid var(--color-surface0); background: var(--color-mantle); color: var(--color-subtext1); font: inherit; font-size: 12px; }
 .palette-navigation-toggle::after { content: "⌄"; float: right; }
 .palette-navigation-toggle[aria-expanded="true"]::after { content: "⌃"; }
-@media (max-width: 900px) { .palette-navigation-toggle { min-height: 44px; } }
 /* At 1.5× and 2×, permit horizontal as well as vertical finger scrolling. */
 .palette-scroll--tiles .tileset-canvas { touch-action: pan-x pan-y; }
+.palette-recent-tiles canvas { display: block; width: 24px; height: 24px; margin: auto; image-rendering: pixelated; }
+
+/* Phones: tiles fill the width of a panel that leaves the map and the tools in
+ * reach, so a tile can be picked and painted without closing anything. */
+@media (max-width: 900px) {
+  .tileset-palette {
+    position: absolute;
+    z-index: 8;
+    right: 0;
+    bottom: 59px;
+    left: 0;
+    display: grid;
+    grid-template: "tabs toggle close" 46px "nav nav nav" auto "recent recent recent" auto "body body body" minmax(0, 1fr) / minmax(0, 1fr) 46px 46px;
+    width: auto;
+    height: min(46%, 380px);
+    min-width: 0;
+    border: 0;
+    border-top: 1px solid var(--color-surface0);
+    border-radius: 16px 16px 0 0;
+    box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.12);
+  }
+  .palette-header { display: contents; }
+  .palette-header > span, .palette-tile-scale, .palette-status, .palette-recent-label, .palette-recent-tiles.is-empty { display: none; }
+  .palette-close { display: block; grid-area: close; min-width: 0; min-height: 0; background: transparent; font-size: 22px; }
+  .palette-tabs { grid-area: tabs; align-items: center; padding: 0 0 0 8px; border: 0; background: transparent; }
+  .palette-tabs button { min-height: 38px; font-size: 14px; }
+  .palette-navigation-toggle { display: flex; grid-area: toggle; align-items: center; justify-content: center; width: auto; min-height: 0; padding: 0; border: 0; background: transparent; }
+  .palette-navigation-toggle > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .palette-navigation-toggle::after, .palette-navigation-toggle[aria-expanded="true"]::after { content: "#"; float: none; font-size: 18px; font-weight: 600; }
+  .palette-navigation-toggle[aria-expanded="true"] { color: var(--color-accent); }
+  .palette-tile-navigation { grid-area: nav; }
+  .palette-recent-tiles { grid-area: recent; padding: 2px 8px 6px; }
+  .palette-recent-tiles button { min-width: 44px; min-height: 40px; border-radius: 10px; }
+  .palette-scroll { grid-area: body; }
+  .palette-scroll--tiles .tileset-canvas { width: 100% !important; }
+}
+@media (max-width: 900px) and (orientation: landscape) {
+  .tileset-palette { top: 44px; right: 121px; bottom: 0; left: auto; width: min(44vw, 340px); height: auto; border-top: 0; border-left: 1px solid var(--color-surface0); border-radius: 0; }
+}

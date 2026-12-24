@@ -1,0 +1,19 @@
+.bottom-sheet-overlay { position: fixed; inset: 0; z-index: 900; display: flex; align-items: flex-end; justify-content: center; background: var(--overlay-bg); }
+.bottom-sheet {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 560px;
+  max-height: min(80dvh, 640px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  border-radius: 20px 20px 0 0;
+  background: var(--color-base);
+  color: var(--color-text);
+  box-shadow: var(--shadow);
+}
+.bottom-sheet header { display: flex; flex: 0 0 auto; align-items: center; justify-content: space-between; padding: 6px 6px 2px 18px; }
+.bottom-sheet h2 { margin: 0; font-size: 17px; }
+.bottom-sheet header button { width: 44px; height: 44px; border: 0; background: transparent; color: var(--color-subtext0); font-size: 24px; }
+.bottom-sheet-body { flex: 1; min-height: 0; padding: 0 18px 16px; overflow-y: auto; overscroll-behavior: contain; }
+.bottom-sheet h3 { margin: 14px 0 6px; color: var(--color-subtext0); font-size: 13px; font-weight: 600; }

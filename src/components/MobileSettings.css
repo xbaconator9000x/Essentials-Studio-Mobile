@@ -1,0 +1,12 @@
+.app-mobile-settings { display: none; }
+@media (max-width: 900px) {
+  .app-body--mobile-settings .app-mobile-settings { display: block; box-sizing: border-box; width: 100%; padding: 4px 16px 24px; overflow-y: auto; color: var(--color-text); }
+}
+.app-mobile-settings h2 { margin: 20px 0 8px; color: var(--color-subtext0); font-size: 14px; font-weight: 600; }
+.app-mobile-settings p { max-width: 60ch; margin: 0; color: var(--color-subtext1); font-size: 15px; line-height: 1.5; }
+.settings-choice { display: flex; max-width: 480px; padding: 3px; border-radius: 14px; background: var(--color-surface0); }
+.settings-choice button { flex: 1 1 auto; min-height: 42px; padding: 0 8px; border: 0; border-radius: 11px; background: transparent; color: var(--color-text); font-size: 15px; }
+.settings-choice button[aria-checked="true"] { background: var(--color-base); color: var(--color-accent); font-weight: 600; }
+.settings-switch { display: flex; align-items: center; justify-content: space-between; gap: 16px; max-width: 480px; min-height: 56px; font-size: 16px; }
+.settings-switch small { display: block; color: var(--color-subtext0); font-size: 13px; }
+.settings-switch input { flex: 0 0 auto; width: 24px; height: 24px; accent-color: var(--color-accent); }

@@ -59,8 +59,8 @@ export function TroopPositionEditor({ members, enemyNames, selectedIndex, onSele
       style={{
         width: CANVAS_W,
         height: CANVAS_H,
-        background: "linear-gradient(180deg, #eff1f5 0%, #ccd0da 60%, #bcc0cc 100%)",
-        border: "1px solid #bcc0cc",
+        background: "linear-gradient(180deg, var(--color-base) 0%, var(--color-surface0) 60%, var(--color-surface1) 100%)",
+        border: "1px solid var(--color-surface1)",
         borderRadius: 4,
         position: "relative",
         cursor: dragging !== null ? "grabbing" : "default",
@@ -71,10 +71,10 @@ export function TroopPositionEditor({ members, enemyNames, selectedIndex, onSele
       {/* Grid lines for reference */}
       <svg width={CANVAS_W} height={CANVAS_H} style={{ position: "absolute", pointerEvents: "none" }}>
         {[160, 320, 480].map((x) => (
-          <line key={`v${x}`} x1={x * SCALE_X} y1={0} x2={x * SCALE_X} y2={CANVAS_H} stroke="#bcc0cc" strokeWidth={0.5} strokeDasharray="4,4" />
+          <line key={`v${x}`} x1={x * SCALE_X} y1={0} x2={x * SCALE_X} y2={CANVAS_H} stroke="var(--color-surface1)" strokeWidth={0.5} strokeDasharray="4,4" />
         ))}
         {[160].map((y) => (
-          <line key={`h${y}`} x1={0} y1={y * SCALE_Y} x2={CANVAS_W} y2={y * SCALE_Y} stroke="#bcc0cc" strokeWidth={0.5} strokeDasharray="4,4" />
+          <line key={`h${y}`} x1={0} y1={y * SCALE_Y} x2={CANVAS_W} y2={y * SCALE_Y} stroke="var(--color-surface1)" strokeWidth={0.5} strokeDasharray="4,4" />
         ))}
       </svg>
 
@@ -95,8 +95,8 @@ export function TroopPositionEditor({ members, enemyNames, selectedIndex, onSele
               width: 28,
               height: 28,
               borderRadius: "50%",
-              background: isSelected ? "#1e66f5" : (m.hidden ? "#8c8fa1" : "#d20f39"),
-              border: `2px solid ${isSelected ? "#209fb5" : "#eff1f5"}`,
+              background: isSelected ? "var(--color-blue)" : (m.hidden ? "var(--color-overlay0)" : "var(--color-red)"),
+              border: `2px solid ${isSelected ? "var(--color-sapphire)" : "var(--color-base)"}`,
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -106,13 +106,13 @@ export function TroopPositionEditor({ members, enemyNames, selectedIndex, onSele
             }}
             title={`${name} (${m.x}, ${m.y})${m.hidden ? " [Hidden]" : ""}${m.immortal ? " [Immortal]" : ""}`}
           >
-            <span style={{ fontSize: 10, fontWeight: 700, color: "#eff1f5" }}>{i + 1}</span>
+            <span style={{ fontSize: 10, fontWeight: 700, color: "var(--color-base)" }}>{i + 1}</span>
           </div>
         );
       })}
 
       {/* Label */}
-      <div style={{ position: "absolute", bottom: 4, right: 6, fontSize: 9, color: "#8c8fa1" }}>
+      <div style={{ position: "absolute", bottom: 4, right: 6, fontSize: 9, color: "var(--color-overlay0)" }}>
         640 × 320 battle area
       </div>
     </div>

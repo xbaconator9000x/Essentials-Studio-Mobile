@@ -10,7 +10,7 @@ export function ChangeEnemyHPEditor({ params, onChange, onDone }: EditorProps) {
       </div>
       <IncDecOperand params={params} onChange={onChange} startIdx={1} />
       <div className="cmd-param-row">
-        <label style={{ display: "flex", alignItems: "center", gap: 4, color: "#6c6f85", fontSize: 12 }}>
+        <label style={{ display: "flex", alignItems: "center", gap: 4, color: "var(--color-subtext0)", fontSize: 12 }}>
           <input type="checkbox" checked={!!params[4]}
             onChange={(e) => onChange(4, e.target.checked)} /> Allow Death
         </label>
@@ -142,7 +142,7 @@ export function ForceActionEditor({ params, onChange, onDone }: EditorProps) {
       </div>
       <div className="cmd-param-row">
         <NInput label="Target:" value={num(params[4])} onChange={(v) => onChange(4, v)} min={-1} />
-        <span className="cmd-param-label" style={{ fontSize: 10, color: "#8c8fa1" }}>(-1 = last target)</span>
+        <span className="cmd-param-label" style={{ fontSize: 10, color: "var(--color-overlay0)" }}>(-1 = last target)</span>
       </div>
       <div className="cmd-param-row">
         <span className="cmd-param-label">Execute:</span>

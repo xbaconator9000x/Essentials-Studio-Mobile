@@ -189,3 +189,16 @@ export async function exportProjectZip(
     await invoke("discard_project_archive_export", { exportId: exported.export_id }).catch(() => {});
   }
 }
+
+/** A project copy kept in the app's own storage. */
+export interface StoredProject { path: string; name: string; bytes: number; modified: number }
+
+/** Copies made by importing ZIPs. Only the installed app keeps any. */
+export async function listStoredProjects(): Promise<StoredProject[]> {
+  if (typeof window === "undefined" || !("__TAURI_INTERNALS__" in window)) return [];
+  return invoke<StoredProject[]>("list_stored_projects");
+}
+
+export async function deleteStoredProject(projectPath: string): Promise<void> {
+  await invoke("delete_stored_project", { projectPath });
+}

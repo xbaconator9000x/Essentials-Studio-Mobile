@@ -33,7 +33,7 @@ export function OtherFilesPanel() {
       <EntityListPanel items={items} selectedId={selectedId} getId={getId} loading={loading}
         getLabel={(file) => file.filename.replace(/\.txt$/, "").replace(/_/g, " ")} onSelect={select} />
       <div className="pbs-text-file">
-        {error && <div role="alert" style={{ color: "#d20f39", fontSize: 13, padding: 12 }}>{error}</div>}
+        {error && <div role="alert" style={{ color: "var(--color-red)", fontSize: 13, padding: 12 }}>{error}</div>}
         {selected && (
           <>
             <div className="pbs-text-file-name">{selected.filename}</div>

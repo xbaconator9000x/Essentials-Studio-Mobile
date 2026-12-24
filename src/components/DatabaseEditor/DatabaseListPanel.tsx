@@ -37,7 +37,7 @@ export function DatabaseListPanel({
           </button>
         )}
         <span style={{ flex: 1 }} />
-        <span style={{ fontSize: 10, color: "#8c8fa1", alignSelf: "center" }}>
+        <span style={{ fontSize: 10, color: "var(--color-overlay0)", alignSelf: "center" }}>
           {realCount} {label}
         </span>
       </div>

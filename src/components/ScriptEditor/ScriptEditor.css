@@ -286,8 +286,8 @@
 }
 
 .search-result-match {
-  background: #df8e1d33;
-  color: #df8e1d;
+  background: color-mix(in srgb, var(--color-yellow) 20%, transparent);
+  color: var(--color-yellow);
   border-radius: 2px;
   font-style: normal;
   padding: 0 1px;

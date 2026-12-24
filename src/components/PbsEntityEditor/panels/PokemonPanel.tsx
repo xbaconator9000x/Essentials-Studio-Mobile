@@ -90,14 +90,14 @@ export function PokemonPanel() {
 
       {/* Right panel */}
       <div className="pbs-pokemon-detail" style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden" }}>
-        {error && <div style={{ color: "#d20f39", fontSize: 12, padding: "4px 12px" }}>{error}</div>}
+        {error && <div style={{ color: "var(--color-red)", fontSize: 12, padding: "4px 12px" }}>{error}</div>}
 
         {selected && (
           <>
             {/* Sprite header */}
             <div className="pbs-pokemon-sprite-header" style={{
               display: "flex", alignItems: "center", gap: 16, padding: "12px 16px",
-              borderBottom: "1px solid #ccd0da", background: "#f0f2f5", flexShrink: 0,
+              borderBottom: "1px solid var(--color-surface0)", background: "var(--color-card)", flexShrink: 0,
             }}>
               <img
                 key={`${selected.id}-${shiny}`}
@@ -107,8 +107,8 @@ export function PokemonPanel() {
                 onError={(e) => { e.currentTarget.style.visibility = "hidden"; }}
               />
               <div style={{ flex: 1 }}>
-                <div style={{ fontSize: 18, fontWeight: 800, color: "#4c4f69" }}>{selected.name}</div>
-                <div style={{ fontSize: 11, color: "#8c8fa1", marginBottom: 4 }}>
+                <div style={{ fontSize: 18, fontWeight: 800, color: "var(--color-text)" }}>{selected.name}</div>
+                <div style={{ fontSize: 11, color: "var(--color-overlay0)", marginBottom: 4 }}>
                   {selected.id} · #{String(items.indexOf(selected) + 1).padStart(3, "0")}
                 </div>
                 <div style={{ display: "flex", gap: 4, alignItems: "center", flexWrap: "wrap" }}>
@@ -121,28 +121,28 @@ export function PokemonPanel() {
                   onClick={() => setShiny((s) => !s)}
                   style={{
                     padding: "3px 10px", fontSize: 10,
-                    background: shiny ? "#df8e1d" : "#dce0e8",
-                    color: shiny ? "#fff" : "#4c4f69",
-                    border: "1px solid #ccd0da", borderRadius: 3, cursor: "pointer",
+                    background: shiny ? "var(--color-yellow)" : "var(--color-crust)",
+                    color: shiny ? "#fff" : "var(--color-text)",
+                    border: "1px solid var(--color-surface0)", borderRadius: 3, cursor: "pointer",
                   }}
                 >✨ Shiny</button>
                 <button
                   onClick={() => previewAudioSafe(projectPath, "se", `Cries/${selected.id}`, 0.8)}
-                  style={{ padding: "3px 10px", fontSize: 10, background: "#1e66f5", color: "#fff", border: "none", borderRadius: 3, cursor: "pointer" }}
+                  style={{ padding: "3px 10px", fontSize: 10, background: "var(--color-blue)", color: "#fff", border: "none", borderRadius: 3, cursor: "pointer" }}
                 >▶ Cry</button>
               </div>
             </div>
 
             {/* Tab bar */}
-            <div className="pbs-pokemon-tabs" style={{ display: "flex", borderBottom: "1px solid #ccd0da", padding: "4px 12px 0", background: "#e6e9ef", flexShrink: 0 }}>
+            <div className="pbs-pokemon-tabs" style={{ display: "flex", borderBottom: "1px solid var(--color-surface0)", padding: "4px 12px 0", background: "var(--color-mantle)", flexShrink: 0 }}>
               {TABS.map((t) => (
                 <button key={t.id} onClick={() => setTab(t.id)} style={{
                   padding: "4px 12px", fontSize: 11,
-                  background: tab === t.id ? "#eff1f5" : "transparent",
-                  border: "1px solid", borderColor: tab === t.id ? "#ccd0da" : "transparent",
-                  borderBottom: tab === t.id ? "1px solid #eff1f5" : "1px solid transparent",
+                  background: tab === t.id ? "var(--color-base)" : "transparent",
+                  border: "1px solid", borderColor: tab === t.id ? "var(--color-surface0)" : "transparent",
+                  borderBottom: tab === t.id ? "1px solid var(--color-base)" : "1px solid transparent",
                   borderRadius: "4px 4px 0 0", cursor: "pointer",
-                  color: tab === t.id ? "#4c4f69" : "#8c8fa1", fontWeight: tab === t.id ? 600 : 400,
+                  color: tab === t.id ? "var(--color-text)" : "var(--color-overlay0)", fontWeight: tab === t.id ? 600 : 400,
                 }}>
                   {t.label}
                 </button>
@@ -268,7 +268,7 @@ export function PokemonPanel() {
               {/* Moves tab */}
               {tab === "moves" && (
                 <div>
-                  <div style={{ fontWeight: 600, fontSize: 12, color: "#5c5f77", marginBottom: 8 }}>Level-Up Moves</div>
+                  <div style={{ fontWeight: 600, fontSize: 12, color: "var(--color-subtext1)", marginBottom: 8 }}>Level-Up Moves</div>
                   <LearnsetTable
                     moves={selected.moves}
                     moveNames={moveNames}
@@ -281,11 +281,11 @@ export function PokemonPanel() {
               {tab === "evolutions" && (
                 <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
                   <div>
-                    <div style={{ fontWeight: 600, fontSize: 12, color: "#5c5f77", marginBottom: 8 }}>Evolution Chain</div>
+                    <div style={{ fontWeight: 600, fontSize: 12, color: "var(--color-subtext1)", marginBottom: 8 }}>Evolution Chain</div>
                     <EvolutionChain entry={selected} all={items} projectPath={projectPath} />
                   </div>
                   <div>
-                    <div style={{ fontWeight: 600, fontSize: 12, color: "#5c5f77", marginBottom: 8 }}>Edit Evolutions</div>
+                    <div style={{ fontWeight: 600, fontSize: 12, color: "var(--color-subtext1)", marginBottom: 8 }}>Edit Evolutions</div>
                     <EvolutionsTab
                       evolutions={selected.evolutions}
                       pokemonNames={pokemonNames}
@@ -322,7 +322,7 @@ export function PokemonPanel() {
         )}
 
         {!selected && !loading && (
-          <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", color: "#8c8fa1", fontSize: 13 }}>
+          <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", color: "var(--color-overlay0)", fontSize: 13 }}>
             Select a Pokémon to edit.
           </div>
         )}
