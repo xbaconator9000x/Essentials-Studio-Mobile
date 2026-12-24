@@ -474,3 +474,89 @@
   .app-welcome-hero h1 { margin: 0; font-size: 20px; }
   .app-welcome-btn--primary { min-height: 56px; }
 }
+
+/* ── Project screen: one scrolling page with map previews ────────────── */
+@media (max-width: 900px) {
+  .app-body--mobile-projects { overflow-y: auto; overscroll-behavior: contain; }
+  .app-body--mobile-projects .app-mobile-project-summary {
+    gap: 8px;
+    padding: 10px 10px 4px;
+    overflow: visible;
+    border-bottom: 0;
+    background: transparent;
+  }
+  .app-body--mobile-projects .app-mobile-project-options > summary {
+    min-height: 44px;
+    padding: 0 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-radius: 12px;
+    background: var(--color-base);
+    color: var(--color-text);
+    font-size: 15px;
+  }
+  .app-body--mobile-projects .app-mobile-project-options > summary::after { content: "▾"; font-size: 18px; color: var(--color-subtext1); }
+  .app-body--mobile-projects .app-mobile-project-options[open] > summary::after { content: "▴"; }
+  .app-body--mobile-projects .map-tree-panel { flex: 1 0 auto; overflow: visible; background: transparent; }
+  .map-tree-panel--previews .map-tree-header {
+    min-height: 44px;
+    padding: 0 12px;
+    border: 0;
+    background: transparent;
+    font-size: 17px;
+  }
+  .map-tree-panel--previews .map-tree-search {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    padding: 4px 10px 8px;
+    border: 0;
+    background: var(--color-crust);
+  }
+  .map-tree-panel--previews .map-tree-search input {
+    min-height: 44px;
+    padding: 8px 12px;
+    border-radius: 10px;
+  }
+  .map-tree-panel--previews .map-tree-search button { min-height: 44px; padding: 0 12px; border-radius: 10px; }
+  .map-tree-panel--previews .map-tree-list { overflow: visible; padding: 0 6px 12px; }
+  .map-tree-panel--previews .map-tree-item {
+    gap: 10px;
+    min-height: 68px;
+    margin: 0;
+    padding: 6px;
+    border-radius: 12px;
+    color: var(--color-text);
+    font-size: 16px;
+  }
+  .map-tree-panel--previews .map-tree-item.selected { background: var(--color-blue-bg); }
+  .map-tree-thumbnail { width: 72px; height: 56px; }
+  .map-tree-panel--previews .map-tree-id {
+    display: block;
+    color: var(--color-subtext1);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+  /* Leaf rows line up with the preview, so nesting reads from the indent. */
+  .map-tree-panel--previews .map-tree-toggle-spacer { display: none; }
+  .map-tree-panel--previews .map-tree-toggle {
+    order: 1;
+    min-width: 44px;
+    min-height: 44px;
+    font-size: 18px;
+    color: var(--color-subtext1);
+  }
+  .map-tree-panel--previews .map-tree-name {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    white-space: normal;
+    line-height: 1.25;
+  }
+  .map-tree-panel--previews .map-tree-item { gap: 8px; }
+  .map-tree-panel--previews .map-tree-item > .map-tree-actions-button,
+  .map-tree-panel--previews .map-tree-add-btn { border: 0; background: transparent; }
+  .map-tree-panel--previews .map-tree-item > .map-tree-actions-button { color: var(--color-subtext1); }
+  .map-tree-panel--previews .map-tree-add-btn { color: var(--color-accent); font-size: 28px; }
+}
