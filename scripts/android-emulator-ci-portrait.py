@@ -643,7 +643,8 @@ def synthetic_project_ui(package: str, source: Path) -> dict[str, object]:
     assert_visible_controls(portrait_settings, ("Projects", "Maps", "Sprites", "Settings"), ps)
     # Every editor opens from the Projects screen, which also lists the copies
     # that importing leaves on the phone.
-    tap_button(portrait_settings, "Projects")
+    # "Open projects ready to edit" is also a button here, so match the tab exactly.
+    tap_button([node for node in portrait_settings if label(node).strip() == "Projects"], "Projects")
     home = wait_ui("Game data", "portrait-projects", timeout=35)
     assert_visible_controls(home, ("Game data", "Database", "Scripts", "Find", "Check"), screenshot("portrait-projects"))
     tap(locate(home, "Switch project or import ZIP"))
