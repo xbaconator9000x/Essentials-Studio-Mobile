@@ -9,8 +9,10 @@ import { useEntityEditor } from "../../../hooks/useEntityEditor";
 import { loadTrainers } from "../../../services/pbsUnified";
 import { saveTrainerTypes, saveTrainers } from "../../../services/pbsDistributor";
 import { usePbsEntityContext } from "../PbsEntityContext";
+import { peekPendingSelection } from "../../../services/pbsTargets";
 import { NATURES } from "../../../services/pbsOptions";
 import { confirmEditor } from "../../../services/editorDialog";
+import { RecordIdField } from "../shared/RecordIdField";
 import { ChipListEditor } from "../shared/ChipListEditor";
 import { CheckField, Field, IdInput, OptionSelect, inp } from "../shared/form";
 import type { BaseStats, TrainerEntry, TrainerTypeEntry, TrainerPokemon } from "../../../types/pbsEntityTypes";
@@ -204,8 +206,8 @@ export function TrainersPanel() {
   );
 
   // Selection: either a trainer type or a trainer
-  const [selectedTypeId, setSelectedTypeId] = useState<string | null>(null);
-  const [selectedTrainerId, setSelectedTrainerId] = useState<string | null>(null);
+  const [selectedTypeId, setSelectedTypeId] = useState(() => peekPendingSelection("pbs-trainer-types"));
+  const [selectedTrainerId, setSelectedTrainerId] = useState(() => peekPendingSelection("pbs-trainers"));
 
   const selectedType = selectedTypeId ? typesEditor.items.find((t) => t.id === selectedTypeId) ?? null : null;
   const selectedTrainer = selectedTrainerId ? trainersEditor.items.find((t) => t.id === selectedTrainerId) ?? null : null;
@@ -356,9 +358,8 @@ export function TrainersPanel() {
             </div>
 
             <div style={{ display: "flex", gap: 12 }}>
-              <Field label="Internal ID">
-                <input value={selectedType.id} onChange={(e) => typesEditor.update(selectedType.id, { id: e.target.value })} style={inp} />
-              </Field>
+              <RecordIdField kind="trainerType" id={selectedType.id} taken={typesEditor.items.map(getTypeId)}
+                onChange={(id) => { typesEditor.update(selectedType.id, { id }); setSelectedTypeId(id); }} />
               <Field label="Name">
                 <input value={selectedType.name} onChange={(e) => typesEditor.update(selectedType.id, { name: e.target.value })} style={inp} />
               </Field>

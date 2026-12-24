@@ -1,0 +1,9 @@
+/* Near the top, so the on-screen keyboard does not cover it. */
+.text-prompt-overlay { position: fixed; inset: 0; z-index: 1300; display: flex; align-items: flex-start; justify-content: center; padding: max(15vh, 48px) 16px 16px; background: rgb(0 0 0 / 45%); }
+.text-prompt { display: flex; flex-direction: column; gap: 12px; box-sizing: border-box; width: 100%; max-width: 420px; padding: 18px; border-radius: 16px; background: var(--color-base); color: var(--color-text); }
+.text-prompt h2 { margin: 0; font-size: 19px; }
+.text-prompt input { min-height: 46px; padding: 0 12px; border: 1px solid var(--color-surface1); border-radius: 10px; background: var(--color-crust); color: var(--color-text); font: inherit; font-size: 16px; }
+.text-prompt div { display: flex; justify-content: flex-end; gap: 8px; }
+.text-prompt button { min-height: 44px; padding: 0 20px; border: 0; border-radius: 10px; background: var(--color-surface0); color: var(--color-text); font: inherit; font-size: 15px; }
+.text-prompt button[type="submit"] { background: var(--color-accent); color: #fff; }
+.text-prompt button:disabled { opacity: 0.5; }

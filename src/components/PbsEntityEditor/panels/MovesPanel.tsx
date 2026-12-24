@@ -8,6 +8,7 @@ import { EntityListPanel } from "../shared/EntityListPanel";
 import { TypeChip } from "../shared/TypeChip";
 import { ChipListEditor } from "../shared/ChipListEditor";
 import { Field, IdInput, Row2, inp } from "../shared/form";
+import { RecordIdField } from "../shared/RecordIdField";
 
 const getId = (m: MoveEntry) => m.id;
 
@@ -101,9 +102,7 @@ export function MovesPanel() {
             </div>
 
             <Row2>
-              <Field label="Internal ID">
-                <input value={selected.id} onChange={(e) => update(selected.id, { id: e.target.value })} style={inp} />
-              </Field>
+              <RecordIdField kind="move" id={selected.id} taken={items.map(getId)} onChange={(id) => update(selected.id, { id })} />
               <Field label="Name">
                 <input value={selected.name} onChange={(e) => update(selected.id, { name: e.target.value })} style={inp} />
               </Field>

@@ -21,18 +21,22 @@ import { TrainersPanel } from "./panels/TrainersPanel";
 import { EncountersPanel } from "./panels/EncountersPanel";
 import { WorldPanel } from "./panels/WorldPanel";
 import { SettingsPanel } from "./panels/SettingsPanel";
+import { OtherFilesPanel } from "./panels/OtherFilesPanel";
+import { RenameRecordDialog } from "./RenameRecordDialog";
+import { findPbsRecord, selectAfterLoad } from "../../services/pbsTargets";
+import type { PbsSectionId as SectionId } from "../../services/pbsTargets";
+import { KIND_BASE } from "../../services/pbsReferences";
+import type { RecordKind } from "../../services/pbsReferences";
 import type { PbsIndex } from "../../services/pbsIndex";
 import "./PbsEntityEditor.css";
 
 interface Props {
   projectPath: string;
   mapNames: Map<number, string>;
+  /** Section to open on. The record itself is set with selectAfterLoad. */
+  initialSection?: SectionId;
   onClose: () => void;
 }
-
-type SectionId =
-  | "pokemon" | "moves" | "abilities" | "items" | "types"
-  | "trainers" | "encounters" | "world" | "settings";
 
 interface NavItem {
   id: SectionId;
@@ -51,10 +55,11 @@ const NAV_ITEMS: NavItem[] = [
   { id: "encounters", label: "Encounters",icon: "🌿", dirtyPrefix: "pbs-encounters" },
   { id: "world",      label: "World",     icon: "🗺",  dirtyPrefix: "pbs-world" },
   { id: "settings",   label: "Settings",  icon: "⚙",  dirtyPrefix: "pbs-settings" },
+  { id: "other",      label: "Other files", icon: "📄", dirtyPrefix: "pbs-other" },
 ];
 
-export function PbsEntityEditor({ projectPath, mapNames, onClose }: Props) {
-  const [activeSection, setActiveSection] = useState<SectionId>("pokemon");
+export function PbsEntityEditor({ projectPath, mapNames, initialSection = "pokemon", onClose }: Props) {
+  const [activeSection, setActiveSection] = useState<SectionId>(initialSection);
   const phone = usePhoneLayout();
   const [recordsOpen, setRecordsOpen] = useState(false);
   // Record lists become an on-demand drawer on phones. Settings has no list.
@@ -71,15 +76,18 @@ export function PbsEntityEditor({ projectPath, mapNames, onClose }: Props) {
   const hasDirty = Array.from(dirtyIds).some((id) => id.startsWith("pbs-"));
 
   // Build cross-reference index on mount
+  const [version, setVersion] = useState(0);
   useEffect(() => {
     buildPbsIndex(projectPath).then(setPbsIndex).catch(() => {});
-  }, [projectPath]);
+  }, [projectPath, version]);
 
   const handleApply = useCallback(async (): Promise<boolean> => {
     if (hasPendingPbsWrite()) return false;
     setSaving(true);
     try {
       await saveAll("pbs-");
+      // New records can now be chosen in other lists, and renamed properly.
+      buildPbsIndex(projectPath).then(setPbsIndex).catch(() => {});
       return true;
     } catch {
       // Save failed — the persistent "Unsaved changes" badge signals it and the
@@ -88,7 +96,7 @@ export function PbsEntityEditor({ projectPath, mapNames, onClose }: Props) {
     } finally {
       setSaving(false);
     }
-  }, [saveAll]);
+  }, [saveAll, projectPath]);
 
   // Confirm before discarding unsaved edits, then discard and close.
   const requestClose = useCallback(async () => {
@@ -102,8 +110,21 @@ export function PbsEntityEditor({ projectPath, mapNames, onClose }: Props) {
     onClose();
   }, [saving, hasDirty, discardAll, onClose]);
 
+  const [renaming, setRenaming] = useState<{ kind: RecordKind; id: string } | null>(null);
+  // Renaming works on the files, so anything typed here has to be in them first.
+  const startRename = useCallback(async (kind: RecordKind, id: string) => {
+    if (hasDirty && !(await confirmEditor("Renaming needs your other game data edits saved first. Save them now?"))) return;
+    if (hasDirty && !(await handleApply())) return;
+    setRenaming({ kind, id });
+  }, [hasDirty, handleApply]);
+  const finishRename = (kind: RecordKind, id: string) => {
+    setRenaming(null);
+    selectAfterLoad(findPbsRecord(`${KIND_BASE[kind]}.txt`, id));
+    setVersion((current) => current + 1);
+  };
+
   return (
-    <PbsEntityContext.Provider value={{ pbsIndex, projectPath, mapNames }}>
+    <PbsEntityContext.Provider value={{ pbsIndex, projectPath, mapNames, onRename: startRename }}>
       <div className={`pbs-entity-editor${recordsOpen ? " records-open" : ""}`}>
         {/* Header */}
         <div className="pbs-entity-header">
@@ -147,7 +168,7 @@ export function PbsEntityEditor({ projectPath, mapNames, onClose }: Props) {
           </nav>
 
           {/* Section panels — all always mounted, toggled via display:none */}
-          <div className="pbs-entity-panels" id="pbs-mobile-record-list"
+          <div className="pbs-entity-panels" id="pbs-mobile-record-list" key={version}
             onClickCapture={(event) => {
               const target = event.target as HTMLElement;
               if (recordsOpen && target.closest(".pbs-entity-list [role='option']") &&
@@ -168,8 +189,14 @@ export function PbsEntityEditor({ projectPath, mapNames, onClose }: Props) {
             <div style={{ display: activeSection === "encounters" ? "contents" : "none" }}><EncountersPanel /></div>
             <div style={{ display: activeSection === "world"      ? "contents" : "none" }}><WorldPanel /></div>
             <div style={{ display: activeSection === "settings"   ? "contents" : "none" }}><SettingsPanel /></div>
+            <div style={{ display: activeSection === "other"      ? "contents" : "none" }}><OtherFilesPanel /></div>
           </div>
         </div>
+
+        {renaming && (
+          <RenameRecordDialog projectPath={projectPath} mapNames={mapNames} kind={renaming.kind} id={renaming.id}
+            onClose={() => setRenaming(null)} onDone={(id) => finishRename(renaming.kind, id)} />
+        )}
 
         {/* Bottom bar */}
         <div className="pbs-entity-bottom-bar">

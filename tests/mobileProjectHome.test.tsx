@@ -26,7 +26,7 @@ describe("unsaved summary", () => {
 
 describe("phone project home", () => {
   const setup = (unsaved: string[], currentMapId: number | null = 12) => {
-    const props = { onContinue: vi.fn(), onSave: vi.fn(), onOpenPbs: vi.fn(), onOpenDatabase: vi.fn(), onOpenScripts: vi.fn(), onOpenSprites: vi.fn() };
+    const props = { onContinue: vi.fn(), onSave: vi.fn(), onOpenPbs: vi.fn(), onOpenDatabase: vi.fn(), onOpenScripts: vi.fn(), onOpenSprites: vi.fn(), onFind: vi.fn(), onCheck: vi.fn() };
     render(<MobileProjectHome currentMapId={currentMapId} currentMapName="Route 1" thumbnails={null}
       unsaved={unsaved} busy={false} {...props} />);
     return props;

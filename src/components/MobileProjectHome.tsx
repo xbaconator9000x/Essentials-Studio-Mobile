@@ -15,18 +15,22 @@ interface Props {
   onOpenDatabase: () => void;
   onOpenScripts: () => void;
   onOpenSprites: () => void;
+  onFind: () => void;
+  onCheck: () => void;
 }
 
 /** Top of the phone project screen: back to work, and what is not saved yet. */
 export function MobileProjectHome({
   currentMapId, currentMapName, thumbnails, unsaved, busy, onContinue, onSave,
-  onOpenPbs, onOpenDatabase, onOpenScripts, onOpenSprites,
+  onOpenPbs, onOpenDatabase, onOpenScripts, onOpenSprites, onFind, onCheck,
 }: Props) {
   const editors = [
     ["Game data", "Pokémon, trainers, items", onOpenPbs],
     ["Database", "Common events, tilesets", onOpenDatabase],
     ["Scripts", "Ruby code", onOpenScripts],
     ["Sprites", "Draw and edit", onOpenSprites],
+    ["Find", "Text, switches, variables", onFind],
+    ["Check", "Look for broken links", onCheck],
   ] as const;
   return (
     <div className="project-home">

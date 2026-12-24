@@ -7,6 +7,7 @@ import type { AbilityEntry } from "../../../types/pbsEntityTypes";
 import { EntityListPanel } from "../shared/EntityListPanel";
 import { ChipListEditor } from "../shared/ChipListEditor";
 import { Field } from "../shared/form";
+import { RecordIdField } from "../shared/RecordIdField";
 
 const getId = (a: AbilityEntry) => a.id;
 
@@ -51,13 +52,7 @@ export function AbilitiesPanel() {
               <span style={{ fontSize: 11, fontWeight: 400, color: "#8c8fa1", marginLeft: 8 }}>{selected.id}</span>
             </div>
 
-            <Field label="Internal ID">
-              <input
-                value={selected.id}
-                onChange={(e) => update(selected.id, { id: e.target.value })}
-                style={inputStyle}
-              />
-            </Field>
+            <RecordIdField kind="ability" id={selected.id} taken={items.map(getId)} onChange={(id) => update(selected.id, { id })} />
 
             <Field label="Name">
               <input

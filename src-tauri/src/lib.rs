@@ -63,6 +63,9 @@ pub fn run() {
             asset_exists,
             read_raw_pbs_file,
             write_raw_pbs_file,
+            load_map_events,
+            load_all_script_sources,
+            rename_record_assets,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

@@ -53,6 +53,8 @@ interface Props {
   mapInfos?: Record<number, import("../../types").MapInfo>;
   pbsIndex?: PbsIndex;
   mapEvents?: readonly { id: number; name: string }[];
+  /** Page and command to open on. */
+  focus?: { page: number; command?: number };
 }
 
 export function EventEditor({
@@ -64,6 +66,7 @@ export function EventEditor({
   mapInfos,
   pbsIndex,
   mapEvents,
+  focus,
 }: Props) {
   const { value: event, set: setEvent, setWithoutHistory, resetHistory, undo, redo, canUndo, canRedo } = useUndoable<RpgEvent>(null);
   const { saveAll: saveProjectAll, unregister: unregisterSavedEvent } = useProjectSave();
@@ -115,6 +118,7 @@ export function EventEditor({
     if (!searchOpen) setTimeout(() => searchInputRef.current?.focus(), 0);
   };
   const commandListRef = useRef<HTMLDivElement>(null);
+  const focusRef = useRef(focus);
   // Reveal a search match without hiding unrelated RMXP commands or changing their indices.
   useEffect(() => {
     if (!commandSearch.trim() || selectedCommand < 0) return;
@@ -250,9 +254,10 @@ export function EventEditor({
         if (!cancelled) {
           setWithoutHistory(data);
           resetHistory();
-          setActivePage(0);
+          const start = focusRef.current;
+          setActivePage(start && start.page < data.pages.length ? start.page : 0);
           setPageActionsOpen(false);
-          setSelectedCommand(-1);
+          setSelectedCommand(start?.command ?? -1);
           setEditingCommand(null);
           setCommandSearch("");
           setShowPicker(false);
@@ -286,6 +291,13 @@ export function EventEditor({
   }, [event, activePage]);
   const page: EventPage | null =
     event && event.pages[activePage] ? event.pages[activePage] : null;
+
+  // Arriving from a search result, bring its command into view once.
+  useEffect(() => {
+    if (!event || loading || focusRef.current?.command === undefined) return;
+    focusRef.current = undefined;
+    commandListRef.current?.querySelector(".event-command-row.selected")?.scrollIntoView?.({ block: "center" });
+  }, [event, loading]);
 
   // Match visual blocks, retaining the original RMXP command indices.
   // End markers, Else and When belong to their block: nothing to act on alone.

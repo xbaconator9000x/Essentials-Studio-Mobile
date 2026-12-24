@@ -24,6 +24,7 @@ import { EvolutionsTab } from "./pokemon/EvolutionsTab";
 import { FormsTab } from "./pokemon/FormsTab";
 import { EvYieldEditor } from "./pokemon/EvYieldEditor";
 import { Field, IdInput, OptionSelect, Row2, inp } from "../shared/form";
+import { RecordIdField } from "../shared/RecordIdField";
 
 const getId = (p: PokemonEntry) => p.id;
 
@@ -155,9 +156,7 @@ export function PokemonPanel() {
               {tab === "base" && (
                 <div style={{ display: "flex", flexDirection: "column", gap: 12, maxWidth: 540 }}>
                   <Row2>
-                    <Field label="Internal ID">
-                      <input value={selected.id} onChange={(e) => update(selected.id, { id: e.target.value })} style={inp} />
-                    </Field>
+                    <RecordIdField kind="species" id={selected.id} taken={items.map(getId)} onChange={(id) => update(selected.id, { id })} />
                     <Field label="Name">
                       <input aria-label="Pokémon name" value={selected.name} onChange={(e) => update(selected.id, { name: e.target.value })} style={inp} />
                     </Field>

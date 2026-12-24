@@ -57,6 +57,10 @@ import { MobileOperationFeedback } from "./components/MobileOperationFeedback";
 import { MapTreePanel } from "./components/MapTree/MapTreePanel";
 import { MapEditor } from "./components/MapEditor/MapEditor";
 import { TilesetPalette } from "./components/TilesetPalette/TilesetPalette";
+import { ProjectTools, type ProjectToolsTab } from "./components/ProjectTools";
+import { TextPrompt } from "./components/shared/TextPrompt";
+import type { Target } from "./services/projectSearch";
+import { findPbsRecord, selectAfterLoad, type PbsSectionId } from "./services/pbsTargets";
 import { EventEditor } from "./components/EventEditor/EventEditor";
 import { MapPropertiesDialog } from "./components/MapProperties/MapPropertiesDialog";
 import { CreateMapDialog } from "./components/MapProperties/CreateMapDialog";
@@ -166,6 +170,7 @@ function AppContent() {
 
   // Event editor state
   const [editingEvent, setEditingEvent] = useState<{
+    focus?: { page: number; command?: number };
     eventId: number;
     eventName: string;
   } | null>(null);
@@ -190,6 +195,10 @@ function AppContent() {
   const [showScripts, setShowScripts] = useState(false);
   const [showPbs, setShowPbs] = useState(false);
   const [showSprites, setShowSprites] = useState(false);
+  const [toolsTab, setToolsTab] = useState<ProjectToolsTab | null>(null);
+  // Where the next editor opens, when it is reached from a search result.
+  const [openAt, setOpenAt] = useState<{ commonEvent?: number; script?: { id: number; line: number }; pbs?: PbsSectionId }>({});
+  const [renamingMap, setRenamingMap] = useState<{ id: number; name: string } | null>(null);
   const [showTilesetPalette, setShowTilesetPalette] = useState(
     () => readBooleanPanelPreference(TILESET_PALETTE_PREFERENCE) ??
       (typeof window.matchMedia !== "function" || !window.matchMedia(MOBILE_LAYOUT_QUERY).matches),
@@ -233,6 +242,8 @@ function AppContent() {
     showSprites,
     propsMapId,
     createMapParentId,
+    toolsTab,
+    renamingMap,
     dirtyCount,
   });
   mobileBackState.current = {
@@ -247,6 +258,8 @@ function AppContent() {
     showSprites,
     propsMapId,
     createMapParentId,
+    toolsTab,
+    renamingMap,
     dirtyCount,
   };
 
@@ -284,6 +297,7 @@ function AppContent() {
       return Boolean(
         state.editingEvent || state.showDatabase || state.showScripts || state.showPbs ||
         state.showSprites || state.propsMapId !== null || state.createMapParentId !== null ||
+        state.toolsTab !== null || state.renamingMap !== null ||
         (state.mobileSection === "maps" && state.showTilesetPalette) ||
         state.mobileSection !== "projects"
       );
@@ -844,6 +858,31 @@ function AppContent() {
     setEditingEvent({ eventId, eventName });
   }, []);
 
+  const openDatabase = () => { setOpenAt({}); setShowDatabase(true); };
+  const openScripts = () => { setOpenAt({}); setShowScripts(true); };
+  const openPbs = () => { setOpenAt({}); setShowPbs(true); };
+
+  const goTo = useCallback(async (target: Target) => {
+    setOpenAt({});
+    if (target.type === "event") {
+      if (target.mapId !== currentMapIdRef.current) await handleSelectMap(target.mapId);
+      // Staying put means the map could not be opened, or unsaved edits were kept.
+      if (currentMapIdRef.current !== target.mapId) return;
+      setEditingEvent({ eventId: target.eventId, eventName: target.eventName, focus: { page: target.page, command: target.command } });
+    } else if (target.type === "common") {
+      setOpenAt({ commonEvent: target.id });
+      setShowDatabase(true);
+    } else if (target.type === "script") {
+      setOpenAt({ script: { id: target.id, line: target.line } });
+      setShowScripts(true);
+    } else {
+      const record = findPbsRecord(target.filename, target.section);
+      selectAfterLoad(record);
+      setOpenAt({ pbs: record.section });
+      setShowPbs(true);
+    }
+  }, [handleSelectMap]);
+
   // ── Map management handlers ────────────────────────────────────────────────
 
   const handleCreateMap = useCallback((parentId: number) => {
@@ -904,11 +943,15 @@ function AppContent() {
     []
   );
 
-  const handleRenameMap = useCallback(async (mapId: number, currentName: string) => {
+  // The browser's own prompt box does not exist inside the Android app.
+  const handleRenameMap = useCallback((mapId: number, currentName: string) => {
+    setRenamingMap({ id: mapId, name: currentName });
+  }, []);
+
+  const handleConfirmRenameMap = useCallback(async (mapId: number, newName: string) => {
     const proj = projectRef.current;
+    setRenamingMap(null);
     if (!proj) return;
-    const newName = prompt("Rename map:", currentName);
-    if (!newName || newName === currentName) return;
     try {
       setLoading(true);
       setError(null);
@@ -1219,17 +1262,23 @@ function AppContent() {
             onClick={() => void handleSaveAll()}>
             {saving ? "Saving..." : "Save All"}
           </button>
-          <button className="app-titlebar-btn" onClick={() => setShowDatabase(true)} disabled={loading || saving}>
+          <button className="app-titlebar-btn" onClick={() => openDatabase()} disabled={loading || saving}>
             Database
           </button>
-          <button className="app-titlebar-btn" onClick={() => setShowScripts(true)} disabled={loading || saving}>
+          <button className="app-titlebar-btn" onClick={() => openScripts()} disabled={loading || saving}>
             Scripts
           </button>
-          <button className="app-titlebar-btn" onClick={() => setShowPbs(true)} disabled={loading || saving}>
+          <button className="app-titlebar-btn" onClick={() => openPbs()} disabled={loading || saving}>
             PBS Data
           </button>
           <button className="app-titlebar-btn" onClick={() => setShowSprites(true)} disabled={loading || saving}>
             Sprites
+          </button>
+          <button className="app-titlebar-btn" onClick={() => setToolsTab("find")} disabled={loading || saving}>
+            Find
+          </button>
+          <button className="app-titlebar-btn" onClick={() => setToolsTab("check")} disabled={loading || saving}>
+            Check
           </button>
           <button
             className="app-titlebar-btn app-titlebar-btn--play"
@@ -1339,9 +1388,11 @@ function AppContent() {
               busy={loading || saving}
               onContinue={() => setMobileSection("maps")}
               onSave={() => void handleSaveAll()}
-              onOpenPbs={() => setShowPbs(true)}
-              onOpenDatabase={() => setShowDatabase(true)}
-              onOpenScripts={() => setShowScripts(true)}
+              onOpenPbs={() => openPbs()}
+              onOpenDatabase={() => openDatabase()}
+              onOpenScripts={() => openScripts()}
+              onFind={() => setToolsTab("find")}
+              onCheck={() => setToolsTab("check")}
               onOpenSprites={() => {
                 setSpriteReturnSection("projects");
                 setMobileSection("sprites");
@@ -1444,11 +1495,11 @@ function AppContent() {
             <p>Edit Pokémon data, Ruby scripts and PBS records from the same project workspace.</p>
             <div className="app-mobile-tools-grid">
               <button type="button" disabled={loading || saving}
-                onClick={() => setShowDatabase(true)}>Database</button>
+                onClick={() => openDatabase()}>Database</button>
               <button type="button" disabled={loading || saving}
-                onClick={() => setShowScripts(true)}>Ruby Scripts</button>
+                onClick={() => openScripts()}>Ruby Scripts</button>
               <button type="button" disabled={loading || saving}
-                onClick={() => setShowPbs(true)}>PBS Data</button>
+                onClick={() => openPbs()}>PBS Data</button>
               <button type="button" disabled={loading || saving}
                 onClick={() => {
                   setSpriteReturnSection("settings");
@@ -1508,12 +1559,34 @@ function AppContent() {
         />
       )}
 
+      {/* Before the editors, which open on top of it from a result. */}
+      {toolsTab !== null && (
+        <ErrorBoundary name="Find and check" onClose={() => setToolsTab(null)}>
+          <ProjectTools
+            key={project.path}
+            projectPath={project.path}
+            mapInfos={project.map_infos}
+            tab={toolsTab}
+            onTab={setToolsTab}
+            hasUnsaved={dirtyCount > 0 || mapIsDirty}
+            covered={Boolean(editingEvent || showDatabase || showScripts || showPbs)}
+            onGo={(target) => void goTo(target)}
+            onClose={() => setToolsTab(null)}
+          />
+        </ErrorBoundary>
+      )}
+
+      {renamingMap && (
+        <TextPrompt title="Rename map" label="Name" value={renamingMap.name} action="Rename"
+          onSubmit={(name) => void handleConfirmRenameMap(renamingMap.id, name)} onClose={() => setRenamingMap(null)} />
+      )}
+
       {/* Database editor modal */}
       {showDatabase && (
         <div className="editor-modal-overlay">
           <div className="editor-modal">
             <ErrorBoundary name="The database editor" onClose={() => setShowDatabase(false)}>
-<DatabaseEditor projectPath={project.path} onClose={() => setShowDatabase(false)} />
+<DatabaseEditor projectPath={project.path} initialCommonEvent={openAt.commonEvent} onClose={() => setShowDatabase(false)} />
 </ErrorBoundary>
           </div>
         </div>
@@ -1527,6 +1600,7 @@ function AppContent() {
 <PbsEntityEditor
               projectPath={project.path}
               mapNames={pbsMapNames}
+              initialSection={openAt.pbs}
               onClose={() => setShowPbs(false)}
             />
 </ErrorBoundary>
@@ -1539,7 +1613,7 @@ function AppContent() {
         <div className="editor-modal-overlay">
           <div className="editor-modal">
             <ErrorBoundary name="The script editor" onClose={() => setShowScripts(false)}>
-<ScriptEditor projectPath={project.path} onClose={() => setShowScripts(false)} />
+<ScriptEditor projectPath={project.path} initial={openAt.script} onClose={() => setShowScripts(false)} />
 </ErrorBoundary>
           </div>
         </div>
@@ -1571,6 +1645,7 @@ function AppContent() {
           mapInfos={project.map_infos}
           pbsIndex={pbsIndex}
           mapEvents={mapData?.events}
+          focus={editingEvent.focus}
         />
 </ErrorBoundary>
       )}

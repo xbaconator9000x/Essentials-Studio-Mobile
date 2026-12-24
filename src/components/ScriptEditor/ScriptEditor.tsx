@@ -19,10 +19,12 @@ import "./ScriptEditor.css";
 
 interface Props {
   projectPath: string;
+  /** Script and line to open on. */
+  initial?: { id: number; line: number };
   onClose?: () => void;
 }
 
-export function ScriptEditor({ projectPath, onClose }: Props) {
+export function ScriptEditor({ projectPath, initial, onClose }: Props) {
   const [scripts, setScripts] = useState<ScriptEntry[]>([]);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [currentSource, setCurrentSource] = useState<string | null>(null);
@@ -31,7 +33,7 @@ export function ScriptEditor({ projectPath, onClose }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const phone = usePhoneLayout();
-  const [scriptListOpen, setScriptListOpen] = useState(phone);
+  const [scriptListOpen, setScriptListOpen] = useState(phone && !initial);
   useBackToClose(() => setScriptListOpen(true), phone && !scriptListOpen);
 
   // Cache: scriptId → source (both loaded originals and edits)
@@ -327,6 +329,14 @@ export function ScriptEditor({ projectPath, onClose }: Props) {
     await handleSelect(scriptId);
     setJumpTo({ line, ch, length: matchLength, key: ++jumpKeyRef.current });
   }, [handleSelect]);
+
+  const initialRef = useRef(initial);
+  useEffect(() => {
+    const wanted = initialRef.current;
+    if (!wanted || !scripts.some((script) => script.id === wanted.id)) return;
+    initialRef.current = undefined;
+    void handleNavigate(wanted.id, wanted.line, 0, 0);
+  }, [scripts, handleNavigate]);
 
   // ── Keyboard shortcuts ─────────────────────────────────────────
 

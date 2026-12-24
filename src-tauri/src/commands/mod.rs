@@ -10,6 +10,7 @@ pub mod pbs;
 pub mod playtest;
 pub mod project;
 pub mod project_archive;
+pub mod references;
 pub mod scripts;
 pub mod util;
 
@@ -20,4 +21,5 @@ pub use pbs::*;
 pub use playtest::*;
 pub use project::*;
 pub use project_archive::*;
+pub use references::*;
 pub use scripts::*;

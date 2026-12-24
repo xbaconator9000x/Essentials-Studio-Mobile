@@ -186,6 +186,20 @@ pub async fn load_script_source(
     Err(format!("Script with id {} not found", script_id))
 }
 
+/// Every script with its source, for searching the whole project at once.
+#[tauri::command]
+pub async fn load_all_script_sources(project_path: String) -> Result<Vec<ScriptData>, String> {
+    let arr = load_scripts_raw(&project_path)?;
+    let mut scripts = Vec::with_capacity(arr.len());
+    for entry in &arr {
+        if let Some((id, title, data)) = parse_script_entry(entry) {
+            let source = decompress_zlib(data).map_err(|e| format!("{title}: {e}"))?;
+            scripts.push(ScriptData { id, title, source });
+        }
+    }
+    Ok(scripts)
+}
+
 /// Reconcile the frontend's submitted script entries with the original Marshal
 /// array. Save All is NOT a delete command: a partially loaded editor list must
 /// never erase omitted scripts, opaque entries, extra tuple fields or nil slots.

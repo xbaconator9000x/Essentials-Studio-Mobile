@@ -5,7 +5,7 @@ import { useEditorRegistration } from "../../../context/ProjectSaveContext";
 import { DatabaseListPanel } from "../DatabaseListPanel";
 import { EventCommandList } from "../controls/EventCommandList";
 
-interface Props { projectPath: string }
+interface Props { projectPath: string; initialId?: number }
 
 const TRIGGERS = ["None", "Autorun", "Parallel Process"];
 
@@ -15,8 +15,8 @@ const DEFAULT: RpgCommonEvent = {
   list: [{ code: 0, indent: 0, parameters: [] }],
 };
 
-export function CommonEventsTab({ projectPath }: Props) {
-  const db = useDatabase(projectPath, "CommonEvents.rxdata");
+export function CommonEventsTab({ projectPath, initialId }: Props) {
+  const db = useDatabase(projectPath, "CommonEvents.rxdata", initialId);
   useEditorRegistration("db-CommonEvents.rxdata", db.save, db.cancel, db.dirty);
   const names = useDatabaseNames();
   const ce = db.selected as RpgCommonEvent | null;
