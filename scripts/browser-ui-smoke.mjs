@@ -318,7 +318,7 @@ try {
   assert.equal(restartEvent.pages[0].graphic.direction, 8);
   assert.equal(restartEvent.pages[0].graphic.pattern, 3);
   assert.equal(restartEvent.pages[0].graphic.character_name, "SyntheticGuide");
-  assert.equal(restartEvent.pages[0].list[1].parameters[0], updatedDialogue,
+  assert.equal(restartEvent.pages[0].list[0].parameters[0], updatedDialogue,
     "Dialogue edits must remain on disk and reload after React and Rust process restart");
   await page.getByRole("button", { name: "Events layer", exact: true }).click();
   await page.locator(".map-editor-canvas").click({
