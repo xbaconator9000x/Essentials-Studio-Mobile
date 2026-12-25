@@ -55,7 +55,7 @@ export function MobileProjectHome({
         </button>
         <button type="button" className="project-home-walk" disabled={busy} onClick={onWorld}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h8v9H3zM13 8h8v6h-8zM5 15h9v5H5z" /></svg>
-          <span><strong>World</strong><small>Maps joined up</small></span>
+          <span><strong>World</strong><small>All joined together</small></span>
         </button>
       </div>
       {unsaved.length > 0 && (

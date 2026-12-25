@@ -132,7 +132,7 @@ try {
   await page.locator(".event-maker").waitFor({ state: "hidden" });
 
   await button("Projects").click();
-  await button("World Maps joined up").click();
+  await button("World All joined together").click();
   await page.getByRole("dialog", { name: "World view" }).waitFor();
   await shot("world");
   await page.goBack();
