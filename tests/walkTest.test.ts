@@ -212,4 +212,27 @@ describe("events", () => {
     expect(world.ui).toBeNull();
     expect(world.notes[0]).toMatchObject({ problem: true, eventId: 1 });
   });
+
+  it("meets wild Pokémon in grass, and not when they are turned off", async () => {
+    const grass = map(1, ["......"]);
+    grass.terrainTags = Object.assign([], { 384: 2 });
+    const encounters = new Map([[1, [{ type: "Land", density: 100, slots: [{ probability: 100, species: "PIDGEY_1", minLevel: 3, maxLevel: 3 }] }]]]);
+    const { world, go } = await start([grass], 0, 0, { encounters, random: () => 0, hour: () => 12 });
+    world.wild = false; await go(6); expect(world.ui).toBeNull();
+    world.wild = true; await go(6);
+    expect(world.ui).toEqual({ kind: "message", text: "A wild Pidgey appeared! Level 3.", picture: "Pokemon/Front/PIDGEY_1" });
+    world.answer(); await go(4); expect(world.ui).not.toBeNull();
+  });
+
+  it("starts a map's music, and plays what events ask for", async () => {
+    const heard: unknown[][] = [];
+    const music = { play: (...what: unknown[]) => heard.push(what), fade: (...what: unknown[]) => heard.push(["fade", ...what]), playing: () => ({ name: "Town", volume: 100, pitch: 100 }) };
+    const file = (name: string) => ({ __class: "RPG::AudioFile", name, volume: 80, pitch: 100 });
+    const jukebox = page([cmd(247), cmd(241, [file("Battle")]), cmd(250, [file("Ding")]), cmd(242, [2]), cmd(248)], { sprite: "npc" });
+    const town = { ...map(1, ["..."], [event(1, 1, 0, [jukebox])]), bgm: { name: "Town", volume: 100, pitch: 100 } };
+    const { world, run } = await start([town], 0, 0, { music });
+    world.player.turn(6); world.act(); await run(0.3);
+    expect(heard.map(([kind, what]) => [kind, (what as { name?: string })?.name ?? what])).toEqual(
+      [["bgm", "Town"], ["bgm", "Battle"], ["se", "Ding"], ["fade", "bgm"], ["bgm", "Town"], ["bgs", "Town"]]);
+  });
 });

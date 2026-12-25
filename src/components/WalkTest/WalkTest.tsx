@@ -5,6 +5,7 @@ import { useBackToClose } from "../../hooks/useBackToClose";
 import { camera, drawWalk } from "../../services/walkTest/draw";
 import { openWalkProject, type WalkProject } from "../../services/walkTest/project";
 import { WalkWorld, type Direction, type WalkNote } from "../../services/walkTest/world";
+import { readBooleanPanelPreference, writeBooleanPanelPreference } from "../../services/panelPreferences";
 import { BottomSheet } from "../shared/BottomSheet";
 import { WalkPad } from "./WalkPad";
 import { WalkState } from "./WalkState";
@@ -27,6 +28,7 @@ interface Props {
 const KEYS: Record<string, Direction> = {
   ArrowDown: 2, ArrowLeft: 4, ArrowRight: 6, ArrowUp: 8, KeyS: 2, KeyA: 4, KeyD: 6, KeyW: 8,
 };
+const SOUND_PREFERENCE = "essentials-studio:walk-test:sound";
 /** How many tiles across to aim for, so a phone shows about what the game does. */
 const TILES_ACROSS = 13;
 
@@ -38,6 +40,8 @@ export function WalkTest({ projectPath, mapInfos, edited, start, onEditMap, onEd
   const [failed, setFailed] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [sheet, setSheet] = useState<"menu" | "notes" | "state" | null>(null);
+  const [sound, setSound] = useState(() => readBooleanPanelPreference(SOUND_PREFERENCE) ?? true);
+  const soundRef = useRef(sound);
   const [placing, setPlacing] = useState(false);
   // The world changes by itself. This only counts the changes the buttons and text need to show.
   const [, setShown] = useState("");
@@ -50,13 +54,18 @@ export function WalkTest({ projectPath, mapInfos, edited, start, onEditMap, onEd
   const opening = useRef({ mapInfos, edited, start });
   useEffect(() => {
     let current = true;
+    let world: WalkWorld | null = null;
+    let close = () => {};
     void (async () => {
       setRun(null);
       setFailed(null);
       try {
         const { mapInfos: infos, edited: map, start: from } = opening.current;
-        const project = await openWalkProject(projectPath, infos, map, () => { redraw.current = true; });
-        const world = new WalkWorld(project.setup);
+        const project = await openWalkProject(projectPath, infos, map, () => { redraw.current = true; },
+          { on: soundRef.current, onSilent: (message) => { if (current) world?.note(message, false); } });
+        close = () => project.music.close();
+        if (!current) { close(); return; }
+        world = new WalkWorld(project.setup);
         const place = from === "beginning" ? project.start : from;
         if (!await world.enter(place.mapId, place.x, place.y)) throw new Error(`Map ${place.mapId} does not exist.`);
         if (from !== "beginning") {
@@ -65,11 +74,20 @@ export function WalkTest({ projectPath, mapInfos, edited, start, onEditMap, onEd
         }
         if (current) setRun({ world, project });
       } catch (cause) {
+        close();
         if (current) setFailed(cause instanceof Error ? cause.message : String(cause));
       }
     })();
-    return () => { current = false; };
+    return () => { current = false; close(); };
   }, [projectPath, attempt]);
+
+  // Quiet while the app is out of sight.
+  useEffect(() => {
+    if (!run) return;
+    const look = () => run.project.music.setAway(document.hidden);
+    document.addEventListener("visibilitychange", look);
+    return () => document.removeEventListener("visibilitychange", look);
+  }, [run]);
 
   useEffect(() => { paused.current = sheet !== null; }, [sheet]);
 
@@ -204,7 +222,7 @@ export function WalkTest({ projectPath, mapInfos, edited, start, onEditMap, onEd
           <div className="walk-test-hint" role="status">Tap where you want to stand.
             <button type="button" onClick={() => setPlacing(false)}>Cancel</button></div>
         )}
-        {world?.ui && <WalkTalk key={JSON.stringify(world.ui)} ui={world.ui} picked={world.picked} onAnswer={(answer) => world.answer(answer)} />}
+        {world?.ui && <WalkTalk projectPath={projectPath} key={JSON.stringify(world.ui)} ui={world.ui} picked={world.picked} onAnswer={(answer) => world.answer(answer)} />}
         {world && (
           <WalkPad
             onDirection={(direction) => { pressed.current.pad = direction; if (direction) pressed.current.tapped = direction; }}
@@ -221,6 +239,21 @@ export function WalkTest({ projectPath, mapInfos, edited, start, onEditMap, onEd
             <input type="checkbox" role="switch" aria-label="Walk through anything" checked={world.ghost}
               onChange={(event) => { world.ghost = event.target.checked; setShown(`ghost ${world.ghost}`); }} />
           </label>
+          <label className="map-sheet-switch">
+            <span>Wild Pokémon<small>Appear by the game's own chances</small></span>
+            <input type="checkbox" role="switch" aria-label="Wild Pokémon" checked={world.wild}
+              onChange={(event) => { world.wild = event.target.checked; setShown(`wild ${world.wild}`); }} />
+          </label>
+          <label className="map-sheet-switch">
+            <span>Music and sounds</span>
+            <input type="checkbox" role="switch" aria-label="Music and sounds" checked={sound}
+              onChange={(event) => {
+                setSound(event.target.checked);
+                soundRef.current = event.target.checked;
+                writeBooleanPanelPreference(SOUND_PREFERENCE, event.target.checked);
+                run.project.music.setOn(event.target.checked);
+              }} />
+          </label>
           <div className="walk-test-menu">
             <button type="button" disabled={world.runningEvent !== null} onClick={() => { setPlacing(true); setSheet(null); }}>Move me somewhere else</button>
             <button type="button" onClick={() => setSheet("state")}>Switches and variables</button>
@@ -230,7 +263,7 @@ export function WalkTest({ projectPath, mapInfos, edited, start, onEditMap, onEd
             <button type="button" onClick={() => { setSheet(null); setPlacing(false); setAttempt((count) => count + 1); }}>Start again</button>
             <button type="button" onClick={() => onEditMap(world.map.id)}>Edit this map</button>
           </div>
-          <p className="walk-test-about">Battles, menus, music and most scripts are not part of a walk test. Nothing you do here is saved.</p>
+          <p className="walk-test-about">Battles, menus and most scripts are not part of a walk test. Nothing you do here is saved.</p>
         </BottomSheet>
       )}
       {world && sheet === "notes" && (
