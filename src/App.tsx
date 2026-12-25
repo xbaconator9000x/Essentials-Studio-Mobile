@@ -69,6 +69,7 @@ import { MapPropertiesDialog } from "./components/MapProperties/MapPropertiesDia
 import { CreateMapDialog } from "./components/MapProperties/CreateMapDialog";
 import { ScriptEditor } from "./components/ScriptEditor/ScriptEditor";
 import { DatabaseEditor } from "./components/DatabaseEditor/DatabaseEditor";
+import { EventMaker, type MadeEvents } from "./components/EventMaker/EventMaker";
 import { WalkTest, type WalkStart } from "./components/WalkTest/WalkTest";
 import { PbsEntityEditor } from "./components/PbsEntityEditor/PbsEntityEditor";
 import { SpriteEditor } from "./components/SpriteEditor/SpriteEditor";
@@ -887,6 +888,7 @@ function AppContent() {
   }, []);
 
   const [walking, setWalking] = useState<WalkStart | null>(null);
+  const [making, setMaking] = useState<{ mapId: number; x: number; y: number } | null>(null);
   const openDatabase = () => { setOpenAt({}); setShowDatabase(true); };
   const openScripts = () => { setOpenAt({}); setShowScripts(true); };
   const openPbs = () => { setOpenAt({}); setShowPbs(true); };
@@ -1056,6 +1058,31 @@ function AppContent() {
       setError(`Create event failed: ${err}`);
     }
   }, []);
+
+  /** Put complete events in the project: one here, and perhaps its way back on another map. */
+  const handleMakeEvents = async ({ event, back }: MadeEvents, tryIt: boolean) => {
+    const proj = projectRef.current;
+    if (!proj || !making || currentMapIdRef.current !== making.mapId) throw new Error("This map is no longer open.");
+    const add = async (mapId: number, x: number, y: number, source: RpgEvent) => {
+      const [made, infos] = await pasteClipboardEvent(proj.path, mapId, x, y, source);
+      const live = mapDataRef.current;
+      if (projectRef.current?.path !== proj.path || live?.id !== mapId) return;
+      const [first] = source.pages;
+      const events = infos.map((info) => info.id !== made.id ? info : {
+        ...info, name: source.name, page_count: source.pages.length, graphic_name: first.graphic.character_name,
+        graphic_direction: first.graphic.direction, graphic_pattern: first.graphic.pattern,
+      });
+      mapDataRef.current = { ...live, events };
+      setMapData(mapDataRef.current);
+    };
+    await add(making.mapId, making.x, making.y, event);
+    setMaking(null);
+    if (back) {
+      try { await add(back.place.mapId, back.place.x, back.place.y, back.event); }
+      catch (cause) { setError(`${event.name} was made, but its way back was not: ${cause}`); }
+    }
+    if (tryIt) setWalking({ mapId: making.mapId, x: making.x, y: making.y + 1 });
+  };
 
   const handleDeleteEvent = useCallback(async (eventId: number, eventName: string) => {
     const proj = projectRef.current;
@@ -1481,11 +1508,12 @@ function AppContent() {
             return next;
           })}
           graphicsRevision={graphicsRevision}
-          shortcutsDisabled={Boolean(mobileLayout && !mobileEditEnabled || editingEvent || walking || showDatabase || showScripts || showPbs || propsMapId !== null || createMapParentId !== null || loading || saving)}
+          shortcutsDisabled={Boolean(mobileLayout && !mobileEditEnabled || editingEvent || walking || making || showDatabase || showScripts || showPbs || propsMapId !== null || createMapParentId !== null || loading || saving)}
           onWalkTest={(x, y) => { if (currentMapId !== null) setWalking({ mapId: currentMapId, x, y }); }}
           onMapDirty={handleMapDirty}
           onOpenEvent={mobileLayout && !mobileEditEnabled ? undefined : handleOpenEvent}
-          onCreateEvent={mobileLayout && !mobileEditEnabled ? undefined : handleCreateEvent}
+          onCreateEvent={mobileLayout && !mobileEditEnabled ? undefined
+            : (x, y) => { if (currentMapId !== null) setMaking({ mapId: currentMapId, x, y }); }}
           onDeleteEvent={handleDeleteEvent}
           onSetStartPosition={handleSetStartPosition}
           onCopyEvent={handleCopyEvent}
@@ -1635,6 +1663,13 @@ function AppContent() {
               void goTo({ type: "event", mapId, eventId, eventName, page: 0, command: 0 } as Target);
             }}
           />
+        </ErrorBoundary>
+      )}
+
+      {making && (
+        <ErrorBoundary name="New event" onClose={() => setMaking(null)}>
+          <EventMaker projectPath={project.path} mapInfos={project.map_infos} at={making} onMake={handleMakeEvents}
+            onBlank={() => { setMaking(null); void handleCreateEvent(making.x, making.y); }} onClose={() => setMaking(null)} />
         </ErrorBoundary>
       )}
 
