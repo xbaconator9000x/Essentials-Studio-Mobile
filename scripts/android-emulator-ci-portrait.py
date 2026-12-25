@@ -514,7 +514,11 @@ def synthetic_project_ui(package: str, source: Path) -> dict[str, object]:
         "-d", f"file://{remote}", timeout=20, check=False)
 
     nodes = wait_ui("Import Essentials Project ZIP", "synthetic-import-entry")
-    tap_button(nodes, "Choose Essentials Project ZIP")
+    # Held like a finger: the WebView can miss a press of no length at all.
+    chooser = action(nodes, "Choose Essentials Project ZIP")
+    if not chooser:
+        raise AssertionError("The ZIP chooser is not a button on the welcome screen")
+    tap(chooser, hold_ms=80)
     deadline = time.monotonic() + 45
     picker_nodes: list[dict[str, str]] = []
     while time.monotonic() < deadline:
