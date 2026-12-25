@@ -61,6 +61,7 @@ fn read_text(bytes: &[u8]) -> String {
 
 fn plugin_name(meta: &str) -> Option<String> {
     meta.lines().find_map(|line| {
+        let line = line.split('#').next()?;
         let (key, value) = line.split_once('=')?;
         let name = value.split(',').next()?.trim();
         (key.trim().eq_ignore_ascii_case("name") && !name.is_empty()).then(|| name.to_string())
@@ -428,6 +429,12 @@ mod tests {
             let listed = list_in(&project).unwrap();
             assert_eq!((listed.len(), listed[0].enabled, listed[0].scripts.clone()), (1, true, vec!["a/1.rb".to_string()]));
         }
+    }
+
+    #[test]
+    fn reads_names_as_the_game_does() {
+        assert_eq!(plugin_name("# Name = No\r\n name = [DBK] Kit, x # the kit\r\n").as_deref(), Some("[DBK] Kit"));
+        assert_eq!(plugin_name("Name = \nVersion = 1"), None);
     }
 
     #[test]
