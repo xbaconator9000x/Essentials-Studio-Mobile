@@ -123,7 +123,7 @@ pub async fn abort_project_archive_import(app: AppHandle, import_id: String) -> 
     Ok(())
 }
 
-fn clean_zip_path(name: &str) -> Result<PathBuf, String> {
+pub(crate) fn clean_zip_path(name: &str) -> Result<PathBuf, String> {
     if name.is_empty() || name.contains('\\') || name.contains('\0') || name.contains(':')
         || name.trim_end_matches('/').split('/').any(|part| part.is_empty() || part == "." || part == "..")
         || name.ends_with("//")
@@ -458,7 +458,13 @@ pub async fn list_stored_projects(app: AppHandle) -> Result<Vec<StoredProject>, 
 #[tauri::command]
 pub async fn delete_stored_project(app: AppHandle, project_path: String) -> Result<(), String> {
     let root = projects_root(&app)?;
-    tauri::async_runtime::spawn_blocking(move || discard_imported_project_in(&root, Path::new(&project_path)))
+    tauri::async_runtime::spawn_blocking(move || {
+        // Once the folder is gone, its save points could no longer be told apart.
+        let project = canonicalize(&project_path).map_err(|e| e.to_string())?;
+        discard_imported_project_in(&root, Path::new(&project_path))?;
+        super::save_points::forget_project(&app, &project);
+        Ok(())
+    })
         .await
         .map_err(|e| format!("Could not delete the project: {e}"))?
 }

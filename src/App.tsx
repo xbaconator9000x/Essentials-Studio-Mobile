@@ -70,6 +70,8 @@ import { CreateMapDialog } from "./components/MapProperties/CreateMapDialog";
 import { ScriptEditor } from "./components/ScriptEditor/ScriptEditor";
 import { DatabaseEditor } from "./components/DatabaseEditor/DatabaseEditor";
 import { EventMaker, type MadeEvents } from "./components/EventMaker/EventMaker";
+import { SavePoints } from "./components/SavePoints/SavePoints";
+import { canKeepSavePoints, keepSavePoint, restoreSavePoint, type SavePoint } from "./services/savePoints";
 import { WorldView } from "./components/WorldView/WorldView";
 import { WalkTest, type WalkStart } from "./components/WalkTest/WalkTest";
 import { PbsEntityEditor } from "./components/PbsEntityEditor/PbsEntityEditor";
@@ -889,6 +891,33 @@ function AppContent() {
   }, []);
 
   const [showWorld, setShowWorld] = useState(false);
+  const [showSavePoints, setShowSavePoints] = useState(false);
+  // Goes up when the project's files were replaced under the open editors.
+  const [replaced, setReplaced] = useState(0);
+  // Keep the project as it was found, once it has finished opening.
+  useEffect(() => {
+    if (!activeProjectPath || !canKeepSavePoints()) return;
+    const timer = setTimeout(() => {
+      keepSavePoint(activeProjectPath).catch((cause) => console.warn("No automatic save point:", cause));
+    }, 3000);
+    return () => clearTimeout(timer);
+  }, [activeProjectPath]);
+  const handleGoBack = useCallback(async (point: SavePoint) => {
+    const path = projectRef.current?.path;
+    if (!path) return;
+    if (editorOperationRef.current) throw new Error("Wait for the project to finish saving, then try again.");
+    editorOperationRef.current = true;
+    try {
+      await restoreSavePoint(path, point.id);
+    } finally {
+      editorOperationRef.current = false;
+    }
+    setShowSavePoints(false);
+    await handleOpenProject(path, true);
+    setReplaced((count) => count + 1);
+    thumbnails?.invalidateAll();
+    setArchiveOutcome(`Went back to “${point.name || "Automatic"}”.`);
+  }, [handleOpenProject, thumbnails]);
   const [walking, setWalking] = useState<WalkStart | null>(null);
   const [making, setMaking] = useState<{ mapId: number; x: number; y: number } | null>(null);
   const openDatabase = () => { setOpenAt({}); setShowDatabase(true); };
@@ -1335,6 +1364,11 @@ function AppContent() {
           <button className="app-titlebar-btn" onClick={() => setShowWorld(true)} disabled={loading || saving || !thumbnails}>
             World
           </button>
+          {canKeepSavePoints() && (
+            <button className="app-titlebar-btn" onClick={() => setShowSavePoints(true)} disabled={loading || saving}>
+              Save points
+            </button>
+          )}
           <button className="app-titlebar-btn" onClick={() => setToolsTab("find")} disabled={loading || saving}>
             Find
           </button>
@@ -1441,6 +1475,7 @@ function AppContent() {
               onContinue={() => setMobileSection("maps")}
               onWalkTest={() => setWalking("beginning")}
               onWorld={() => setShowWorld(true)}
+              onSavePoints={canKeepSavePoints() ? () => setShowSavePoints(true) : undefined}
               onSave={() => void handleSaveAll()}
               onOpenPbs={() => openPbs()}
               onOpenDatabase={() => openDatabase()}
@@ -1493,7 +1528,7 @@ function AppContent() {
 
         {/* Center: Map editor */}
         <MapEditor
-          key={project.path}
+          key={`${project.path}#${replaced}`}
           mapData={mapData}
           tilesetInfo={tilesetInfo}
           tilesetImage={tilesetImage}
@@ -1514,7 +1549,7 @@ function AppContent() {
             return next;
           })}
           graphicsRevision={graphicsRevision}
-          shortcutsDisabled={Boolean(mobileLayout && !mobileEditEnabled || editingEvent || walking || making || showWorld || showDatabase || showScripts || showPbs || propsMapId !== null || createMapParentId !== null || loading || saving)}
+          shortcutsDisabled={Boolean(mobileLayout && !mobileEditEnabled || editingEvent || walking || making || showWorld || showSavePoints || showDatabase || showScripts || showPbs || propsMapId !== null || createMapParentId !== null || loading || saving)}
           onWalkTest={(x, y) => { if (currentMapId !== null) setWalking({ mapId: currentMapId, x, y }); }}
           onMapDirty={handleMapDirty}
           onOpenEvent={mobileLayout && !mobileEditEnabled ? undefined : handleOpenEvent}
@@ -1669,6 +1704,14 @@ function AppContent() {
               void goTo({ type: "event", mapId, eventId, eventName, page: 0, command: 0 } as Target);
             }}
           />
+        </ErrorBoundary>
+      )}
+
+      {showSavePoints && (
+        <ErrorBoundary name="Save points" onClose={() => setShowSavePoints(false)}>
+          <SavePoints projectPath={project.path} mapInfos={project.map_infos} unsaved={dirtyCount > 0}
+            onSave={async () => { await saveAllWithLock(); await new Promise((resolve) => setTimeout(resolve, 0)); return !hasUnsavedEdits(); }}
+            onGoBack={handleGoBack} onClose={() => setShowSavePoints(false)} />
         </ErrorBoundary>
       )}
 

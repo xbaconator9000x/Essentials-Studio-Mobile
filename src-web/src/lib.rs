@@ -11,7 +11,7 @@ mod platform;
 
 pub mod commands;
 
-use commands::{database::*, pbs::*, project::*, project_archive::*, references::*, scripts::*};
+use commands::{database::*, pbs::*, project::*, project_archive::*, references::*, save_points::*, scripts::*};
 use serde::de::DeserializeOwned;
 use serde_json::{json, Value};
 use std::future::Future;
@@ -106,6 +106,12 @@ fn run(command: &str, mut args: Value) -> Result<Value, String> {
         discard_failed_project_import(project_path);
         list_stored_projects();
         delete_stored_project(project_path);
+        list_save_points(project_path);
+        create_save_point(project_path, name);
+        keep_save_point(project_path);
+        compare_save_point(project_path, id);
+        restore_save_point(project_path, id);
+        delete_save_point(project_path, id);
         begin_project_archive_export(project_path);
         discard_project_archive_export(export_id);
         read_private_project_image(project_path, asset_type, asset_name);

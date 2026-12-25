@@ -1,0 +1,21 @@
+.save-points-about { margin: 0 0 12px; color: var(--color-subtext0); font-size: 14px; line-height: 1.45; }
+.save-points-make { display: flex; gap: 8px; }
+.save-points-make input { box-sizing: border-box; flex: 1; min-width: 0; min-height: 48px; padding: 0 14px; border: 1px solid var(--color-surface1); border-radius: 12px; background: var(--color-crust); color: var(--color-text); font: inherit; font-size: 16px; }
+.save-points-make button, .save-points-open button { min-height: 48px; padding: 0 16px; border: 0; border-radius: 12px; background: var(--color-accent); color: #fff; cursor: pointer; font: inherit; font-size: 15px; font-weight: 600; white-space: nowrap; }
+.save-points-make button:disabled, .save-points-open button:disabled { cursor: default; opacity: 0.45; }
+.save-points-problem { color: var(--color-red); font-size: 14px; }
+.save-points-list { margin: 12px 0 0; padding: 0; list-style: none; }
+.save-points-list li { border-top: 1px solid var(--color-surface0); }
+.save-points-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 60px; padding: 8px 2px; border: 0; background: transparent; color: var(--color-text); cursor: pointer; font: inherit; text-align: left; }
+.save-points-row strong, .save-points-row small { display: block; }
+.save-points-row strong { font-size: 16px; overflow-wrap: anywhere; }
+.save-points-row small { color: var(--color-subtext0); font-size: 13px; }
+.save-points-open { padding: 0 2px 14px; font-size: 15px; }
+.save-points-open p { margin: 0 0 12px; color: var(--color-subtext0); }
+.save-points-open dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 0 0 14px; line-height: 1.4; }
+.save-points-open dt { color: var(--color-subtext0); }
+.save-points-open dd { margin: 0; overflow-wrap: anywhere; }
+.save-points-open > div { display: flex; gap: 8px; }
+.save-points-open > div button:first-child { flex: 1; }
+.save-points-open .is-delete { background: var(--color-surface0); color: var(--color-red); }
+.save-points-make button:focus-visible, .save-points-list button:focus-visible, .save-points-make input:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }

@@ -32,6 +32,10 @@ export const SERIAL_PROJECT_COMMANDS = new Set([
   // Archive creation must snapshot a quiescent project. The subsequent
   // provider write reads an immutable ZIP and does not need the project lock.
   "begin_project_archive_export",
+  "create_save_point",
+  "keep_save_point",
+  "compare_save_point",
+  "restore_save_point",
   "export_browser_project_archive",
 ]);
 

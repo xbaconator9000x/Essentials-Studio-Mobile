@@ -110,6 +110,41 @@ try {
   await page.goBack();
   await walk.waitFor({ state: "hidden" });
 
+  // A save point, then an event made from a form, which going back has to undo.
+  await button("Projects").click();
+  await button("Save points").click();
+  await page.locator(".save-points-make input").fill("Before the sign");
+  await button("Make one").click();
+  await page.locator(".save-points-row", { hasText: "Before the sign" }).waitFor();
+  await page.goBack();
+
+  await button("Maps").click();
+  const editing = button("Edit map");
+  if (await editing.count()) await editing.click();
+  await button("Events layer").click();
+  await button("Place new map event").click();
+  const mapBox = await page.getByLabel("Map tile editing canvas").boundingBox();
+  await page.mouse.click(mapBox.x + 16, mapBox.y + 32 + 16);
+  await page.locator(".event-maker-kinds button", { hasText: "Sign" }).click();
+  await page.locator(".event-maker textarea").fill("Mind the grass.");
+  await shot("event-maker");
+  await button("Make it").click();
+  await page.locator(".event-maker").waitFor({ state: "hidden" });
+
+  await button("Projects").click();
+  await button("World Maps joined up").click();
+  await page.getByRole("dialog", { name: "World view" }).waitFor();
+  await shot("world");
+  await page.goBack();
+
+  await button("Save points").click();
+  await page.locator(".save-points-row", { hasText: "Before the sign" }).click();
+  await page.locator(".save-points-open dd").first().waitFor();
+  await shot("save-points");
+  page.once("dialog", (dialog) => void dialog.accept());
+  await button("Go back to this").click();
+  await page.getByText("Went back to").waitFor({ timeout: 20_000 });
+
   const [download] = await Promise.all([page.waitForEvent("download"), button("Export project ZIP").click()]);
   const exported = join(temporary, "export.zip");
   await download.saveAs(exported);
@@ -129,7 +164,7 @@ try {
   await page.getByText("Game data").first().waitFor({ timeout: 30_000 });
   await shot("offline");
   assert.deepEqual(errors, [], "The web app must not raise uncaught errors");
-  console.log(JSON.stringify({ status: "web app import, paint, save, walk test, export, second tab and offline reopen passed", difference }));
+  console.log(JSON.stringify({ status: "web app import, paint, save, walk test, ready-made event, world view, save point, export, second tab and offline reopen passed", difference }));
 } finally {
   await context?.close();
   server.kill();
