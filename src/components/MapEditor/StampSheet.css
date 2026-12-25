@@ -1,0 +1,24 @@
+.stamps-about { margin: 0 0 4px; color: var(--color-subtext0); font-size: 14px; line-height: 1.45; }
+.stamps-problem { margin: 8px 0; color: var(--color-red); font-size: 14px; }
+.stamps-heading { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
+.stamps-heading h3 { margin: 0; }
+.stamps-heading button { min-height: 44px; padding: 0 8px; border: 0; background: transparent; color: var(--color-accent); cursor: pointer; font: inherit; font-size: 15px; font-weight: 600; }
+.stamps-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 10px; }
+.stamps-item { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.stamps-item > span { overflow: hidden; font-size: 13px; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+.stamps-item > input { box-sizing: border-box; width: 100%; min-height: 40px; padding: 0 8px; border: 1px solid var(--color-surface1); border-radius: 9px; background: var(--color-crust); color: var(--color-text); font: inherit; font-size: 16px; }
+.stamps-pick, .stamps-new { display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 100%; height: 88px; padding: 8px; border: 1px solid var(--color-surface1); border-radius: 12px; background: var(--color-surface0); cursor: pointer; font: inherit; touch-action: manipulation; }
+.stamps-pick canvas { max-width: 100%; max-height: 100%; image-rendering: pixelated; object-fit: contain; }
+.stamps-pick:disabled { cursor: default; opacity: 0.7; }
+.stamps-new { flex-direction: column; gap: 2px; border-style: dashed; background: transparent; color: var(--color-accent); font-size: 13px; font-weight: 600; }
+.stamps-new span { font-size: 24px; line-height: 1; }
+.stamps-delete { min-height: 40px; border: 0; border-radius: 9px; background: var(--color-surface0); color: var(--color-red); cursor: pointer; font: inherit; font-size: 14px; font-weight: 600; }
+.stamps-preview { display: flex; align-items: center; justify-content: center; height: 180px; margin-bottom: 8px; border-radius: 12px; background: var(--color-surface0); color: var(--color-subtext0); }
+.stamps-preview canvas { max-width: 90%; max-height: 90%; image-rendering: pixelated; object-fit: contain; }
+.stamps-save { display: flex; gap: 8px; margin-top: 12px; }
+.stamps-save input { box-sizing: border-box; flex: 1; min-width: 0; min-height: 48px; padding: 0 14px; border: 1px solid var(--color-surface1); border-radius: 12px; background: var(--color-crust); color: var(--color-text); font: inherit; font-size: 16px; }
+.stamps-save button { min-height: 48px; padding: 0 16px; border: 0; border-radius: 12px; background: var(--color-accent); color: #fff; cursor: pointer; font: inherit; font-weight: 600; }
+.stamps-save button:disabled { cursor: default; opacity: 0.45; }
+.stamps-pick:focus-visible, .stamps-new:focus-visible, .stamps-heading button:focus-visible, .stamps-save button:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
+.stamp-ghost { position: absolute; top: 0; left: 0; opacity: 0.75; image-rendering: pixelated; pointer-events: none; transform-origin: 0 0; }
+.stamp-dock-thumb { width: 28px; height: 28px; image-rendering: pixelated; object-fit: contain; }

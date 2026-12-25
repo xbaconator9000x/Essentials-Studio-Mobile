@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { MapRenderData, TilesetRenderInfo, PaintTool } from "../../types";
+import type { MapInfo,
+  MapRenderData, TilesetRenderInfo, PaintTool } from "../../types";
 import { MapRenderer, type EventMarker, type RenderOptions } from "../../services/mapRenderer";
 import { TILE_SIZE } from "../../types";
 import {
@@ -46,6 +47,9 @@ import { MapPhoneControls } from "./MapPhoneControls";
 import { MapToolbar, type MapToolbarProps } from "./MapToolbar";
 import { MapEventList } from "./MapEventList";
 import { MapNavigator } from "./MapNavigator";
+import { SaveStampSheet, StampSheet } from "./StampSheet";
+import { PieceThumb } from "../shared/TileThumb";
+import { placeAt, stampKey } from "../../services/stamps";
 import { parseMapCoordinate } from "../../services/mapCoordinateNavigation";
 import { MapContextMenu } from "./MapContextMenu";
 import "./MapEditor.css";
@@ -69,6 +73,7 @@ interface Props {
   phone?: boolean;
   onStartEditing?: () => void;
   onWalkTest?: (x: number, y: number) => void;
+  mapInfos: Record<number, MapInfo>;
   onMapDirty: () => void;
   onOpenEvent?: (eventId: number, eventName: string) => void;
   onCreateEvent?: (x: number, y: number) => void;
@@ -97,6 +102,7 @@ export function MapEditor({
   phone = false,
   onStartEditing,
   onWalkTest,
+  mapInfos,
   onMapDirty,
   onOpenEvent,
   onCreateEvent,
@@ -158,6 +164,12 @@ export function MapEditor({
   const touchRectangle = useRef<{ start: { x: number; y: number }; end: { x: number; y: number } } | null>(null);
   const [rectanglePreview, setRectanglePreview] = useState<{ x1: number; y1: number; x2: number; y2: number } | null>(null);
 
+  // A stamp being put down: all its layers at once, wherever the layer buttons are.
+  const [stamp, setStamp] = useState<TileClipboard | null>(null);
+  const [stampSheet, setStampSheet] = useState<"pick" | "save" | null>(null);
+  const [stampAt, setStampAt] = useState<{ x: number; y: number } | null>(null);
+  const draggedStamp = useRef<{ x: number; y: number } | null>(null);
+
   // Panning state
   const isPanning = useRef(false);
   const panStart = useRef({ x: 0, y: 0 });
@@ -207,6 +219,8 @@ export function MapEditor({
   const cancelRectangle = useCallback(() => {
     rectStart.current = null;
     touchRectangle.current = null;
+    draggedStamp.current = null;
+    setStampAt(null);
     setRectanglePreview(null);
   }, []);
 
@@ -241,7 +255,19 @@ export function MapEditor({
   // copied from a different project into the newly opened project.
   useEffect(() => {
     setTileClipboard(null);
+    setStamp(null);
   }, [projectPath]);
+
+  // A stamp is drawn with one tileset, so it cannot come along to another.
+  const stampsKey = tilesetInfo ? stampKey(tilesetInfo) : null;
+  const stampsKeyRef = useRef(stampsKey);
+  useEffect(() => {
+    if (stampsKeyRef.current === stampsKey) return;
+    stampsKeyRef.current = stampsKey;
+    if (!stampsKey) return;
+    setStamp(null);
+    setPaintTool((tool) => tool === "stamp" ? "pencil" : tool);
+  }, [stampsKey]);
 
   const chooseLayer = useCallback((layer: number) => {
     setSelectedLayer(layer);
@@ -407,7 +433,8 @@ export function MapEditor({
       showEvents: showEventPins,
       showCollisionOverlay,
       showLayer: showLayers,
-      activeLayer: selectedLayer,
+      // A stamp fills every layer, so none of them fades.
+      activeLayer: paintTool === "stamp" && selectedLayer !== 3 ? -1 : selectedLayer,
       zoom,
       viewportX: constrainedViewport.x,
       viewportY: constrainedViewport.y,
@@ -816,14 +843,33 @@ export function MapEditor({
     onMapDirty();
   }, [mapData, readOnly, selectedLayer, selectedTileId, onMapDirty]);
 
+  const commitStamp = useCallback((tile: { x: number; y: number }) => {
+    if (!mapData || !stamp || readOnly || shortcutsDisabled) return;
+    if (tile.x < 0 || tile.y < 0 || tile.x >= mapData.width || tile.y >= mapData.height) return;
+    const changes = pasteTileRegion(mapData, stamp, placeAt(stamp, tile), -1, "preserve");
+    if (!changes.length) return;
+    undoStackRef.current.push({ type: "paste", changes, timestamp: Date.now() });
+    rendererRef.current?.setMapData(mapData.tiles, mapData.width, mapData.height);
+    // Whatever was just put down has to be seen.
+    setShowLayers((shown) => shown.map((on, layer) => on || changes.some((one) => one.layer === layer)) as [boolean, boolean, boolean]);
+    setRenderTick((tick) => tick + 1);
+    onMapDirty();
+  }, [mapData, stamp, readOnly, shortcutsDisabled, onMapDirty]);
+
   const finishTouchRectangle = useCallback((point: { x: number; y: number }) => {
+    if (draggedStamp.current) {
+      const at = draggedStamp.current;
+      cancelRectangle();
+      commitStamp(at);
+      return;
+    }
     const pending = touchRectangle.current;
     if (!pending) return;
     const tile = screenToTile(point.x, point.y);
     const end = tile ? clampTile(tile) ?? pending.end : pending.end;
     cancelRectangle();
     commitRectangle(pending.start, end);
-  }, [screenToTile, clampTile, cancelRectangle, commitRectangle]);
+  }, [screenToTile, clampTile, cancelRectangle, commitRectangle, commitStamp]);
 
   // Apply a paint operation at a position
   const doPaint = useCallback(
@@ -932,6 +978,11 @@ export function MapEditor({
           return;
         }
 
+        if (paintTool === "stamp") {
+          commitStamp(pos);
+          return;
+        }
+
         if (paintTool === "select") {
           if (pos.x < 0 || pos.x >= mapData.width || pos.y < 0 || pos.y >= mapData.height) return;
           setSelectionStart(pos);
@@ -992,6 +1043,7 @@ export function MapEditor({
       onMapDirty,
       readOnly,
       pickMapTile,
+      commitStamp,
     ]
   );
 
@@ -1014,8 +1066,10 @@ export function MapEditor({
           pos.y < mapData.height
         ) {
           setCursorTile(pos);
+          if (paintTool === "stamp") setStampAt(pos);
         } else {
           setCursorTile(null);
+          setStampAt(null);
         }
 
         if (isSelecting.current && paintTool === "select") {
@@ -1128,6 +1182,11 @@ export function MapEditor({
         return;
       }
 
+      if (paintTool === "stamp") {
+        commitStamp(tile);
+        return;
+      }
+
       if (paintTool === "select") {
         setSelectionStart(tile);
         setSelectionEnd(tile);
@@ -1174,6 +1233,7 @@ export function MapEditor({
       selectedTileId,
       readOnly,
       commitRectangle,
+      commitStamp,
       pickMapTile,
       eventPlacementMode,
       placeEventAtTile,
@@ -1211,6 +1271,16 @@ export function MapEditor({
         return;
       }
       if (action.type === "pan") {
+        // Dragging carries the stamp under the finger, and letting go puts it down.
+        if (action.paint && !readOnly && mapData && selectedLayer !== 3 && paintTool === "stamp") {
+          const over = screenToTile(action.point.x, action.point.y);
+          const tile = over && clampTile(over);
+          if (tile && (draggedStamp.current?.x !== tile.x || draggedStamp.current.y !== tile.y)) {
+            draggedStamp.current = tile;
+            setStampAt(tile);
+          }
+          return;
+        }
         if (action.paint && !readOnly && mapData && selectedLayer >= 0 && selectedLayer <= 2 && paintTool === "rectangle") {
           const from = screenToTile(action.from.x, action.from.y);
           const to = screenToTile(action.point.x, action.point.y);
@@ -1469,6 +1539,9 @@ export function MapEditor({
     preserveEmptyPaste,
     onPreserveEmptyPasteChange: setPreserveEmptyPaste,
     hasClipboardEvent,
+    onStamps: stampsKey ? () => setStampSheet("pick") : undefined,
+    onSaveStamp: stampsKey ? () => setStampSheet("save") : undefined,
+    stampPreview: stamp && <PieceThumb piece={stamp} className="stamp-dock-thumb" tilesetImage={tilesetImage} autotileImages={autotileImages} />,
   };
 
   // ALWAYS render the full layout — the canvas must exist at mount time
@@ -1546,6 +1619,7 @@ export function MapEditor({
           }}
           onMouseLeave={() => {
             setCursorTile(null);
+            setStampAt(null);
             isPanning.current = false;
             isSelecting.current = false;
             cancelRectangle();
@@ -1586,6 +1660,11 @@ export function MapEditor({
             });
           }}
         />
+        {paintTool === "stamp" && stamp && stampAt && selectedLayer !== 3 && !readOnly && (() => {
+          const at = placeAt(stamp, stampAt), scale = TILE_SIZE * zoom;
+          return <PieceThumb piece={stamp} className="stamp-ghost" tilesetImage={tilesetImage} autotileImages={autotileImages}
+            style={{ transform: `translate(${(at.x - constrainedViewport.x) * scale}px, ${(at.y - constrainedViewport.y) * scale}px) scale(${zoom})` }} />;
+        })()}
         {navigatorVisible && mapData && (
           <MapNavigator
             key={`${projectPath ?? ""}:${currentMapId ?? ""}`}
@@ -1642,6 +1721,25 @@ export function MapEditor({
       </div>
 
       {phone && <div ref={setDockHost} className="map-paint-dock-host" />}
+
+      {mapData && stampsKey && stampSheet === "pick" && (
+        <StampSheet stampsKey={stampsKey} map={mapData} projectPath={projectPath} mapInfos={mapInfos}
+          tilesetImage={tilesetImage} autotileImages={autotileImages}
+          onPick={(piece) => {
+            setStamp(piece);
+            setPaintTool("stamp");
+            if (selectedLayer === 3) chooseLayer(0);
+            setStampSheet(null);
+          }}
+          onSelectOnMap={() => { setPaintTool("select"); if (selectedLayer === 3) chooseLayer(0); setStampSheet(null); }}
+          onClose={() => setStampSheet(null)} />
+      )}
+      {mapData && stampsKey && stampSheet === "save" && selectionStart && selectionEnd && (
+        <SaveStampSheet stampsKey={stampsKey} tilesetImage={tilesetImage} autotileImages={autotileImages}
+          copied={copyTileRegion(mapData, { x1: selectionStart.x, y1: selectionStart.y, x2: selectionEnd.x, y2: selectionEnd.y }, -1)}
+          onSaved={(piece) => { setStamp(piece); setPaintTool("stamp"); setStampSheet(null); }}
+          onClose={() => setStampSheet(null)} />
+      )}
 
       {/* Tile context menu */}
       {contextMenu && (

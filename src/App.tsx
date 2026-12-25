@@ -1534,6 +1534,7 @@ function AppContent() {
           tilesetImage={tilesetImage}
           autotileImages={autotileImages}
           projectPath={project.path}
+          mapInfos={project.map_infos}
           selectedTileId={selectedTileId}
           onSelectTile={setSelectedTileId}
           currentMapId={currentMapId ?? undefined}

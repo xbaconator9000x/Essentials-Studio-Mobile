@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import type { PaintTool } from "../../types";
 import { BottomSheet } from "../shared/BottomSheet";
 import { TileThumb } from "../shared/TileThumb";
-import { DockButton, Icon, MapPaintDock } from "./MapPaintDock";
+import { DockButton, Icon, MapPaintDock, STAMP_ICON } from "./MapPaintDock";
 import { MAP_LAYERS } from "./mapLayers";
 import type { MapToolbarProps } from "./MapToolbar";
 import "./MapPhoneControls.css";
@@ -57,8 +57,15 @@ export function MapPhoneControls(props: Props) {
         tilePreview={<TileThumb className="paint-dock-tile" tileId={props.selectedTileId}
           tilesetImage={props.tilesetImage} autotileImages={props.autotileImages} />}
         moreOpen={moreOpen} onToggleMore={() => setMoreOpen((open) => !open)}
-        zoom={props.zoom} onZoom={props.setZoom} onFitMap={props.onFitMap}>
+        zoom={props.zoom} onZoom={props.setZoom} onFitMap={props.onFitMap}
+        onStamps={props.onStamps && (() => { setMoreOpen(false); props.onStamps!(); })}>
         {paintTool === "select" && <SelectionRow {...props} onMore={() => setSheet("selection")} />}
+        {paintTool === "stamp" && (
+          <div className="paint-dock-row paint-dock-extra paint-dock-hint">
+            <span className="map-stamp-hint">{props.stampPreview}Tap or drag to put it down.</span>
+            <button type="button" onClick={props.onStamps}>Change</button>
+          </div>
+        )}
       </MapPaintDock>
     );
   }
@@ -66,7 +73,7 @@ export function MapPhoneControls(props: Props) {
   const hint = message
     ?? (eventPlacementMode ? props.eventPlacementPending ? "Saving event…"
       : `Tap an empty tile to ${eventPlacementMode === "create" ? "place the new event" : "paste the event"}.`
-      : selectedLayer === -1 && !readOnly && paintTool !== "select" ? "Pick layer 1, 2 or 3 to paint." : null);
+      : selectedLayer === -1 && !readOnly && paintTool !== "select" && paintTool !== "stamp" ? "Pick layer 1, 2 or 3 to paint." : null);
 
   return (
     <div className="map-phone-bar">
@@ -134,7 +141,7 @@ function EventDock({
 
 function SelectionRow({
   canCopyTiles, canPasteTiles, canClearTiles, canTranslateTiles, onCopyTiles, onPasteTiles, onClearTiles,
-  onTranslateTiles, onSelectAll, onMore,
+  onTranslateTiles, onSelectAll, onMore, onSaveStamp,
 }: Props & { onMore: () => void }) {
   if (!canCopyTiles && !canPasteTiles) {
     return (
@@ -154,6 +161,7 @@ function SelectionRow({
         icon={<><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V6a2 2 0 012-2h8" /></>} />
       <DockButton label="Paste tiles at cursor" text="Paste" disabled={!canPasteTiles} onClick={onPasteTiles}
         icon={<><rect x="6" y="5" width="12" height="16" rx="2" /><path d="M9 5V3h6v2" /></>} />
+      {onSaveStamp && <DockButton label="Save selection as a stamp" text="Stamp" disabled={!canCopyTiles} onClick={onSaveStamp} icon={STAMP_ICON} />}
       <DockButton label="Clear selected map tiles" text="Clear" disabled={!canClearTiles} onClick={onClearTiles}
         icon={<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13" />} />
       {arrow(-1, 0, "left", "M19 12H5M11 6l-6 6 6 6")}

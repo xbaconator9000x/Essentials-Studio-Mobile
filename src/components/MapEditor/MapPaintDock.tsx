@@ -18,6 +18,7 @@ interface MapPaintDockProps {
   onFitMap?: () => void;
   /** False while every layer is selected, when there is no single layer to paint on. */
   canPaint?: boolean;
+  onStamps?: () => void;
   tilePreview?: ReactNode;
   /** A row of extra buttons above the tools, such as the actions for a selection. */
   children?: ReactNode;
@@ -42,6 +43,8 @@ export function DockButton({ label, text, icon, active, disabled, onClick }: {
     </button>
   );
 }
+
+export const STAMP_ICON = <><path d="M9 13c1-2-1-4-1-6a4 4 0 018 0c0 2-2 4-1 6z" /><path d="M5 13h14v4H5zM6 21h12" /></>;
 
 const TOOL_ICONS: Record<string, ReactNode> = {
   pencil: <><path d="M4 20l1-4L16 5l3 3L8 19z" /><path d="M14 7l3 3" /></>,
@@ -68,7 +71,7 @@ const MORE_TOOLS: { tool: PaintTool; label: string }[] = [
 export function MapPaintDock({
   paintTool, onSelectTool, onTogglePan, onUndo, onRedo, historyDisabled,
   paletteVisible, onTogglePalette, moreOpen, onToggleMore, zoom, onZoom, onFitMap,
-  canPaint = true, tilePreview, children,
+  canPaint = true, onStamps, tilePreview, children,
 }: MapPaintDockProps) {
   const toolButton = ({ tool, label }: { tool: PaintTool; label: string }) => (
     <button key={tool} type="button" className={`paint-dock-btn${paintTool === tool ? " active" : ""}`}
@@ -84,6 +87,7 @@ export function MapPaintDock({
       {!moreOpen && children}
       {moreOpen && (
         <div className="paint-dock-row paint-dock-extra" role="group" aria-label="More paint tools and view">
+          {onStamps && <DockButton label="Stamps" text="Stamps" active={paintTool === "stamp"} onClick={onStamps} icon={STAMP_ICON} />}
           {MORE_TOOLS.map(toolButton)}
           <button type="button" className={`paint-dock-btn${panning ? " active" : ""}`}
             aria-label={panning ? "Return to previous drawing tool" : "Temporarily pan map"}
