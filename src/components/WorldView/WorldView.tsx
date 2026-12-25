@@ -58,9 +58,17 @@ export function WorldView({ projectPath, mapInfos, thumbnails, currentMapId, onE
     const layer = layerRef.current;
     if (!layer) return;
     const { x, y, zoom } = view.current;
-    layer.style.transform = `translate(${x}px, ${y}px) scale(${zoom})`;
+    // Moving and zooming are separate layers, so a drag never redraws the maps.
+    layer.parentElement!.style.transform = `translate(${x}px, ${y}px)`;
+    if (layer.dataset.zoom === `${zoom}/${layer.childElementCount}`) return;
+    layer.dataset.zoom = `${zoom}/${layer.childElementCount}`;
+    layer.style.transform = `scale(${zoom})`;
     layer.style.setProperty("--zoom", String(zoom));
+    // A name needs room to be worth reading.
+    for (const map of layer.children) map.toggleAttribute("data-small", (map as HTMLElement).offsetWidth * zoom < 52);
   }, []);
+  // Maps added since the last zoom need their names settled too.
+  useLayoutEffect(apply);
   /** Zoom about a point on the stage. */
   const zoomAt = useCallback((factor: number, px: number, py: number) => {
     const now = view.current, zoom = clampZoom(now.zoom * factor), by = zoom / now.zoom;
@@ -326,7 +334,7 @@ export function WorldView({ projectPath, mapInfos, thumbnails, currentMapId, onE
       )}
       <div ref={stageRef} className="world-stage" onPointerDown={down} onPointerMove={drag} onPointerUp={up} onPointerCancel={up}
         onDoubleClick={() => { if (chosen !== null && !moving) onEditMap(chosen); }}>
-        <div ref={layerRef} className="world-layer">
+        <div className="world-pan"><div ref={layerRef} className="world-layer">
           {drawn.map(([id, { x, y }]) => {
             const { width, height } = sizes.get(id)!;
             const active = id === (moving?.id ?? chosen);
@@ -339,7 +347,7 @@ export function WorldView({ projectPath, mapInfos, thumbnails, currentMapId, onE
               </button>
             );
           })}
-        </div>
+        </div></div>
         {!files && !problem && <p className="world-status" role="status">Laying out the maps…</p>}
         {files && drawn.length === 0 && <p className="world-status">No maps are joined up yet. Add two maps and put their edges together, and the player can walk from one to the other.</p>}
         <div className="world-zoom">
