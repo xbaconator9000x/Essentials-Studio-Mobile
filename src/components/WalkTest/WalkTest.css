@@ -1,0 +1,68 @@
+.walk-test { position: fixed; inset: 0; z-index: 1500; display: flex; flex-direction: column; background: #101018; color: #f4f4f8; user-select: none; -webkit-user-select: none; }
+.walk-test > header { display: flex; flex: 0 0 auto; align-items: center; gap: 4px; padding: 4px max(6px, env(safe-area-inset-right, 0px)) 4px max(6px, env(safe-area-inset-left, 0px)); background: #1a1a26; }
+html.platform-android .walk-test > header { padding-top: calc(4px + env(safe-area-inset-top, 0px)); }
+.walk-test > header button { flex: 0 0 auto; min-width: 44px; height: 44px; padding: 0 8px; border: 0; border-radius: 12px; background: transparent; color: inherit; font-size: 24px; line-height: 1; cursor: pointer; }
+.walk-test-where { display: flex; flex: 1; flex-direction: column; min-width: 0; line-height: 1.25; }
+.walk-test-where strong { overflow: hidden; font-size: 16px; text-overflow: ellipsis; white-space: nowrap; }
+.walk-test-where span { min-height: 1.25em; color: #a9a9bd; font-size: 13px; font-variant-numeric: tabular-nums; }
+.walk-test > header .walk-test-notes { display: flex; align-items: center; justify-content: center; gap: 5px; background: #2b2b3b; font-size: 18px; font-weight: 700; }
+.walk-test > header .walk-test-notes.is-problem { background: #7a1f33; }
+.walk-test-notes small { font-size: 14px; font-weight: 500; }
+.walk-test-stage { position: relative; flex: 1; min-height: 0; overflow: hidden; touch-action: none; }
+.walk-test-stage > canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+.walk-test-status { position: absolute; top: 34%; left: 50%; margin: 0; padding: 12px 18px; border-radius: 14px; background: rgba(20, 20, 32, 0.92); font-size: 16px; text-align: center; transform: translate(-50%, -50%); }
+.walk-test-status p { margin: 0 0 10px; }
+.walk-test-status button, .walk-test-hint button { min-height: 44px; padding: 0 18px; border: 0; border-radius: 10px; background: #3b3b52; color: inherit; font-size: 15px; }
+.walk-test-hint { position: absolute; top: 10px; left: 10px; right: 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 6px 6px 14px; border-radius: 14px; background: rgba(20, 20, 32, 0.92); font-size: 15px; }
+
+/* Text sits just above the controls, where the game puts it, and never under a thumb. */
+.walk-talk { position: absolute; right: 10px; bottom: calc(212px + env(safe-area-inset-bottom, 0px)); left: 10px; z-index: 1; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; max-width: 560px; max-height: calc(100% - 232px); margin: 0 auto; padding: 14px 16px; overflow-y: auto; border: 2px solid #5b6b9a; border-radius: 14px; background: #fafaff; color: #1c1c28; font: inherit; font-size: 17px; line-height: 1.4; text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; touch-action: pan-y; user-select: text; }
+.walk-talk-more { align-self: flex-end; margin: -8px 0 -4px; color: #5b6b9a; font-size: 13px; }
+.walk-talk-choices { display: flex; flex-direction: column; gap: 8px; }
+.walk-talk-choices button, .walk-talk-number button { min-height: 46px; padding: 6px 14px; border: 1px solid #b8bfd8; border-radius: 10px; background: #e9ecf8; color: #1c1c28; font-size: 16px; text-align: left; cursor: pointer; }
+.walk-talk-choices .walk-talk-cancel { background: transparent; color: #555b75; }
+.walk-talk-choices .is-picked { border-color: #2b52b8; box-shadow: inset 0 0 0 1px #2b52b8; }
+.walk-talk-number { display: flex; gap: 8px; }
+.walk-talk-number input { box-sizing: border-box; flex: 1; min-width: 0; min-height: 46px; padding: 6px 12px; border: 1px solid #b8bfd8; border-radius: 10px; background: #fff; color: #1c1c28; font-size: 18px; }
+
+.walk-pad { position: absolute; right: 0; bottom: 0; left: 0; display: flex; align-items: flex-end; justify-content: space-between; padding: 0 max(18px, env(safe-area-inset-right, 0px)) calc(22px + env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px)); pointer-events: none; }
+.walk-pad > * { pointer-events: auto; }
+.walk-pad-directions { width: 172px; height: 172px; touch-action: none; }
+.walk-pad-directions svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.4)); }
+.walk-pad-directions path { fill: rgba(255, 255, 255, 0.75); }
+.walk-pad-directions .walk-pad-cross { fill: rgba(30, 30, 46, 0.66); stroke: rgba(255, 255, 255, 0.35); }
+.walk-pad-directions[data-direction="2"] [data-arrow="2"], .walk-pad-directions[data-direction="4"] [data-arrow="4"], .walk-pad-directions[data-direction="6"] [data-arrow="6"], .walk-pad-directions[data-direction="8"] [data-arrow="8"] { fill: #ffd166; }
+.walk-pad-buttons { display: flex; align-items: flex-end; gap: 14px; }
+.walk-pad-buttons button { width: 62px; height: 62px; border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 50%; background: rgba(30, 30, 46, 0.66); color: #fff; font-size: 15px; font-weight: 600; touch-action: none; }
+.walk-pad-buttons .walk-pad-act { width: 78px; height: 78px; margin-bottom: 34px; background: rgba(48, 92, 200, 0.82); font-size: 26px; }
+.walk-pad-buttons button:active, .walk-pad-buttons button[aria-pressed="true"] { background: #ffd166; color: #1c1c28; }
+
+.walk-test .bottom-sheet { color: var(--color-text); }
+.walk-test-menu { display: flex; flex-direction: column; }
+.walk-test-menu button { min-height: 52px; border: 0; border-top: 1px solid var(--color-surface0); background: transparent; color: var(--color-text); font-size: 16px; text-align: left; }
+.walk-test-menu button:disabled { opacity: 0.5; }
+.walk-test-about { margin: 12px 0 0; color: var(--color-subtext0); font-size: 14px; line-height: 1.45; }
+.walk-test-note-list { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.walk-test-note-list li { padding: 12px 14px; border-radius: 12px; background: var(--color-surface0); overflow-wrap: anywhere; }
+.walk-test-note-list li.is-problem { box-shadow: inset 4px 0 0 var(--color-danger); }
+.walk-test-note-list p { margin: 0 0 4px; font-size: 15px; line-height: 1.4; }
+.walk-test-note-list small { display: block; color: var(--color-subtext0); font-size: 13px; }
+.walk-test-note-list button { min-height: 44px; margin-top: 8px; padding: 0 16px; border: 1px solid var(--color-surface1); border-radius: 10px; background: var(--color-card); color: var(--color-text); font-size: 15px; }
+.walk-state { z-index: 1600; }
+.walk-state .search-sheet-list { padding: 0 16px 24px; }
+.walk-state h3 { margin: 18px 0 4px; font-size: 14px; color: var(--color-subtext0); }
+.walk-state label { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; border-bottom: 1px solid var(--color-surface0); font-size: 16px; }
+.walk-state label > span { min-width: 0; overflow-wrap: anywhere; }
+.walk-state label small { color: var(--color-subtext0); font-variant-numeric: tabular-nums; }
+.walk-state label em { color: var(--color-subtext0); font-size: 14px; }
+.walk-state label input[type="checkbox"] { flex: 0 0 auto; width: 26px; height: 26px; margin: 0; }
+.walk-state label input[type="number"] { flex: 0 0 104px; box-sizing: border-box; min-height: 44px; margin: 0; }
+
+@media (max-height: 500px) {
+  .walk-talk { right: 200px; bottom: 12px; left: 200px; max-height: calc(100% - 24px); }
+  .walk-pad-directions { width: 150px; height: 150px; }
+}
+@media (hover: hover) and (min-width: 901px) {
+  .walk-pad { opacity: 0.55; }
+  .walk-talk { bottom: 28px; }
+}

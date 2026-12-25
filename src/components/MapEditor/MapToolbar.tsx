@@ -54,6 +54,8 @@ export interface MapToolbarProps {
   onFitMap?: () => void;
   navigatorVisible?: boolean;
   onToggleNavigator?: () => void;
+  /** Walk around from the middle of what is on screen. */
+  onWalkTest?: () => void;
 }
 
 const TOOLS_COLLAPSED_PREFERENCE = "essentials-studio:map-editor:tools-collapsed";
@@ -82,6 +84,7 @@ export function MapToolbar({
   setZoom,
   onUndo,
   onRedo,
+  onWalkTest,
   historyDisabled = false,
   readOnly = false,
   canCopyTiles,
@@ -146,6 +149,8 @@ export function MapToolbar({
       >
         {toolsCollapsed ? "Tools ▸" : "Tools ▾"}
       </button>
+      {onWalkTest && <button type="button" className="toolbar-btn" onClick={onWalkTest}
+        title="Walk around this map as the player">▶ Walk test</button>}
       {!readOnly && <div className="toolbar-group">
         <span className="toolbar-label">Tool:</span>
         {PAINT_TOOLS.map(({ tool, label }) => (

@@ -10,6 +10,7 @@ interface Props {
   unsaved: string[];
   busy: boolean;
   onContinue: () => void;
+  onWalkTest: () => void;
   onSave: () => void;
   onOpenPbs: () => void;
   onOpenDatabase: () => void;
@@ -21,7 +22,7 @@ interface Props {
 
 /** Top of the phone project screen: back to work, and what is not saved yet. */
 export function MobileProjectHome({
-  currentMapId, currentMapName, thumbnails, unsaved, busy, onContinue, onSave,
+  currentMapId, currentMapName, thumbnails, unsaved, busy, onContinue, onWalkTest, onSave,
   onOpenPbs, onOpenDatabase, onOpenScripts, onOpenSprites, onFind, onCheck,
 }: Props) {
   const editors = [
@@ -44,6 +45,10 @@ export function MobileProjectHome({
           </span>
         </button>
       )}
+      <button type="button" className="project-home-walk" disabled={busy} onClick={onWalkTest}>
+        <span aria-hidden="true">▶</span>
+        <span><strong>Walk test</strong><small>Try the game from its starting point</small></span>
+      </button>
       {unsaved.length > 0 && (
         <div className="project-home-unsaved" role="group" aria-label="Edits not saved yet">
           <div>
