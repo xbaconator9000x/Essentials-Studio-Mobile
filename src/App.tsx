@@ -70,6 +70,7 @@ import { CreateMapDialog } from "./components/MapProperties/CreateMapDialog";
 import { ScriptEditor } from "./components/ScriptEditor/ScriptEditor";
 import { DatabaseEditor } from "./components/DatabaseEditor/DatabaseEditor";
 import { EventMaker, type MadeEvents } from "./components/EventMaker/EventMaker";
+import { Plugins } from "./components/Plugins/Plugins";
 import { SavePoints } from "./components/SavePoints/SavePoints";
 import { canKeepSavePoints, keepSavePoint, restoreSavePoint, type SavePoint } from "./services/savePoints";
 import { WorldView } from "./components/WorldView/WorldView";
@@ -892,6 +893,7 @@ function AppContent() {
 
   const [showWorld, setShowWorld] = useState(false);
   const [showSavePoints, setShowSavePoints] = useState(false);
+  const [showPlugins, setShowPlugins] = useState(false);
   // Goes up when the project's files were replaced under the open editors.
   const [replaced, setReplaced] = useState(0);
   // Keep the project as it was found, once it has finished opening.
@@ -1369,6 +1371,11 @@ function AppContent() {
               Save points
             </button>
           )}
+          {canKeepSavePoints() && (
+            <button className="app-titlebar-btn" onClick={() => setShowPlugins(true)} disabled={loading || saving}>
+              Plugins
+            </button>
+          )}
           <button className="app-titlebar-btn" onClick={() => setToolsTab("find")} disabled={loading || saving}>
             Find
           </button>
@@ -1476,6 +1483,7 @@ function AppContent() {
               onWalkTest={() => setWalking("beginning")}
               onWorld={() => setShowWorld(true)}
               onSavePoints={canKeepSavePoints() ? () => setShowSavePoints(true) : undefined}
+              onPlugins={canKeepSavePoints() ? () => setShowPlugins(true) : undefined}
               onSave={() => void handleSaveAll()}
               onOpenPbs={() => openPbs()}
               onOpenDatabase={() => openDatabase()}
@@ -1550,7 +1558,7 @@ function AppContent() {
             return next;
           })}
           graphicsRevision={graphicsRevision}
-          shortcutsDisabled={Boolean(mobileLayout && !mobileEditEnabled || editingEvent || walking || making || showWorld || showSavePoints || showDatabase || showScripts || showPbs || propsMapId !== null || createMapParentId !== null || loading || saving)}
+          shortcutsDisabled={Boolean(mobileLayout && !mobileEditEnabled || editingEvent || walking || making || showWorld || showSavePoints || showPlugins || showDatabase || showScripts || showPbs || propsMapId !== null || createMapParentId !== null || loading || saving)}
           onWalkTest={(x, y) => { if (currentMapId !== null) setWalking({ mapId: currentMapId, x, y }); }}
           onMapDirty={handleMapDirty}
           onOpenEvent={mobileLayout && !mobileEditEnabled ? undefined : handleOpenEvent}
@@ -1705,6 +1713,17 @@ function AppContent() {
               void goTo({ type: "event", mapId, eventId, eventName, page: 0, command: 0 } as Target);
             }}
           />
+        </ErrorBoundary>
+      )}
+
+      {showPlugins && (
+        <ErrorBoundary name="Plugins" onClose={() => setShowPlugins(false)}>
+          <Plugins projectPath={project.path} onClose={() => setShowPlugins(false)}
+            onInstalled={() => {
+              clearImageCache();
+              setGraphicsRevision((revision) => revision + 1);
+              void buildPbsIndex(project.path).then(setPbsIndex, () => {});
+            }} />
         </ErrorBoundary>
       )}
 

@@ -14,6 +14,7 @@ interface Props {
   onWorld: () => void;
   /** Left out where the app has nowhere to keep them. */
   onSavePoints?: () => void;
+  onPlugins?: () => void;
   onSave: () => void;
   onOpenPbs: () => void;
   onOpenDatabase: () => void;
@@ -25,7 +26,7 @@ interface Props {
 
 /** Top of the phone project screen: back to work, and what is not saved yet. */
 export function MobileProjectHome({
-  currentMapId, currentMapName, thumbnails, unsaved, busy, onContinue, onWalkTest, onWorld, onSavePoints, onSave,
+  currentMapId, currentMapName, thumbnails, unsaved, busy, onContinue, onWalkTest, onWorld, onSavePoints, onPlugins, onSave,
   onOpenPbs, onOpenDatabase, onOpenScripts, onOpenSprites, onFind, onCheck,
 }: Props) {
   const editors = [
@@ -75,10 +76,15 @@ export function MobileProjectHome({
           </button>
         ))}
       </div>
-      {onSavePoints && (
-        <button type="button" className="project-home-row" disabled={busy} onClick={onSavePoints}>
-          Save points <span aria-hidden="true">›</span>
-        </button>
+      {onSavePoints && onPlugins && (
+        <div className="project-home-play">
+          <button type="button" className="project-home-row" disabled={busy} onClick={onSavePoints}>
+            Save points <span aria-hidden="true">›</span>
+          </button>
+          <button type="button" className="project-home-row" disabled={busy} onClick={onPlugins}>
+            Plugins <span aria-hidden="true">›</span>
+          </button>
+        </div>
       )}
     </div>
   );

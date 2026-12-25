@@ -30,6 +30,16 @@ a, b = read(sys.argv[1]), read(sys.argv[2])
 print(json.dumps({"changed": sorted(n for n in a if n in b and a[n] != b[n]), "missing": sorted(set(a) - set(b)), "added": sorted(set(b) - set(a))}))
 `;
 
+const pluginFile = join(temporary, "bag.zip");
+execFileSync("python3", ["-I", "-c", `
+import sys, zipfile
+z = zipfile.ZipFile(sys.argv[1], "w")
+z.writestr("Bag/meta.txt", "Name = Fancy Bag\\nVersion = 1.0\\nRequires = Handy Tools,1.1\\n")
+z.writestr("Bag/001_Bag.rb", "# A plugin")
+z.writestr("PBS/items_bag.txt", "# Its items")
+z.close()
+`, pluginFile]);
+
 const server = spawn("node", ["node_modules/vite/bin/vite.js", "preview", "--mode", "web", "--outDir", "dist-web",
   "--port", String(port), "--strictPort", "--host", "127.0.0.1"], { stdio: ["ignore", "ignore", "inherit"] });
 let context;
@@ -131,7 +141,29 @@ try {
   await button("Make it").click();
   await page.locator(".event-maker").waitFor({ state: "hidden" });
 
+  // A piece of the map kept as a stamp, then put down again.
+  await button("Layer 1").click();
+  await button("Show more paint tools").click();
+  await button("Use select map tool").click();
+  await button("Select all").click();
+  await button("Save selection as a stamp").click();
+  await page.locator(".stamps-save input").fill("Everything");
+  await button("Save stamp").click();
+  await button("Change").click();
+  await button("Use Everything").waitFor();
+  await shot("stamps");
+  await page.goBack();
+
+  // A plugin that needs another says so, and installs.
   await button("Projects").click();
+  await button("Plugins").click();
+  await page.locator(".plugins-install input").setInputFiles(pluginFile);
+  await page.getByText("Needs Handy Tools 1.1 or later.").waitFor();
+  await shot("plugin-install");
+  await button("Install anyway").click();
+  await page.locator(".plugins-row", { hasText: "Fancy Bag" }).waitFor();
+  await page.goBack();
+
   await button("World All joined together").click();
   await page.getByRole("dialog", { name: "World view" }).waitFor();
   await shot("world");
@@ -164,7 +196,7 @@ try {
   await page.getByText("Game data").first().waitFor({ timeout: 30_000 });
   await shot("offline");
   assert.deepEqual(errors, [], "The web app must not raise uncaught errors");
-  console.log(JSON.stringify({ status: "web app import, paint, save, walk test, ready-made event, world view, save point, export, second tab and offline reopen passed", difference }));
+  console.log(JSON.stringify({ status: "web app import, paint, save, walk test, stamp, plugin, ready-made event, world view, save point, export, second tab and offline reopen passed", difference }));
 } finally {
   await context?.close();
   server.kill();

@@ -45,7 +45,13 @@ Tap a tile and choose a person, trainer, door, item, shop, nurse, sign, gift Pok
 Every connected map in its place on one screen. Drag a map until its edge meets another and the connection is written for you, with an undo. It points out connections that do not line up or lead to maps that are gone.
 
 ### Save Points
-Copies of your maps, events, game data and scripts to go back to. One is made by itself when you open a project you have changed. You can see what would change before going back, and going back can be undone too.
+Copies of your maps, events, game data, scripts and plugins to go back to. One is made by itself when you open a project you have changed. You can see what would change before going back, and going back can be undone too.
+
+### Stamps
+Put down a tree, a house or any piece of a map in one tap, with every layer it uses. The app finds things that repeat on your maps by itself, and you can save your own from any map. Stamps belong to a tileset, so they work on every map drawn with it.
+
+### Plugins
+See which Essentials plugins a project has, install more from a ZIP, update them, turn them off or remove them. Before installing, it shows which files are added and which of yours are different, and warns when a plugin is missing something it needs or clashes with another. A save point is made first.
 
 ### Event Editor
 Every RMXP command type, organised into searchable categories. Multi-line commands (Show Text, Comment, Script) fold their continuation lines into a single editable block — just like RMXP itself presents them. A dedicated **Pokémon Essentials** category provides one-click inserts for wild battles, trainer battles, item/Pokémon gifts, badge checks, screen fades, fly destinations, and more — each pre-filled with the correct PE API call. Complex commands get rich parameter editors (conditional branches, variable control, move routes, audio, transfers). Full copy/paste/duplicate, undo/redo.
@@ -184,8 +190,9 @@ src-tauri/src/
 [x] Encounter editor — visual encounter table per map zone
 [x] Walk test — walk the maps as the player, with events, doors and trainers
 [x] Ready-made events, world view and save points
+[x] Stamps, and plugins from a ZIP
 [ ] Playtest launcher — run the real game
-[ ] Plugin / script snippet library
+[ ] Script snippet library
 ```
 
 ---

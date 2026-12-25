@@ -240,6 +240,23 @@ fn validate_zip_manifest(zip: &mut ZipArchive<File>) -> Result<(), String> {
     Ok(())
 }
 
+/// Open a ZIP only after its whole list of files has been checked.
+pub(crate) fn open_checked_zip(archive_path: &Path) -> Result<ZipArchive<File>, String> {
+    let src = File::open(archive_path).map_err(|e| e.to_string())?;
+    let mut zip = ZipArchive::new(src).map_err(|e| format!("Not a valid ZIP: {e}"))?;
+    // A duplicate filename may disappear from the ZIP reader's name index.
+    // Refuse the archive rather than silently losing one of its entries.
+    if zip.len() != declared_zip_entry_count(archive_path)? {
+        return Err("ZIP contains duplicate or hidden central-directory entries".into());
+    }
+    if zip.len() > MAX_ENTRIES {
+        return Err("Too many archive entries".into());
+    }
+    // Refuse non-portable archives before allocating app-private extraction space.
+    validate_zip_manifest(&mut zip)?;
+    Ok(zip)
+}
+
 fn extract_archive(archive_path: &Path, extracted: &Path) -> Result<PathBuf, String> {
     let mut src = File::open(archive_path).map_err(|e| e.to_string())?;
     let mut signature = [0; 6];
@@ -254,18 +271,8 @@ fn extract_archive(archive_path: &Path, extracted: &Path) -> Result<PathBuf, Str
                 .into(),
         );
     }
-    src.seek(SeekFrom::Start(0)).map_err(|e| e.to_string())?;
-    let mut zip = ZipArchive::new(src).map_err(|e| format!("Not a valid ZIP: {e}"))?;
-    // A duplicate filename may disappear from the ZIP reader's name index.
-    // Refuse the archive rather than silently losing one of its entries.
-    if zip.len() != declared_zip_entry_count(archive_path)? {
-        return Err("ZIP contains duplicate or hidden central-directory entries".into());
-    }
-    if zip.len() > MAX_ENTRIES {
-        return Err("Too many archive entries".into());
-    }
-    // Refuse non-portable archives before allocating app-private extraction space.
-    validate_zip_manifest(&mut zip)?;
+    drop(src);
+    let mut zip = open_checked_zip(archive_path)?;
     fs::create_dir_all(extracted).map_err(|e| e.to_string())?;
     let mut total_unpacked = 0u64;
 

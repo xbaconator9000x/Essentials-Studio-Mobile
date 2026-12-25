@@ -33,6 +33,11 @@ export const SERIAL_PROJECT_COMMANDS = new Set([
   // provider write reads an immutable ZIP and does not need the project lock.
   "begin_project_archive_export",
   "create_save_point",
+  "list_plugins",
+  "inspect_plugin_archive",
+  "install_plugin_archive",
+  "set_plugin_enabled",
+  "remove_plugin",
   "keep_save_point",
   "compare_save_point",
   "restore_save_point",

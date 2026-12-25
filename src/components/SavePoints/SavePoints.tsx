@@ -68,7 +68,7 @@ export function SavePoints({ projectPath, mapInfos, unsaved, onSave, onGoBack, o
   const same = changes && !changes.changed.length && !changes.added.length && !changes.removed.length;
   return (
     <BottomSheet title="Save points" onClose={() => { if (!busy) onClose(); }}>
-      <p className="save-points-about">A save point keeps your maps, events, game data and scripts as they are now. Pictures and sounds are not included. One is made by itself when you open a project you have changed.</p>
+      <p className="save-points-about">A save point keeps your maps, events, game data, scripts and plugins as they are now. Pictures and sounds are not included. One is made by itself when you open a project you have changed.</p>
       <form className="save-points-make" onSubmit={(event) => { event.preventDefault(); void make(); }}>
         <input aria-label="Name" placeholder="Name, such as Before gym 3" maxLength={100} value={name} onChange={(event) => setName(event.target.value)} />
         <button type="submit" disabled={busy !== null}>{busy === "make" ? "Saving…" : "Make one"}</button>
