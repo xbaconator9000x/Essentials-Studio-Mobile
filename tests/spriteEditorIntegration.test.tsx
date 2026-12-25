@@ -892,6 +892,8 @@ describe("sprite editor integration", () => {
     })));
     const view = renderEditor();
     await showsSprite("Guide");
+    // Its zoom is set to fit once it has loaded, which would undo the zoom set below.
+    await waitFor(() => expect(spriteButton()!.disabled).toBe(false));
     const toolbar = screen.getByRole("toolbar", { name: "Quick sprite editing" });
     const erase = screen.getByRole("button", { name: "Erase sprite pixels" });
     expect(erase.getAttribute("aria-pressed")).toBe("false");
