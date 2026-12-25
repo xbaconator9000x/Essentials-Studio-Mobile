@@ -1,12 +1,16 @@
 import { useCallback, useRef, useState } from "react";
 import type { ScriptEntry } from "../../types";
+import { useBackToClose } from "../../hooks/useBackToClose";
+import { usePhoneLayout } from "../../hooks/usePhoneLayout";
+import { BottomSheet } from "../shared/BottomSheet";
 
 interface Props {
   scripts: ScriptEntry[];
   selectedId: number | null;
   dirtyIds: Set<number>;
   onSelect: (id: number) => void;
-  onCreate: (afterId: number) => void;
+  /** Resolves to the new script, so that it can be named straight away. */
+  onCreate: (afterId: number) => Promise<number | null>;
   onDelete: (id: number) => void;
   onRename: (id: number, newTitle: string) => void;
   onSearchOpen: () => void;
@@ -43,6 +47,8 @@ export function ScriptListPanel({
   );
 
   const closeContextMenu = useCallback(() => setContextMenu(null), []);
+  const phone = usePhoneLayout();
+  useBackToClose(closeContextMenu, contextMenu !== null && !phone);
 
   const handleStartRename = useCallback(
     (id: number) => {
@@ -58,13 +64,37 @@ export function ScriptListPanel({
   );
 
   const handleFinishRename = useCallback(() => {
-    if (renamingId !== null && renameValue.trim()) {
+    const current = scripts.find((script) => script.id === renamingId)?.title;
+    if (renamingId !== null && renameValue.trim() && renameValue.trim() !== current) {
       onRename(renamingId, renameValue.trim());
     }
     setRenamingId(null);
-  }, [renamingId, renameValue, onRename]);
+  }, [renamingId, renameValue, onRename, scripts]);
 
-  const lastScriptId = scripts.length > 0 ? scripts[scripts.length - 1].id : 0;
+  const createAfter = async (afterId: number) => {
+    const id = await onCreate(afterId);
+    if (id === null) return;
+    setQuery("");
+    setRenamingId(id);
+    setRenameValue("New Script");
+    setTimeout(() => {
+      renameRef.current?.scrollIntoView?.({ block: "center" });
+      renameRef.current?.select();
+    }, 0);
+  };
+
+  const actions = (id: number) => (
+    <>
+      <button onClick={() => handleStartRename(id)}>Rename</button>
+      <button onClick={() => { void createAfter(id); closeContextMenu(); }}>Insert Below</button>
+      <hr />
+      <button className="danger" onClick={() => { onDelete(id); closeContextMenu(); }}>Delete</button>
+    </>
+  );
+
+  // Main starts the game and never returns, so a script after it would not run.
+  const main = scripts.length - 1;
+  const lastScriptId = scripts[main > 0 && scripts[main].title === "Main" ? main - 1 : main]?.id ?? 0;
 
   return (
     <div className="script-list-panel" onClick={closeContextMenu}>
@@ -83,7 +113,7 @@ export function ScriptListPanel({
             className="script-list-add-btn"
             title="New script"
             aria-label="New script"
-            onClick={() => onCreate(selectedId ?? lastScriptId)}
+            onClick={() => void createAfter(selectedId ?? lastScriptId)}
           >
             +
           </button>
@@ -104,6 +134,7 @@ export function ScriptListPanel({
               <input
                 ref={renameRef}
                 className="script-rename-input"
+                aria-label="Script name"
                 value={renameValue}
                 onChange={(e) => setRenameValue(e.target.value)}
                 onBlur={handleFinishRename}
@@ -133,38 +164,11 @@ export function ScriptListPanel({
         ))}
       </div>
 
-      {/* Context menu */}
-      {contextMenu && (
-        <div
-          className="script-context-menu"
-          style={{ left: contextMenu.x, top: contextMenu.y }}
-        >
-          <button
-            onClick={() => {
-              handleStartRename(contextMenu.scriptId);
-            }}
-          >
-            Rename
-          </button>
-          <button
-            onClick={() => {
-              onCreate(contextMenu.scriptId);
-              closeContextMenu();
-            }}
-          >
-            Insert Below
-          </button>
-          <hr />
-          <button
-            className="danger"
-            onClick={() => {
-              onDelete(contextMenu.scriptId);
-              closeContextMenu();
-            }}
-          >
-            Delete
-          </button>
-        </div>
+      {contextMenu && (phone
+        ? <BottomSheet title={scripts.find((script) => script.id === contextMenu.scriptId)?.title || "Script"} onClose={closeContextMenu}>
+            <div className="script-sheet-actions">{actions(contextMenu.scriptId)}</div>
+          </BottomSheet>
+        : <div className="script-context-menu" style={{ left: contextMenu.x, top: contextMenu.y }}>{actions(contextMenu.scriptId)}</div>
       )}
     </div>
   );

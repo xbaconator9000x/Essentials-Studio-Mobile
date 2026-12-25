@@ -3,9 +3,12 @@
  * broad-storage permission or content-URI filesystem assumptions required.
  */
 import { invoke } from "./tauriApi";
+import { isNativeApp, isWebApp } from "./runtime";
+import { webExportZip, webImportZip } from "../web/client";
 import { save } from "@tauri-apps/plugin-dialog";
 import { exportAndroidDocument } from "./androidDocumentExport";
 import { getUnsupportedArchiveMessage, validateZipSignature } from "./archiveFormat";
+import { serializeProjectOperation } from "./projectMutationQueue";
 import { readBlobArrayBuffer } from "./archiveBlob";
 import {
   ARCHIVE_CHUNK_BYTES,
@@ -33,6 +36,11 @@ export async function importProjectZip(
   if (!file.name.toLowerCase().endsWith(".zip")) throw new Error("Choose a .zip project archive");
   validateZipSignature(header);
   validateArchiveSize(file.size);
+  if (isWebApp) {
+    const path = await webImportZip(file, onProgress);
+    onProgress?.(100);
+    return path;
+  }
   const id = await invoke<string>("begin_project_archive_import");
   try {
     let offset = 0;
@@ -102,6 +110,21 @@ export async function exportBrowserProjectZip(projectPath: string): Promise<{ pa
   return result;
 }
 
+function downloadBlob(blob: Blob, name: string) {
+  const url = URL.createObjectURL(blob);
+  try {
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = name;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+  } finally {
+    // Allow browsers that enqueue the download after a click to resolve it.
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  }
+}
+
 type ProjectArchiveExport = { export_id: string; size: number };
 
 /** Export all project files without altering the app-private project.
@@ -113,14 +136,20 @@ export async function exportProjectZip(
   projectName: string,
   onProgress?: (percent: number) => void,
 ): Promise<"saved" | "cancelled" | "requested"> {
+  const safeName = projectName.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 70) || "EssentialsProject";
+  const name = `${safeName}.zip`;
+  if (isWebApp) {
+    // Exports snapshot the project, so they wait their turn behind any save.
+    const zip = await serializeProjectOperation(projectPath, () => webExportZip(projectPath));
+    downloadBlob(zip, name);
+    onProgress?.(100);
+    return "requested";
+  }
   const exported = await invoke<ProjectArchiveExport>("begin_project_archive_export", {
     projectPath,
   });
   try {
     validateArchiveSize(exported.size);
-    const safeName = projectName.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 70) || "EssentialsProject";
-    const name = `${safeName}.zip`;
-
     // Android's native picker returns a scoped content:// URI, not a file
     // path. Rust streams the app-private ZIP via ContentResolver and reopens
     // the document to verify every byte. Avoid the WebView Blob/share fallback
@@ -169,18 +198,7 @@ export async function exportProjectZip(
         throw error;
       }
     } else {
-      const url = URL.createObjectURL(blob);
-      try {
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = name;
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-      } finally {
-        // Allow browsers that enqueue the download after a click to resolve it.
-        setTimeout(() => URL.revokeObjectURL(url), 60_000);
-      }
+      downloadBlob(blob, name);
     }
     // A browser share/download request is not a verified destination write.
     onProgress?.(100);
@@ -193,9 +211,9 @@ export async function exportProjectZip(
 /** A project copy kept in the app's own storage. */
 export interface StoredProject { path: string; name: string; bytes: number; modified: number }
 
-/** Copies made by importing ZIPs. Only the installed app keeps any. */
+/** Copies made by importing ZIPs. The installed app and the web app keep them. */
 export async function listStoredProjects(): Promise<StoredProject[]> {
-  if (typeof window === "undefined" || !("__TAURI_INTERNALS__" in window)) return [];
+  if (!isNativeApp() && !isWebApp) return [];
   return invoke<StoredProject[]>("list_stored_projects");
 }
 

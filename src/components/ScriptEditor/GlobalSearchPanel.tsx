@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { useBackToClose } from "../../hooks/useBackToClose";
 
 export interface SearchResult {
   scriptId: number;
@@ -58,6 +59,7 @@ export function GlobalSearchPanel({
   onNavigate,
 }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
+  useBackToClose(onClose);
 
   // Focus the input when the panel opens
   useEffect(() => {
@@ -82,7 +84,7 @@ export function GlobalSearchPanel({
     <div className="script-list-panel">
       <div className="script-list-header">
         <span>Search</span>
-        <button className="script-list-add-btn" title="Close search (Escape)" onClick={onClose}>
+        <button className="script-list-add-btn" title="Close search (Escape)" aria-label="Close search" onClick={onClose}>
           ×
         </button>
       </div>

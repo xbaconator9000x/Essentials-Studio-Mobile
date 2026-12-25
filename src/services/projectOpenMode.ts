@@ -1,3 +1,3 @@
-export function supportsDirectProjectFolderOpen(userAgent: string): boolean {
-  return !/Android/i.test(userAgent);
+export function supportsDirectProjectFolderOpen(userAgent: string, webApp = false): boolean {
+  return !webApp && !/Android/i.test(userAgent);
 }

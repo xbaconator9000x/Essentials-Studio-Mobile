@@ -51,13 +51,13 @@ function ProbabilityBar({ table, pokemonNames, onDensity, onRemove, onUpdate }: 
     <div style={{ marginBottom: 16 }}>
 
       {/* Type header */}
-      <div style={{
+      <div className="pbs-table-head" style={{
         display: "flex", alignItems: "center", gap: 8,
         padding: "4px 8px", background: color,
         color: "#fff", fontSize: 12, fontWeight: 700,
         borderRadius: "4px 4px 0 0",
       }}>
-        {table.type}
+        {table.type.replace(/([a-z])([A-Z])/g, "$1 $2")}
         <span style={{ fontSize: 10, fontWeight: 400 }}>({table.slots.length})</span>
         <label className="pbs-density" style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 4, fontSize: 11 }}
           title="Chance of a battle at each step. Leave blank for the game's usual chance.">
@@ -66,7 +66,7 @@ function ProbabilityBar({ table, pokemonNames, onDensity, onRemove, onUpdate }: 
             onChange={(e) => onDensity(parseInt(e.target.value, 10) || undefined)} style={{ width: 58, ...slotInp }} />
         </label>
         <button type="button" aria-label={`Remove ${table.type}`} onClick={onRemove}
-          style={{ background: "none", border: "none", color: "#fff", cursor: "pointer", fontSize: 15 }}>×</button>
+          className="pbs-table-remove" style={{ background: "none", border: "none", color: "#fff", cursor: "pointer", fontSize: 15 }}>×</button>
       </div>
 
       {/* Probability stacked bar */}
@@ -90,7 +90,7 @@ function ProbabilityBar({ table, pokemonNames, onDensity, onRemove, onUpdate }: 
         {table.slots.map((sl, i) => (
           <div key={i} className="pbs-slot" style={{
             display: "flex", alignItems: "center", gap: 6, padding: "4px 8px",
-            background: i % 2 ? "var(--color-card)" : "#fff", borderTop: i > 0 ? "1px solid var(--color-mantle)" : "none",
+            background: i % 2 ? "var(--color-card)" : "var(--color-base)", borderTop: i > 0 ? "1px solid var(--color-mantle)" : "none",
             fontSize: 11,
           }}>
             <div className="pbs-slot-dot" style={{

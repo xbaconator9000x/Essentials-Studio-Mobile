@@ -22,6 +22,11 @@ pub fn validate_asset_name(name: &str) -> Result<(), String> {
     Ok(())
 }
 
+/// Sounds may sit in folders of their own, such as `Cries/PIKACHU`. Each part has to be a plain name.
+pub fn validate_sound_name(name: &str) -> Result<(), String> {
+    name.split('/').try_for_each(validate_asset_name)
+}
+
 /// Map an asset type string to its `(base_dir, dir, extensions)` triple.
 ///
 /// Returns `None` for unknown asset types. The extension lists and their order
@@ -73,5 +78,9 @@ mod tests {
         assert!(validate_asset_name("a\\b").is_err());
         assert!(validate_asset_name("/etc/passwd").is_err());
         assert!(validate_asset_name("").is_err());
+        assert!(validate_sound_name("Cries/PIKACHU").is_ok());
+        for name in ["../secret", "Cries/../../secret", "/etc/passwd", "a//b", "a\\b", ""] {
+            assert!(validate_sound_name(name).is_err(), "{name}");
+        }
     }
 }

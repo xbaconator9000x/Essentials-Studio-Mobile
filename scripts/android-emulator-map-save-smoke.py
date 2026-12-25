@@ -203,7 +203,7 @@ def status_visible(nodes: list[dict[str, str]], status: str) -> bool:
 
 def save_all_success_visible(nodes: list[dict[str, str]]) -> bool:
     return any(
-        "All registered editor changes were saved to the working project."
+        "All changes saved."
         in node.get("text", "")
         and usable_bounds(node.get("bounds", "")) is not None
         for node in nodes
@@ -715,13 +715,13 @@ def selftest() -> None:
             helper.dump_ui = original_dump_ui
 
     assert save_all_success_visible([{
-        "text": "All registered editor changes were saved to the working project. "
+        "text": "All changes saved. "
                 "The imported source ZIP is unchanged.",
         "bounds": "[20,100][600,180]",
     }])
     assert not save_all_success_visible([{"text": "Save all failed: storage unavailable"}])
     assert not save_all_success_visible([{
-        "text": "All registered editor changes were saved to the working project.",
+        "text": "All changes saved.",
         "bounds": "[0,0][0,0]",
     }])
     assert not save_all_success_visible([])

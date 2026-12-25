@@ -1,5 +1,7 @@
 import { useMemo, useState } from "react";
 import type { EventInfo } from "../../types";
+import { useBackToClose } from "../../hooks/useBackToClose";
+import { MapSheet } from "./MapSheet";
 import { parseMapCoordinate } from "../../services/mapCoordinateNavigation";
 import type { MapEventPlacementMode } from "../../services/mapEventPlacement";
 
@@ -28,6 +30,7 @@ export function MapNavigator({
   canCreateEvent, canPasteEvent, eventPlacementPending,
   eventPlacementMessage, onNavigate, onPlaceEvent, onOpenEvent, onSetStartPosition, onClose,
 }: Props) {
+  useBackToClose(onClose);
   const [xText, setXText] = useState(String(initialTile?.x ?? 0));
   const [yText, setYText] = useState(String(initialTile?.y ?? 0));
   const [startPending, setStartPending] = useState(false);
@@ -50,6 +53,7 @@ export function MapNavigator({
   };
 
   return (
+    <MapSheet onClose={onClose} light>
     <section id="map-coordinate-navigator" className="map-coordinate-navigator"
       aria-label="Map coordinate navigator">
       <header>
@@ -128,5 +132,6 @@ export function MapNavigator({
         </label>
       )}
     </section>
+    </MapSheet>
   );
 }

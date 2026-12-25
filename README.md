@@ -86,6 +86,18 @@ npm run tauri build  # production bundle → src-tauri/target/release/bundle/
 
 ---
 
+### Web app
+
+The same editor also runs in a browser, with nothing to install. Import a project ZIP, edit it, then export a ZIP. Projects stay in the browser's own storage and are never uploaded, and it keeps working offline.
+
+```sh
+rustup target add wasm32-wasip1
+npm run build:webapp    # builds the site into dist-web
+npm run preview:webapp  # tries it at http://localhost:5173
+```
+
+`dist-web` can go on any static host. For a site in a subfolder, set `WEB_BASE=/folder/` when building.
+
 ## Keyboard shortcuts
 
 | Shortcut | Context | Action |

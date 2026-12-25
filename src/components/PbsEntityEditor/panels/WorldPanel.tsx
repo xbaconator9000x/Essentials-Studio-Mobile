@@ -17,7 +17,7 @@ import { CheckField, Field, OptionSelect, inp } from "../shared/form";
 import { EntityListPanel } from "../shared/EntityListPanel";
 import { ChipListEditor } from "../shared/ChipListEditor";
 import { readRawPbsFile, writeRawPbsFile } from "../../../services/tauriApi";
-import { buildAssetUrl } from "../../../services/assetUrl";
+import { useGraphic } from "../../../hooks/useGraphic";
 
 const MAP_FLAG_OPTIONS = ["DisableBoxLink", "HideEncountersInPokedex", "MossRock", "IceRock", "Magnetic", "DistortionWorld", "BugContest", "BugContestReception", "ScaleWildEncounterLevels"];
 const SQUARE = 16; // Town map positions count 16 pixel squares.
@@ -54,13 +54,15 @@ function RegionPinCanvas({
   );
 
   // PE v21 uses mapRegion0.png, mapRegion1.png, etc. inside Town Map folder
-  const townMapPath = buildAssetUrl(`${projectPath}/Graphics/UI/Town Map/mapRegion${regionIndex}.png`);
+  const townMap = useGraphic(projectPath, `UI/Town Map/mapRegion${regionIndex}.png`);
 
   useEffect(() => {
     setImgLoaded(false);
+    imgRef.current = null;
+    if (!townMap) return;
     let cancelled = false;
     const img = new Image();
-    img.src = townMapPath;
+    img.src = townMap;
     img.onload = () => {
       if (cancelled) return;
       imgRef.current = img;
@@ -69,7 +71,7 @@ function RegionPinCanvas({
     };
     img.onerror = () => { if (!cancelled) { imgRef.current = null; setImgLoaded(false); } };
     return () => { cancelled = true; img.onload = null; img.onerror = null; };
-  }, [townMapPath]);
+  }, [townMap]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -121,8 +123,8 @@ function RegionPinCanvas({
 
   return (
     <div>
-      <div style={{ fontSize: 11, color: "var(--color-overlay0)", marginBottom: 6 }}>
-        Drag pins to reposition. Click empty area to place pin for selected map.
+      <div className="pbs-map-hint" style={{ fontSize: 11, color: "var(--color-subtext0)", marginBottom: 6 }}>
+        Drag pins to reposition. Tap an empty spot to place the chosen map.
         {!imgLoaded && <span style={{ color: "var(--color-peach)", marginLeft: 8 }}>Map image not found — place pins on blank canvas.</span>}
       </div>
       <canvas
@@ -222,10 +224,10 @@ export function WorldPanel() {
 
           {tab === "pins" && (
             <div>
-              <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
+              <div className="pbs-regions" style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
                 <span style={{ fontSize: 11, color: "var(--color-subtext1)", fontWeight: 600 }}>Region:</span>
                 {[0, 1, 2, 3].map((i) => (
-                  <button key={i} onClick={() => setRegionIndex(i)} style={{
+                  <button key={i} aria-label={`Region ${i}`} aria-pressed={regionIndex === i} onClick={() => setRegionIndex(i)} style={{
                     padding: "2px 8px", fontSize: 11, borderRadius: 3, cursor: "pointer",
                     background: regionIndex === i ? "var(--color-blue)" : "var(--color-crust)",
                     color: regionIndex === i ? "#fff" : "var(--color-text)",
@@ -667,7 +669,7 @@ function ConnectionsEditor({ projectPath, mapNames, entries }: { projectPath: st
             </thead>
             <tbody>
               {connections.map((c, i) => (
-                <tr key={i} style={{ background: i % 2 === 0 ? "#fff" : "var(--color-card)" }}>
+                <tr key={i} style={{ background: i % 2 === 0 ? "var(--color-base)" : "var(--color-card)" }}>
                   <td style={{ padding: "3px 6px" }}>
                     <select aria-label="First map" value={c.map1} onChange={(e) => update(i, { map1: parseInt(e.target.value, 10) })} style={cellSel}>
                       {mapIds.map((id) => <option key={id} value={id}>{mapLabel(id)}</option>)}

@@ -551,7 +551,7 @@ export function EventEditor({
     try {
       await commitActiveInlineDraft();
       await saveProjectAll();
-      setSaveNotice("All registered editor changes were saved.");
+      setSaveNotice("All changes saved.");
     } catch (cause) {
       setSaveError(`Save All failed: ${String(cause)}`);
     } finally {

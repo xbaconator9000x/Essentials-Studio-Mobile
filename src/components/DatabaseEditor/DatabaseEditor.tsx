@@ -29,6 +29,8 @@ import { AnimationsTab } from "./tabs/AnimationsTab";
 import { TilesetsTab } from "./tabs/TilesetsTab";
 import { CommonEventsTab } from "./tabs/CommonEventsTab";
 import { SystemTab } from "./tabs/SystemTab";
+import type { MapInfo } from "../../types";
+import { SaveBar } from "../shared/SaveBar";
 import "./DatabaseEditor.css";
 
 /** Map tab label → the editor registration ID used by useEditorRegistration */
@@ -66,10 +68,11 @@ interface Props {
   projectPath: string;
   /** Common event to open on. */
   initialCommonEvent?: number;
+  mapInfos?: Record<number, MapInfo>;
   onClose?: () => void;
 }
 
-export function DatabaseEditor({ projectPath, initialCommonEvent, onClose }: Props) {
+export function DatabaseEditor({ projectPath, mapInfos, initialCommonEvent, onClose }: Props) {
   const [activeTab, setActiveTab] = useState<TabName>("Common Events");
   const { dirtyIds, saveAll, discardAll } = useProjectSave();
   const [saving, setSaving] = useState(false);
@@ -135,6 +138,7 @@ export function DatabaseEditor({ projectPath, initialCommonEvent, onClose }: Pro
             onClick={() => setRecordsOpen(open => !open)}>
             {recordsOpen ? "Close list" : "Records"}
           </button>}
+          <button type="button" className="phone-close" aria-label="Close database" onClick={() => void requestClose()}>×</button>
         </div>
         <div className="db-tabs">
           {TABS.map((tab) => {
@@ -166,21 +170,12 @@ export function DatabaseEditor({ projectPath, initialCommonEvent, onClose }: Pro
         <div style={{ display: activeTab === "Animations" ? "contents" : "none" }}><AnimationsTab projectPath={projectPath} /></div>
         <div style={{ display: activeTab === "Tilesets" ? "contents" : "none" }}><TilesetsTab projectPath={projectPath} /></div>
         <div style={{ display: activeTab === "Common Events" ? "contents" : "none" }}><CommonEventsTab projectPath={projectPath} initialId={initialCommonEvent} /></div>
-        <div style={{ display: activeTab === "System" ? "contents" : "none" }}><SystemTab projectPath={projectPath} /></div>
+        <div style={{ display: activeTab === "System" ? "contents" : "none" }}><SystemTab projectPath={projectPath} mapInfos={mapInfos} /></div>
 
         {saveError && <div className="db-save-error" role="alert">Not saved: {saveError}</div>}
-        {/* Unified OK / Cancel / Apply bar */}
-        <div className="db-bottom-bar">
-          <button className="db-save-btn" onClick={async () => { if (await handleApply()) onClose?.(); }} disabled={saving}>
-            OK
-          </button>
-          <button className="db-cancel-btn" onClick={() => void requestClose()}>
-            Cancel
-          </button>
-          <button className="db-save-btn" onClick={handleApply} disabled={!hasAnyDirty || saving}>
-            {saving ? "Saving..." : "Apply"}
-          </button>
-        </div>
+        <SaveBar dirty={hasAnyDirty} saving={saving} onSave={handleApply} onDiscard={() => discardAll("db-")}
+          onCancel={() => void requestClose()} onClose={onClose}
+          className="db-bottom-bar" saveClass="db-save-btn" cancelClass="db-cancel-btn" />
       </div>
     </DatabaseNamesProvider>
   );

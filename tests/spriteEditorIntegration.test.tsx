@@ -10,6 +10,8 @@ const editorApi = vi.hoisted(() => ({
   savePrivateProjectSprite: vi.fn(),
   loadCharacterImage: vi.fn(),
   clearImageCache: vi.fn(),
+  invoke: vi.fn(async () => { throw new Error("no picture"); }),
+  stopAudio: vi.fn(async () => {}),
 }));
 const spriteExport = vi.hoisted(() => ({ exportSpritePng: vi.fn(async () => "saved") }));
 vi.mock("../src/services/spriteExport", () => spriteExport);
@@ -55,6 +57,19 @@ const context = {
   rect: vi.fn(),
   clip: vi.fn(),
 } as unknown as CanvasRenderingContext2D;
+
+const spriteButton = () => screen.queryByRole<HTMLButtonElement>("button", { name: /^Choose sprite:/ });
+
+/** Waits for a sprite to be open and loaded. Phones show it on a button, larger screens in a list. */
+async function showsSprite(name: string) {
+  await waitFor(() => expect(screen.queryAllByDisplayValue(name).some(field => !(field as HTMLSelectElement).disabled)
+    || (spriteButton()?.getAttribute("aria-label") === `Choose sprite: ${name}` && !spriteButton()!.disabled)).toBe(true));
+}
+
+function chooseSprite(name: string) {
+  fireEvent.click(spriteButton()!);
+  fireEvent.click(screen.getByRole("button", { name }));
+}
 
 function renderEditor(onSaved = vi.fn()) {
   return render(
@@ -265,8 +280,8 @@ describe("sprite editor integration", () => {
   it("discards a dirty mobile sprite and reloads its saved pixels before editing can resume", async () => {
     vi.stubGlobal("matchMedia", vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })));
     renderEditor();
-    const picker = await screen.findByRole("combobox", { name: "Quick select project character sprite" });
-    await waitFor(() => expect((picker as HTMLSelectElement).disabled).toBe(false));
+    const picker = await screen.findByRole("button", { name: /^Choose sprite:/ });
+    await waitFor(() => expect((picker as HTMLButtonElement).disabled).toBe(false));
     const canvas = screen.getByRole("application", { name: "Sprite canvas" });
     await waitFor(() => expect(context.drawImage.mock.calls.some((call) => call.length === 5)).toBe(true));
     fireEvent.pointerDown(canvas, { pointerId: 92, pointerType: "touch", button: 0, clientX: 100, clientY: 100 });
@@ -279,10 +294,10 @@ describe("sprite editor integration", () => {
     fireEvent.click(discard);
     await waitFor(() => expect(editorApi.loadCharacterImage).toHaveBeenCalledTimes(2));
     expect(canvas.getAttribute("aria-busy")).toBe("true");
-    expect((picker as HTMLSelectElement).disabled).toBe(true);
+    expect((picker as HTMLButtonElement).disabled).toBe(true);
     await act(async () => { finishReload({width: 4, height: 4}); });
     await waitFor(() => expect(canvas.getAttribute("aria-busy")).toBe("false"));
-    expect((picker as HTMLSelectElement).disabled).toBe(false);
+    expect((picker as HTMLButtonElement).disabled).toBe(false);
     expect(editorApi.savePrivateProjectSprite).not.toHaveBeenCalled();
     expect(screen.queryByRole("button", { name: "Discard edits" })).toBeNull();
   });
@@ -291,18 +306,21 @@ describe("sprite editor integration", () => {
     vi.stubGlobal("matchMedia", vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })));
     editorApi.listAssetFiles.mockResolvedValue(["Guide", "Hero", "HeroAlt", "NPC"]);
     renderEditor();
-    const picker = await screen.findByRole("combobox", { name: "Quick select project character sprite" });
-    await waitFor(() => expect((picker as HTMLSelectElement).disabled).toBe(false));
+    const picker = await screen.findByRole("button", { name: /^Choose sprite:/ });
+    await waitFor(() => expect((picker as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(screen.getByRole("button", { name: "Sprites & trace" }));
-    const search = screen.getByRole("searchbox", { name: "Quick filter project sprites" });
+    fireEvent.click(picker);
+    const search = screen.getByRole("searchbox", { name: "Search" });
+    const shown = () => Array.from(document.querySelectorAll(".asset-sheet-name")).map(name => name.textContent);
     fireEvent.change(search, { target: { value: "hero" } });
-    expect(Array.from((picker as HTMLSelectElement).options).map(option => option.value)).toEqual(["Guide", "Hero", "HeroAlt"]);
-    expect((picker as HTMLSelectElement).value).toBe("Guide");
+    expect(shown()).toEqual(["Hero", "HeroAlt"]);
     fireEvent.change(search, { target: { value: "no match" } });
-    expect(screen.getByText("No matching sprites")).toBeTruthy();
-    expect((picker as HTMLSelectElement).value).toBe("Guide");
-    fireEvent.change(search, { target: { value: "hero" } });
-    fireEvent.change(picker, { target: { value: "Hero" } });
+    expect(shown()).toEqual([]);
+    expect(screen.getByRole("status", { name: "" }).textContent).toContain("Nothing matches");
+    expect(editorApi.loadCharacterImage).not.toHaveBeenCalledWith("/synthetic-project", "Hero");
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("searchbox", { name: "Search" })).toBeNull();
+    chooseSprite("Hero");
     await waitFor(() => expect(editorApi.loadCharacterImage).toHaveBeenCalledWith("/synthetic-project", "Hero"));
     expect(editorApi.savePrivateProjectSprite).not.toHaveBeenCalled();
   });
@@ -361,8 +379,8 @@ describe("sprite editor integration", () => {
     vi.stubGlobal("URL", urls);
     vi.stubGlobal("Image", TestImage as unknown as typeof Image);
     renderEditor();
-    const picker = await screen.findByRole("combobox", { name: "Quick select project character sprite" });
-    await waitFor(() => expect((picker as HTMLSelectElement).disabled).toBe(false));
+    const picker = await screen.findByRole("button", { name: /^Choose sprite:/ });
+    await waitFor(() => expect((picker as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(screen.getByRole("button", { name: "Sprites & trace" }));
     fireEvent.change(screen.getByLabelText("Quick import trace overlay"), { target: { files: [new File(["trace"], "trace.png", { type: "image/png" })] } });
     const x = await screen.findByRole("slider", { name: "Quick trace horizontal alignment" });
@@ -558,10 +576,10 @@ describe("sprite editor integration", () => {
       </ProjectSaveProvider>
     );
     const view = render(editor("/project-a"));
-    await screen.findByDisplayValue("Guide");
+    await showsSprite("Guide");
     await waitFor(() => expect(editorApi.loadCharacterImage).toHaveBeenCalledWith("/project-a", "Guide"));
     view.rerender(editor("/project-b"));
-    await screen.findByDisplayValue("NewHero");
+    await showsSprite("NewHero");
     await waitFor(() => expect(editorApi.loadCharacterImage).toHaveBeenCalledWith("/project-b", "NewHero"));
     expect((screen.getByRole("textbox", { name: "Quick sprite copy name" }) as HTMLInputElement).value).toBe("NewHero_copy");
   });
@@ -581,7 +599,7 @@ describe("sprite editor integration", () => {
     vi.stubGlobal("URL", urls);
     vi.stubGlobal("Image", TestImage as unknown as typeof Image);
     renderEditor();
-    await screen.findByDisplayValue("Guide");
+    await showsSprite("Guide");
     await waitFor(() => expect(editorApi.loadCharacterImage).toHaveBeenCalledWith("/synthetic-project", "Guide"));
     fireEvent.change(screen.getByLabelText("Quick import image as sprite copy"), {
       target: { files: [new File(["sprite"], "Visitor.png")] },
@@ -589,9 +607,9 @@ describe("sprite editor integration", () => {
     await screen.findByText("Unsaved imported sprite");
     fireEvent.click(screen.getByRole("button", { name: "Save sprite" }));
     await waitFor(() => expect(editorApi.importPrivateProjectSprite).toHaveBeenCalledTimes(1));
-    const picker = screen.getByRole("combobox", { name: "Quick select project character sprite" });
-    await waitFor(() => expect((picker as HTMLSelectElement).disabled).toBe(false));
-    fireEvent.change(picker, { target: { value: "Hero" } });
+    const picker = spriteButton()!;
+    await waitFor(() => expect((picker as HTMLButtonElement).disabled).toBe(false));
+    chooseSprite("Hero");
     await waitFor(() => expect(editorApi.loadCharacterImage).toHaveBeenCalledWith("/synthetic-project", "Hero"));
     expect(screen.queryByText("Unsaved imported sprite")).toBeNull();
     expect(screen.queryByRole("textbox", { name: "Quick imported sprite copy name" })).toBeNull();
@@ -617,13 +635,13 @@ describe("sprite editor integration", () => {
       </ProjectSaveProvider>
     );
     const view = render(editor("/project-a"));
-    await screen.findByDisplayValue("Guide");
+    await showsSprite("Guide");
     fireEvent.change(screen.getByLabelText("Import image as copy"), {
       target: { files: [new File(["sprite"], "Visitor.png")] },
     });
     expect(pendingImage).not.toBeNull();
     view.rerender(editor("/project-b"));
-    await screen.findByDisplayValue("NewHero");
+    await showsSprite("NewHero");
     await act(async () => { (pendingImage as TestImage | null)?.onload?.(); });
     expect(screen.queryByText("Unsaved imported sprite")).toBeNull();
     expect(screen.queryByRole("textbox", { name: "Quick imported sprite copy name" })).toBeNull();
@@ -632,7 +650,7 @@ describe("sprite editor integration", () => {
 
   it("exports the unscaled source PNG without saving or changing the project", async () => {
     renderEditor();
-    await screen.findByDisplayValue("Guide");
+    await showsSprite("Guide");
     const button = screen.getByRole("button", { name: "Export PNG" });
     await waitFor(() => expect((button as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(button);
@@ -649,7 +667,7 @@ describe("sprite editor integration", () => {
       matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn(),
     })));
     renderEditor();
-    await screen.findByDisplayValue("Guide");
+    await showsSprite("Guide");
     const mode = screen.getByRole("combobox", { name: "Quick sprite save mode" });
     const name = screen.getByRole("textbox", { name: "Quick sprite copy name" });
     fireEvent.change(name, { target: { value: "Guide_New" } });
@@ -662,7 +680,7 @@ describe("sprite editor integration", () => {
     spritePixelFixture = new Uint8ClampedArray(4 * 4 * 4);
     spritePixelFixture.set([255,0,0,255,0,255,0,128], 0);
     renderEditor();
-    await screen.findByDisplayValue("Guide");
+    await showsSprite("Guide");
     const extract = screen.getByRole("button", { name: "Extract colors" });
     await waitFor(() => expect((extract as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(extract);
@@ -683,7 +701,7 @@ describe("sprite editor integration", () => {
     };
     vi.stubGlobal("matchMedia", vi.fn(() => mediaQuery));
     const view = renderEditor();
-    await screen.findByDisplayValue("Guide");
+    await showsSprite("Guide");
 
     expect(view.container.querySelector('[aria-label="Sprite canvas"]')).toBeTruthy();
     expect(screen.queryByRole("searchbox", { name: "Filter project character sprites" })).toBeNull();
@@ -698,7 +716,7 @@ describe("sprite editor integration", () => {
     view.unmount();
 
     const reopened = renderEditor();
-    await screen.findByDisplayValue("Guide");
+    await showsSprite("Guide");
     expect(screen.getByRole("searchbox", { name: "Filter project character sprites" })).toBeTruthy();
     expect(screen.queryByRole("group", { name: "Quick colors" })).toBeNull();
     expect(reopened.container.querySelector('[aria-label="Sprite canvas"]')).toBeTruthy();
@@ -722,10 +740,10 @@ describe("sprite editor integration", () => {
     vi.stubGlobal("Image", TestImage as unknown as typeof Image);
 
     renderEditor();
-    await screen.findByDisplayValue("Guide");
-    const picker = screen.getByRole("combobox", { name: "Quick select project character sprite" });
+    await showsSprite("Guide");
+    const picker = spriteButton()!;
     expect(picker.closest('[hidden]')).toBeNull();
-    fireEvent.change(picker, { target: { value: "Hero" } });
+    chooseSprite("Hero");
     await waitFor(() => expect(editorApi.loadCharacterImage).toHaveBeenLastCalledWith(
       "/synthetic-project",
       "Hero",
@@ -735,7 +753,7 @@ describe("sprite editor integration", () => {
     fireEvent.change(input, { target: { files: [new File(["sprite"], "Visitor.png")] } });
     expect(await screen.findByText("Imported image: Visitor.png — save as a new copy.")).toBeTruthy();
     expect(input.value).toBe("");
-    expect((picker as HTMLSelectElement).disabled).toBe(true);
+    expect((picker as HTMLButtonElement).disabled).toBe(true);
 
     fireEvent.click(screen.getByRole("button", { name: "Save All" }));
     await waitFor(() => expect(editorApi.importPrivateProjectSprite).toHaveBeenCalledWith(
@@ -760,7 +778,7 @@ describe("sprite editor integration", () => {
     vi.stubGlobal("Image", TestImage as unknown as typeof Image);
 
     renderEditor();
-    await screen.findByDisplayValue("Guide");
+    await screen.findByDisplayValue("Guide"); // still loading, on purpose
     await waitFor(() => expect(editorApi.loadCharacterImage).toHaveBeenCalledTimes(1));
     fireEvent.change(screen.getByLabelText("Import image as copy"), {
       target: { files: [new File(["sprite"], "Visitor.png")] },
@@ -773,6 +791,18 @@ describe("sprite editor integration", () => {
     await waitFor(() => expect(editorApi.importPrivateProjectSprite).toHaveBeenCalledWith(
       "/synthetic-project", "Visitor", "data:image/png;base64,cGl4ZWxz",
     ));
+  });
+
+  it("does not take an import until the project's sprites are listed", async () => {
+    vi.stubGlobal("matchMedia", vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })));
+    let listed!: (names: string[]) => void;
+    editorApi.listAssetFiles.mockImplementation(() => new Promise<string[]>(resolve => { listed = resolve; }));
+    renderEditor();
+    const importImage = () => screen.getByLabelText("Quick import image as sprite copy") as HTMLInputElement;
+    await waitFor(() => expect(editorApi.listAssetFiles).toHaveBeenCalled());
+    expect(importImage().disabled).toBe(true);
+    await act(async () => listed(["Guide"]));
+    await waitFor(() => expect(importImage().disabled).toBe(false));
   });
 
   it("allows renaming an imported sprite copy from the compact toolbar", async () => {
@@ -792,7 +822,7 @@ describe("sprite editor integration", () => {
     vi.stubGlobal("Image", TestImage as unknown as typeof Image);
 
     renderEditor();
-    await screen.findByDisplayValue("Guide");
+    await showsSprite("Guide");
     fireEvent.change(screen.getByLabelText("Quick import image as sprite copy"), {
       target: { files: [new File(["sprite"], "Visitor.png")] },
     });
@@ -829,7 +859,7 @@ describe("sprite editor integration", () => {
     vi.stubGlobal("Image", TestImage as unknown as typeof Image);
 
     renderEditor();
-    await screen.findByDisplayValue("Guide");
+    await showsSprite("Guide");
     const traceInput = screen.getByLabelText("Quick import trace overlay") as HTMLInputElement;
     fireEvent.change(traceInput, { target: { files: [new File(["trace"], "reference.png")] } });
 
@@ -848,7 +878,7 @@ describe("sprite editor integration", () => {
   it("keeps a fit-to-view action available with tools collapsed without dirtying pixels", async () => {
     vi.stubGlobal("matchMedia", vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })));
     const view = renderEditor();
-    await screen.findByDisplayValue("Guide");
+    await showsSprite("Guide");
     await waitFor(() => expect(context.drawImage.mock.calls.some((call) => call.length === 5)).toBe(true));
     const canvas = view.container.querySelector(".sprite-editor-canvas");
     expect(canvas).toBeTruthy();
@@ -873,7 +903,7 @@ describe("sprite editor integration", () => {
       removeEventListener: vi.fn(),
     })));
     const view = renderEditor();
-    await screen.findByDisplayValue("Guide");
+    await showsSprite("Guide");
     const toolbar = screen.getByRole("toolbar", { name: "Quick sprite editing" });
     const erase = screen.getByRole("button", { name: "Erase sprite pixels" });
     expect(erase.getAttribute("aria-pressed")).toBe("false");
@@ -941,7 +971,7 @@ describe("sprite editor integration", () => {
     vi.stubGlobal("Image", TestImage as unknown as typeof Image);
 
     const view = renderEditor();
-    await screen.findByDisplayValue("Guide");
+    await showsSprite("Guide");
     fireEvent.click(screen.getByRole("button", { name: "Tools ▸" }));
     fireEvent.change(screen.getByLabelText("Trace overlay"), {
       target: { files: [new File(["trace"], "trace.png", { type: "image/png" })] },
@@ -976,7 +1006,7 @@ describe("sprite editor integration", () => {
   it("keeps sprite undo and redo reachable when tools are collapsed", async () => {
     vi.stubGlobal("matchMedia", vi.fn(() => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() })));
     const view = renderEditor();
-    await screen.findByDisplayValue("Guide");
+    await showsSprite("Guide");
     await waitFor(() => expect(context.drawImage.mock.calls.some((call) => call.length === 5)).toBe(true));
     const canvas = view.container.querySelector(".sprite-editor-canvas");
     expect(canvas).toBeTruthy();
@@ -1009,7 +1039,7 @@ describe("sprite editor integration", () => {
 
   it("keeps the sprite fitted when the canvas resizes in fit mode", async () => {
     const view = renderEditor();
-    await screen.findByDisplayValue("Guide");
+    await showsSprite("Guide");
     await waitFor(() => {
       expect(context.drawImage.mock.calls.some((call) =>
         call.slice(1).join(",") === "68,68,64,64"
@@ -1028,7 +1058,7 @@ describe("sprite editor integration", () => {
 
   it("preserves a manually zoomed sprite viewport when the canvas resizes", async () => {
     const view = renderEditor();
-    await screen.findByDisplayValue("Guide");
+    await showsSprite("Guide");
     await waitFor(() => expect(context.drawImage.mock.calls.some((call) => call.length === 5)).toBe(true));
 
     fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
@@ -1072,7 +1102,7 @@ describe("sprite editor integration", () => {
   it("filters project sprites by name while preserving the selected sprite and copy target", async () => {
     editorApi.listAssetFiles.mockResolvedValue(["Guide", "Hero", "Guide_Alt"]);
     const view = renderEditor();
-    await screen.findByDisplayValue("Guide");
+    await showsSprite("Guide");
     const search = screen.getByRole("searchbox", { name: "Filter project character sprites" });
 
     fireEvent.change(search, { target: { value: "hero" } });
@@ -1101,7 +1131,7 @@ describe("sprite editor integration", () => {
         : Promise.resolve({ width: 4, height: 4 }),
     );
     const view = renderEditor();
-    await screen.findByDisplayValue("Guide");
+    await showsSprite("Guide");
     await waitFor(() => expect(context.drawImage).toHaveBeenCalled());
     const canvas = view.container.querySelector(".sprite-editor-canvas");
     const picker = screen.getByRole("combobox", { name: "Select project character sprite" });
@@ -1131,7 +1161,7 @@ describe("sprite editor integration", () => {
   it("reports when a sprite filter has no matches without replacing the selected asset", async () => {
     editorApi.listAssetFiles.mockResolvedValue(["Guide", "Hero"]);
     renderEditor();
-    await screen.findByDisplayValue("Guide");
+    await showsSprite("Guide");
 
     fireEvent.change(screen.getByRole("searchbox", { name: "Filter project character sprites" }), {
       target: { value: "missing" },
@@ -1155,7 +1185,7 @@ describe("sprite editor integration", () => {
   it("edits a project character, registers it as dirty, and saves an explicit copy", async () => {
     const onSaved = vi.fn();
     const view = renderEditor(onSaved);
-    await screen.findByDisplayValue("Guide");
+    await showsSprite("Guide");
     await waitFor(() => expect(context.drawImage).toHaveBeenCalled());
     const editorCanvas = view.container.querySelector(".sprite-editor-canvas");
     expect(editorCanvas).toBeTruthy();
@@ -1187,7 +1217,7 @@ describe("sprite editor integration", () => {
       "data:image/png;base64,cGl4ZWxz",
     );
     expect(onSaved).toHaveBeenCalledTimes(1);
-    await screen.findByDisplayValue("Guide_copy");
+    await showsSprite("Guide_copy");
     await waitFor(() => expect(editorApi.loadCharacterImage).toHaveBeenLastCalledWith(
       "/synthetic-project",
       "Guide_copy",
@@ -1196,7 +1226,7 @@ describe("sprite editor integration", () => {
 
   it("ignores right mouse clicks without painting sprite pixels", async () => {
     const view = renderEditor();
-    await screen.findByDisplayValue("Guide");
+    await showsSprite("Guide");
     await waitFor(() => expect(context.drawImage).toHaveBeenCalled());
     const canvas = view.container.querySelector(".sprite-editor-canvas");
     expect(canvas).toBeTruthy();
@@ -1218,7 +1248,7 @@ describe("sprite editor integration", () => {
 
   it("keeps middle-button dragging available for sprite panning", async () => {
     const view = renderEditor();
-    await screen.findByDisplayValue("Guide");
+    await showsSprite("Guide");
     await waitFor(() => {
       expect(context.drawImage.mock.calls.some((call) =>
         call.slice(1).join(",") === "68,68,64,64"
@@ -1250,7 +1280,7 @@ describe("sprite editor integration", () => {
       new Promise<string>((resolve) => { finishSave = resolve; }),
     );
     const view = renderEditor();
-    await screen.findByDisplayValue("Guide");
+    await showsSprite("Guide");
     await waitFor(() => expect(context.drawImage).toHaveBeenCalled());
     const canvas = view.container.querySelector(".sprite-editor-canvas");
     expect(canvas).toBeTruthy();
@@ -1292,7 +1322,7 @@ describe("sprite editor integration", () => {
       new Promise<string>((resolve) => { finishSave = resolve; }),
     );
     const view = renderEditor();
-    await screen.findByDisplayValue("Guide");
+    await showsSprite("Guide");
     await waitFor(() => expect(context.drawImage).toHaveBeenCalled());
     const canvas = view.container.querySelector(".sprite-editor-canvas")!;
     fireEvent.pointerDown(canvas, {
@@ -1329,7 +1359,7 @@ describe("sprite editor integration", () => {
       new Promise<string>((resolve) => { finishSave = resolve; }),
     );
     const view = renderEditor();
-    await screen.findByDisplayValue("Guide");
+    await showsSprite("Guide");
     await waitFor(() => expect(context.drawImage).toHaveBeenCalled());
     const canvas = view.container.querySelector(".sprite-editor-canvas")!;
     fireEvent.pointerDown(canvas, {
@@ -1384,7 +1414,7 @@ describe("sprite editor integration", () => {
       new Promise<string>((resolve) => { finishSave = resolve; }),
     );
     const view = renderEditor();
-    await screen.findByDisplayValue("Guide");
+    await showsSprite("Guide");
     await waitFor(() => expect(context.drawImage).toHaveBeenCalled());
     const canvas = view.container.querySelector(".sprite-editor-canvas");
     expect(canvas).toBeTruthy();
@@ -1423,7 +1453,7 @@ describe("sprite editor integration", () => {
       new Promise<string>((resolve) => { finishSave = resolve; }),
     );
     const view = renderEditor();
-    await screen.findByDisplayValue("Guide");
+    await showsSprite("Guide");
     await waitFor(() => expect(context.drawImage).toHaveBeenCalled());
     const canvas = view.container.querySelector(".sprite-editor-canvas");
     expect(canvas).toBeTruthy();
@@ -1455,7 +1485,7 @@ describe("sprite editor integration", () => {
 
   it("does not paint the first touch when a second touch starts a pinch", async () => {
     const view = renderEditor();
-    await screen.findByDisplayValue("Guide");
+    await showsSprite("Guide");
     await waitFor(() => expect(context.drawImage).toHaveBeenCalled());
     const editorCanvas = view.container.querySelector(".sprite-editor-canvas");
     expect(editorCanvas).toBeTruthy();
@@ -1486,7 +1516,7 @@ describe("sprite editor integration", () => {
   it("does not apply fill or color-pick on touch down if the gesture becomes a pinch", async () => {
     for (const [toolLabel, expectedFillCalls] of [["Fill (G)", 0], ["Pick (I)", 0]] as const) {
       const view = renderEditor();
-      await screen.findByDisplayValue("Guide");
+      await showsSprite("Guide");
       await waitFor(() => expect(context.drawImage).toHaveBeenCalled());
       const canvas = view.container.querySelector(".sprite-editor-canvas");
       expect(canvas).toBeTruthy();
@@ -1510,7 +1540,7 @@ describe("sprite editor integration", () => {
 
   it("applies fill and samples a color only when a single-finger tap completes", async () => {
     const fillView = renderEditor();
-    await screen.findByDisplayValue("Guide");
+    await showsSprite("Guide");
     await waitFor(() => expect(context.drawImage).toHaveBeenCalled());
     const fillCanvas = fillView.container.querySelector(".sprite-editor-canvas");
     expect(fillCanvas).toBeTruthy();
@@ -1528,7 +1558,7 @@ describe("sprite editor integration", () => {
     fillView.unmount();
 
     const pickerView = renderEditor();
-    await screen.findByDisplayValue("Guide");
+    await showsSprite("Guide");
     await waitFor(() => expect(context.drawImage).toHaveBeenCalled());
     const pickerCanvas = pickerView.container.querySelector(".sprite-editor-canvas");
     expect(pickerCanvas).toBeTruthy();
@@ -1547,7 +1577,7 @@ describe("sprite editor integration", () => {
 
   it("paints a single-finger touch tap on release", async () => {
     const view = renderEditor();
-    await screen.findByDisplayValue("Guide");
+    await showsSprite("Guide");
     await waitFor(() => expect(context.drawImage).toHaveBeenCalled());
     const editorCanvas = view.container.querySelector(".sprite-editor-canvas");
     expect(editorCanvas).toBeTruthy();
@@ -1580,7 +1610,7 @@ describe("sprite editor integration", () => {
     spritePixelFixture.set([0, 255, 0, 255], 4);
     spritePixelFixture.set([0, 0, 255, 255], 8);
     const view = renderEditor();
-    await screen.findByDisplayValue("Guide");
+    await showsSprite("Guide");
     const canvas = view.container.querySelector(".sprite-editor-canvas");
     expect(canvas).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Select (S)" }));
@@ -1638,7 +1668,7 @@ describe("sprite editor integration", () => {
 
   it("uses a touch drag to select pixels without dirtying the sprite", async () => {
     const view = renderEditor();
-    await screen.findByDisplayValue("Guide");
+    await showsSprite("Guide");
     await waitFor(() => expect(context.drawImage).toHaveBeenCalled());
     const canvas = view.container.querySelector(".sprite-editor-canvas");
     expect(canvas).toBeTruthy();
@@ -1662,7 +1692,7 @@ describe("sprite editor integration", () => {
 
   it("interpolates a fast single-finger touch brush stroke across missed pixels", async () => {
     const view = renderEditor();
-    await screen.findByDisplayValue("Guide");
+    await showsSprite("Guide");
     await waitFor(() => expect(context.drawImage).toHaveBeenCalled());
     const editorCanvas = view.container.querySelector(".sprite-editor-canvas");
     expect(editorCanvas).toBeTruthy();
@@ -1703,7 +1733,7 @@ describe("sprite editor integration", () => {
 
   it("confirms and saves an edit to the original character graphic", async () => {
     const view = renderEditor();
-    await screen.findByDisplayValue("Guide");
+    await showsSprite("Guide");
     await waitFor(() => expect(context.drawImage).toHaveBeenCalled());
     const editorCanvas = view.container.querySelector(".sprite-editor-canvas");
     expect(editorCanvas).toBeTruthy();
@@ -1733,7 +1763,7 @@ describe("sprite editor integration", () => {
 
   it("keeps save-as-copy as the accessible safe default", async () => {
     renderEditor();
-    await screen.findByDisplayValue("Guide");
+    await showsSprite("Guide");
 
     expect(screen.getByRole("group", { name: "Save mode" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Save as copy (safe default)" }).getAttribute("aria-pressed")).toBe("true");
@@ -1745,7 +1775,7 @@ describe("sprite editor integration", () => {
     const onSaved = vi.fn();
     editorApi.savePrivateProjectSprite.mockRejectedValueOnce(new Error("destination already exists"));
     const view = renderEditor(onSaved);
-    await screen.findByDisplayValue("Guide");
+    await showsSprite("Guide");
     await waitFor(() => expect(context.drawImage).toHaveBeenCalled());
     const editorCanvas = view.container.querySelector(".sprite-editor-canvas");
     expect(editorCanvas).toBeTruthy();
@@ -1775,7 +1805,7 @@ describe("sprite editor integration", () => {
     await waitFor(() => expect(editorApi.savePrivateProjectSprite).toHaveBeenCalledTimes(2));
     expect(editorApi.savePrivateProjectSprite.mock.calls[0][3]).toBe("copy");
     expect(editorApi.savePrivateProjectSprite.mock.calls[1][2]).toBe("Guide_safe_copy");
-    await screen.findByDisplayValue("Guide_safe_copy");
+    await showsSprite("Guide_safe_copy");
     expect(screen.queryByText("Unsaved pixel edits")).toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
     expect(onSaved).toHaveBeenCalledTimes(1);
@@ -1796,7 +1826,7 @@ describe("sprite editor integration", () => {
     vi.stubGlobal("Image", TestImage as unknown as typeof Image);
 
     renderEditor();
-    await screen.findByDisplayValue("Guide");
+    await showsSprite("Guide");
     await waitFor(() => expect(context.drawImage).toHaveBeenCalled());
     fireEvent.change(screen.getByLabelText("Trace overlay"), {
       target: { files: [new File(["trace"], "trace.png", { type: "image/png" })] },
@@ -1826,7 +1856,7 @@ describe("sprite editor integration", () => {
     vi.stubGlobal("Image", TestImage as unknown as typeof Image);
 
     renderEditor(onSaved);
-    await screen.findByDisplayValue("Guide");
+    await showsSprite("Guide");
     const input = screen.getByLabelText("Import image as copy") as HTMLInputElement;
     fireEvent.change(input, {
       target: { files: [new File(["sprite"], "Field Hero.png")] },
@@ -1905,7 +1935,7 @@ describe("sprite editor integration", () => {
     vi.stubGlobal("Image", TestImage as unknown as typeof Image);
 
     renderEditor();
-    await screen.findByDisplayValue("Guide");
+    await showsSprite("Guide");
     fireEvent.change(screen.getByLabelText("Import image as copy"), {
       target: { files: [new File(["sprite"], "Existing.png", { type: "image/png" })] },
     });
@@ -1952,7 +1982,7 @@ describe("sprite editor integration", () => {
     vi.stubGlobal("Image", TestImage as unknown as typeof Image);
 
     renderEditor();
-    await screen.findByDisplayValue("Guide");
+    await showsSprite("Guide");
     fireEvent.change(screen.getByLabelText("Import image as copy"), {
       target: { files: [new File(["sprite"], "Temporary.png", { type: "image/png" })] },
     });
@@ -2016,7 +2046,7 @@ describe("sprite editor integration", () => {
     vi.stubGlobal("Image", TestImage as unknown as typeof Image);
 
     renderEditor();
-    await screen.findByDisplayValue("Guide");
+    await showsSprite("Guide");
     const input = screen.getByLabelText("Import image as copy");
     fireEvent.change(input, {
       target: { files: [new File(["not-image"], "sprite.txt", { type: "text/plain" })] },
@@ -2048,7 +2078,7 @@ describe("sprite editor integration", () => {
     vi.stubGlobal("Image", TestImage as unknown as typeof Image);
 
     renderEditor();
-    await screen.findByDisplayValue("Guide");
+    await showsSprite("Guide");
     fireEvent.change(screen.getByLabelText("Import image as copy"), {
       target: { files: [new File(["broken"], "broken.png")] },
     });
@@ -2077,7 +2107,7 @@ describe("sprite editor integration", () => {
     vi.stubGlobal("Image", TestImage as unknown as typeof Image);
 
     const view = renderEditor();
-    await screen.findByDisplayValue("Guide");
+    await showsSprite("Guide");
     const traceInput = screen.getByLabelText("Trace overlay");
     fireEvent.change(traceInput, {
       target: { files: [new File(["trace"], "trace.png", { type: "image/png" })] },
@@ -2115,7 +2145,7 @@ describe("sprite editor integration", () => {
 
     view.unmount();
     renderEditor();
-    await screen.findByDisplayValue("Guide");
+    await showsSprite("Guide");
     expect(screen.queryByLabelText(/^Trace opacity:/)).toBeNull();
     fireEvent.change(screen.getByLabelText("Trace overlay"), {
       target: { files: [new File(["trace"], "trace.png", { type: "image/png" })] },
@@ -2150,7 +2180,7 @@ describe("sprite editor integration", () => {
     vi.stubGlobal("Image", TestImage as unknown as typeof Image);
 
     renderEditor();
-    await screen.findByDisplayValue("Guide");
+    await showsSprite("Guide");
     const input = screen.getByLabelText("Trace overlay") as HTMLInputElement;
     const file = new File(["trace"], "trace.png");
     fireEvent.change(input, { target: { files: [file] } });
@@ -2171,7 +2201,7 @@ describe("sprite editor integration", () => {
     vi.stubGlobal("URL", traceUrl);
 
     renderEditor();
-    await screen.findByDisplayValue("Guide");
+    await showsSprite("Guide");
     fireEvent.change(screen.getByLabelText("Trace overlay"), {
       target: { files: [new File(["not an image"], "trace.txt", { type: "text/plain" })] },
     });
@@ -2195,7 +2225,7 @@ describe("sprite editor integration", () => {
     vi.stubGlobal("Image", TestImage as unknown as typeof Image);
 
     const view = renderEditor();
-    await screen.findByDisplayValue("Guide");
+    await showsSprite("Guide");
     const editorCanvas = view.container.querySelector(".sprite-editor-canvas");
     expect(editorCanvas).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Trace overlay"), {
@@ -2252,7 +2282,7 @@ describe("sprite editor integration", () => {
     vi.stubGlobal("Image", TestImage as unknown as typeof Image);
 
     const view = renderEditor();
-    await screen.findByDisplayValue("Guide");
+    await showsSprite("Guide");
     const editorCanvas = view.container.querySelector(".sprite-editor-canvas");
     expect(editorCanvas).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Trace overlay"), {
@@ -2303,7 +2333,7 @@ describe("sprite editor integration", () => {
     vi.stubGlobal("Image", TestImage as unknown as typeof Image);
 
     const view = renderEditor();
-    await screen.findByDisplayValue("Guide");
+    await showsSprite("Guide");
     const editorCanvas = view.container.querySelector(".sprite-editor-canvas");
     expect(editorCanvas).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Trace overlay"), {
@@ -2344,7 +2374,7 @@ describe("sprite editor integration", () => {
     vi.stubGlobal("Image", TestImage as unknown as typeof Image);
 
     const view = renderEditor();
-    await screen.findByDisplayValue("Guide");
+    await showsSprite("Guide");
     const editorCanvas = view.container.querySelector(".sprite-editor-canvas");
     expect(editorCanvas).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Trace overlay"), {
@@ -2368,7 +2398,7 @@ describe("sprite editor integration", () => {
 
   it("hands a completed pinch to one-finger panning without painting", async () => {
     const view = renderEditor();
-    await screen.findByDisplayValue("Guide");
+    await showsSprite("Guide");
     await waitFor(() => expect(context.drawImage).toHaveBeenCalled());
     const editorCanvas = view.container.querySelector(".sprite-editor-canvas");
     expect(editorCanvas).toBeTruthy();
@@ -2390,7 +2420,7 @@ describe("sprite editor integration", () => {
 
   it("zooms around the pointer and centers button zoom without dirtying sprite pixels", async () => {
     const view = renderEditor();
-    await screen.findByDisplayValue("Guide");
+    await showsSprite("Guide");
     await waitFor(() => expect(context.drawImage.mock.calls.some((call) => call.length === 5)).toBe(true));
     const editorCanvas = view.container.querySelector(".sprite-editor-canvas");
     expect(editorCanvas).toBeTruthy();
@@ -2440,7 +2470,7 @@ describe("sprite editor integration", () => {
     vi.stubGlobal("Image", TestImage as unknown as typeof Image);
 
     renderEditor();
-    await screen.findByDisplayValue("Guide");
+    await showsSprite("Guide");
     const traceInput = screen.getByLabelText("Trace overlay");
     fireEvent.change(traceInput, {
       target: { files: [new File(["first"], "first.png", { type: "image/png" })] },
@@ -2471,7 +2501,7 @@ describe("portrait symmetry tools and view-only pixel grid", () => {
       matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn(),
     })));
     const view = renderEditor();
-    await screen.findByDisplayValue("Guide");
+    await showsSprite("Guide");
     await waitFor(() => expect(context.drawImage).toHaveBeenCalled());
     fireEvent.click(screen.getByRole("checkbox", { name: "Mirror sprite brush horizontally" }));
     fireEvent.click(screen.getByRole("checkbox", { name: "Mirror sprite brush vertically" }));
@@ -2499,7 +2529,7 @@ describe("portrait symmetry tools and view-only pixel grid", () => {
       matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn(),
     })));
     const view = renderEditor();
-    await screen.findByDisplayValue("Guide");
+    await showsSprite("Guide");
     fireEvent.click(screen.getByRole("checkbox", { name: "Show sprite pixel grid" }));
     fireEvent.click(screen.getByRole("checkbox", { name: "Mirror sprite brush horizontally" }));
     expect(window.localStorage.getItem("essentials-studio:sprite-editor:pixel-grid-visible")).toBe("false");
@@ -2507,7 +2537,7 @@ describe("portrait symmetry tools and view-only pixel grid", () => {
     expect(screen.queryByText("Unsaved pixel edits")).toBeNull();
     view.unmount();
     renderEditor();
-    await screen.findByDisplayValue("Guide");
+    await showsSprite("Guide");
     expect((screen.getByRole("checkbox", { name: "Show sprite pixel grid" }) as HTMLInputElement).checked).toBe(false);
     expect((screen.getByRole("checkbox", { name: "Mirror sprite brush horizontally" }) as HTMLInputElement).checked).toBe(true);
   });
@@ -2519,7 +2549,7 @@ describe("exact sprite zoom controls", () => {
       matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn(),
     })));
     const view = renderEditor();
-    await screen.findByDisplayValue("Guide");
+    await showsSprite("Guide");
     await waitFor(() => expect(context.drawImage).toHaveBeenCalled());
     const zoomControl = screen.getByRole("slider", { name: "Exact sprite zoom" }) as HTMLInputElement;
     fireEvent.change(zoomControl, { target: { value: "7" } });
@@ -2538,7 +2568,7 @@ describe("portrait sprite task workspace", () => {
       matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn(),
     })));
     const view = renderEditor();
-    await screen.findByDisplayValue("Guide");
+    await showsSprite("Guide");
     const panel = view.container.querySelector(".sprite-editor-quick-tools") as HTMLElement;
     expect(panel.dataset.activePanel).toBe("draw");
     expect(screen.getByRole("button", { name: "Draw" }).getAttribute("aria-pressed")).toBe("true");

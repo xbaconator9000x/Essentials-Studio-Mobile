@@ -1,5 +1,7 @@
 import { useMemo, useState } from "react";
 import type { EventInfo } from "../../types";
+import { useBackToClose } from "../../hooks/useBackToClose";
+import { MapSheet } from "./MapSheet";
 
 interface Props {
   events: EventInfo[];
@@ -11,6 +13,7 @@ interface Props {
 }
 
 export function MapEventList({ events, onOpenEvent, onCopyEvent, onFocusEvent, onClose, onBeginCreateEvent }: Props) {
+  useBackToClose(onClose);
   const [query, setQuery] = useState("");
   const [sortBy, setSortBy] = useState<"id" | "name" | "position">("id");
   const [descending, setDescending] = useState(false);
@@ -36,6 +39,7 @@ export function MapEventList({ events, onOpenEvent, onCopyEvent, onFocusEvent, o
   }, [events, query, sortBy, descending]);
 
   return (
+    <MapSheet onClose={onClose}>
     <section id="map-event-list" className="map-event-list" aria-label="Map events">
       <header className="map-event-list-header">
         <h2>Events on this map ({events.length})</h2>
@@ -93,7 +97,7 @@ export function MapEventList({ events, onOpenEvent, onCopyEvent, onFocusEvent, o
                   [{String(event.id).padStart(3, "0")}] {event.name || "Unnamed event"}
                 </span>
                 <span className="map-event-list-position">({event.x}, {event.y})</span>
-                <span className="map-event-list-pages">{event.page_count} pages</span>
+                <span className="map-event-list-pages">{event.page_count} {event.page_count === 1 ? "page" : "pages"}</span>
               </button>
               {onCopyEvent && (
                 <button
@@ -123,5 +127,6 @@ export function MapEventList({ events, onOpenEvent, onCopyEvent, onFocusEvent, o
         ))}
       </ul>
     </section>
+    </MapSheet>
   );
 }

@@ -7,6 +7,7 @@ use std::fs::{self, File, OpenOptions};
 use std::io::{self, Read, Seek, SeekFrom, Write};
 use std::path::{Component, Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
+use crate::platform::{canonicalize, process_id};
 use tauri::{AppHandle, Manager};
 use zip::ZipArchive;
 
@@ -50,7 +51,7 @@ fn unique_id() -> Result<String, String> {
         .duration_since(UNIX_EPOCH)
         .map_err(|e| e.to_string())?
         .as_nanos();
-    Ok(format!("import-{}-{time}", std::process::id()))
+    Ok(format!("import-{}-{time}", process_id()))
 }
 
 #[tauri::command]
@@ -368,7 +369,7 @@ pub async fn finish_project_archive_import(
 /// Remove only an abandoned, directly imported app-private project.
 /// Never accept arbitrary project paths or follow a symlink outside the root.
 fn discard_imported_project_in(root: &Path, requested: &Path) -> Result<(), String> {
-    let root = root.canonicalize().map_err(|e| e.to_string())?;
+    let root = canonicalize(root).map_err(|e| e.to_string())?;
     // Canonicalizing the requested directory before checking its file type
     // would turn a sibling symlink into the *target* path, potentially
     // deleting a different, active import inside this same projects root.
@@ -376,7 +377,7 @@ fn discard_imported_project_in(root: &Path, requested: &Path) -> Result<(), Stri
     if entry.file_type().is_symlink() || !entry.is_dir() {
         return Err("Imported project cleanup refuses links and non-directories".into());
     }
-    let project = requested.canonicalize().map_err(|e| e.to_string())?;
+    let project = canonicalize(requested).map_err(|e| e.to_string())?;
     if project.parent() != Some(root.as_path()) {
         return Err("Only direct imported app-private projects may be discarded".into());
     }
@@ -476,6 +477,34 @@ pub async fn discard_failed_project_import(
 mod tests {
     use super::{clean_zip_path, BoundedArchiveWriter};
     use std::io::{Cursor, Seek, SeekFrom, Write};
+
+    #[test]
+    fn reads_a_sound_whatever_the_case_of_its_name() {
+        use super::read_project_audio;
+        use std::fs;
+        let root = std::env::temp_dir().join(format!("essentials-audio-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(root.join("Audio/SE/Cries")).unwrap();
+        fs::write(root.join("Audio/SE/Cries/Pikachu.OGG"), b"sound").unwrap();
+        fs::write(root.join("Audio/secret.ogg"), b"other").unwrap();
+        let runtime = tokio::runtime::Runtime::new().unwrap();
+        let read = |kind: &str, name: &str| runtime.block_on(read_project_audio(
+            root.to_string_lossy().into_owned(), kind.into(), name.into()));
+        let sound = read("se", "Cries/PIKACHU").unwrap();
+        assert_eq!((sound.file.as_str(), sound.data.as_str()), ("Pikachu.OGG", "data:audio/ogg;base64,c291bmQ="));
+        assert!(read("se", "Cries/RAICHU").is_err_and(|e| e.contains("not found")));
+        assert!(read("se", "../secret").is_err());
+        assert!(read("tileset", "Cries/PIKACHU").is_err());
+        fs::create_dir_all(root.join("Graphics/Pokemon/Front")).unwrap();
+        fs::write(root.join("Graphics/Pokemon/Front/PIKACHU.png"), b"img").unwrap();
+        fs::write(root.join("secret.png"), b"no").unwrap();
+        let image = |path: &str| runtime.block_on(super::read_project_graphic(
+            root.to_string_lossy().into_owned(), path.into()));
+        assert_eq!(image("pokemon/front/Pikachu.PNG").unwrap(), "data:image/png;base64,aW1n");
+        assert!(image("../secret.png").is_err());
+        assert!(image("Pokemon/Front/RAICHU.png").is_err());
+        fs::remove_dir_all(root).unwrap();
+    }
 
     #[test]
     fn lists_stored_projects_by_name_with_their_size_newest_first() {
@@ -736,7 +765,7 @@ pub fn import_archive_into_new_directory(
     archive_path: &Path,
     destination: &Path,
 ) -> Result<PathBuf, String> {
-    let source = fs::canonicalize(archive_path).map_err(|e| e.to_string())?;
+    let source = canonicalize(archive_path).map_err(|e| e.to_string())?;
     let metadata = fs::metadata(&source).map_err(|e| e.to_string())?;
     if !metadata.is_file() || metadata.len() == 0 || metadata.len() > MAX_ARCHIVE_BYTES {
         return Err("Browser project ZIP must be a nonempty file of at most 512 MiB".into());
@@ -759,12 +788,12 @@ pub fn export_archive_to_new_file(
     project_dir: &Path,
     destination: &Path,
 ) -> Result<u64, String> {
-    let project = fs::canonicalize(project_dir).map_err(|e| e.to_string())?;
+    let project = canonicalize(project_dir).map_err(|e| e.to_string())?;
     if !project.is_dir() || !project.join("Game.rxproj").is_file() {
         return Err("Not an RPG Maker XP project directory".into());
     }
     let parent = destination.parent().ok_or("ZIP output needs a parent directory")?;
-    let parent = fs::canonicalize(parent).map_err(|e| e.to_string())?;
+    let parent = canonicalize(parent).map_err(|e| e.to_string())?;
     if parent.starts_with(&project) {
         return Err("ZIP export destination must be outside the project".into());
     }
@@ -799,8 +828,8 @@ pub async fn begin_project_archive_export(
     app: AppHandle,
     project_path: String,
 ) -> Result<ProjectArchiveExport, String> {
-    let root = projects_root(&app)?.canonicalize().map_err(|e| e.to_string())?;
-    let project = PathBuf::from(project_path).canonicalize().map_err(|e| e.to_string())?;
+    let root = canonicalize(projects_root(&app)?).map_err(|e| e.to_string())?;
+    let project = canonicalize(PathBuf::from(project_path)).map_err(|e| e.to_string())?;
     if !project.starts_with(&root) || project == root || !project.join("Game.rxproj").is_file() {
         return Err("Only imported app-private XP projects can be exported".into());
     }
@@ -866,7 +895,7 @@ fn checked_private_image_path(
     project: &Path,
     ext: &str,
 ) -> Result<(PathBuf, &'static str), String> {
-    let resolved = candidate.canonicalize().map_err(|e| e.to_string())?;
+    let resolved = canonicalize(candidate).map_err(|e| e.to_string())?;
     if !resolved.starts_with(project) {
         return Err("Image resolves outside the private project".into());
     }
@@ -895,8 +924,8 @@ fn private_project_image_path(
     asset_name: &str,
 ) -> Result<(PathBuf, &'static str), String> {
     crate::commands::util::validate_asset_name(asset_name)?;
-    let root = root.canonicalize().map_err(|e| e.to_string())?;
-    let project = requested_project.canonicalize().map_err(|e| e.to_string())?;
+    let root = canonicalize(root).map_err(|e| e.to_string())?;
+    let project = canonicalize(requested_project).map_err(|e| e.to_string())?;
     if project == root || !project.starts_with(&root) || !project.join("Game.rxproj").is_file() {
         return Err("Images can only be read from imported app-private projects".into());
     }
@@ -972,6 +1001,87 @@ pub async fn read_private_project_image(
     Ok(format!("data:{mime};base64,{}", STANDARD.encode(bytes)))
 }
 
+/// Read any image under the project's Graphics folder, such as `Pokemon/Front/PIKACHU.png`,
+/// for pages that cannot open files themselves. File names match whatever their case.
+#[tauri::command]
+pub async fn read_project_graphic(project_path: String, path: String) -> Result<String, String> {
+    let project = canonicalize(&project_path).map_err(|e| e.to_string())?;
+    let mut found = project.join("Graphics");
+    for part in Path::new(&path).components() {
+        let Component::Normal(name) = part else {
+            return Err("Invalid image path".into());
+        };
+        let exact = found.join(name);
+        found = if exact.exists() {
+            exact
+        } else {
+            let wanted = name.to_string_lossy().to_lowercase();
+            let stem = wanted.strip_suffix(".png");
+            let names: Vec<_> = fs::read_dir(&found).map_err(|_| "Image not found")?.flatten()
+                .map(|entry| (entry.file_name().to_string_lossy().to_lowercase(), entry.path())).collect();
+            // Callers only know a picture by its name, and a few are not PNGs.
+            let other = |name: &str| name.rsplit_once('.')
+                .is_some_and(|(base, kind)| Some(base) == stem && matches!(kind, "jpg" | "jpeg" | "gif" | "bmp"));
+            names.iter().find(|(name, _)| *name == wanted)
+                .or_else(|| names.iter().find(|(name, _)| other(name)))
+                .ok_or("Image not found")?.1.clone()
+        };
+    }
+    let extension = found.extension().and_then(|e| e.to_str()).unwrap_or_default().to_lowercase();
+    let (file, mime) = checked_private_image_path(&found, &project, &extension)?;
+    let bytes = fs::read(file).map_err(|e| e.to_string())?;
+    Ok(format!("data:{mime};base64,{}", STANDARD.encode(bytes)))
+}
+
+/// A sound for the page to play itself, where there is no native player.
+#[derive(serde::Serialize)]
+pub struct ProjectSound {
+    pub file: String,
+    pub data: String,
+}
+
+/// Read one sound for previewing. RPG Maker ignores the case of file names, so this does too.
+#[tauri::command]
+pub async fn read_project_audio(
+    project_path: String,
+    asset_type: String,
+    asset_name: String,
+) -> Result<ProjectSound, String> {
+    crate::commands::util::validate_sound_name(&asset_name)?;
+    let project = canonicalize(&project_path).map_err(|e| e.to_string())?;
+    let (base, directory, extensions) = crate::commands::util::asset_dirs(&asset_type)
+        .filter(|(base, _, _)| *base == "Audio")
+        .ok_or("Unknown sound type")?;
+    // Cries are asked for as "Cries/NAME".
+    let wanted = project.join(base).join(directory).join(&asset_name);
+    let missing = || format!("Sound not found: {asset_name}");
+    let folder = canonicalize(wanted.parent().ok_or_else(missing)?).map_err(|_| missing())?;
+    if !folder.starts_with(&project) {
+        return Err("The sound is outside the project".into());
+    }
+    let name = wanted.file_name().and_then(|n| n.to_str()).ok_or_else(missing)?.to_lowercase();
+    let files: Vec<String> = fs::read_dir(&folder).map_err(|e| e.to_string())?.flatten()
+        .filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_file()))
+        .filter_map(|entry| entry.file_name().into_string().ok())
+        .collect();
+    let file = extensions.iter()
+        .find_map(|ext| files.iter().find(|f| f.to_lowercase() == format!("{name}.{ext}")))
+        .or_else(|| files.iter().find(|f| f.to_lowercase() == name))
+        .ok_or_else(missing)?;
+    let path = folder.join(file);
+    if fs::metadata(&path).map_err(|e| e.to_string())?.len() > MAX_IMAGE_BYTES {
+        return Err(format!("{file} is too big to preview"));
+    }
+    let kind = match file.rsplit('.').next().unwrap_or_default().to_lowercase().as_str() {
+        "ogg" => "audio/ogg",
+        "mp3" => "audio/mpeg",
+        "wav" => "audio/wav",
+        _ => "application/octet-stream",
+    };
+    let bytes = fs::read(&path).map_err(|e| e.to_string())?;
+    Ok(ProjectSound { file: file.clone(), data: format!("data:{kind};base64,{}", STANDARD.encode(bytes)) })
+}
+
 const MAX_SPRITE_PIXELS: u64 = 16_777_216;
 
 fn validate_sprite_stem(name: &str) -> Result<(), String> {
@@ -1035,14 +1145,13 @@ fn sprite_png_bytes(data_url: &str) -> Result<Vec<u8>, String> {
 }
 
 fn sprite_project_directory(app: &AppHandle, requested: &Path) -> Result<PathBuf, String> {
-    let project = requested.canonicalize().map_err(|e| e.to_string())?;
+    let project = canonicalize(requested).map_err(|e| e.to_string())?;
     if !project.is_dir() || !project.join("Game.rxproj").is_file() {
         return Err("Not an RPG Maker XP project directory".into());
     }
     #[cfg(target_os = "android")]
     {
-        let root = projects_root(app)?
-            .canonicalize()
+        let root = canonicalize(projects_root(app)?)
             .map_err(|e| e.to_string())?;
         if project == root || !project.starts_with(&root) {
             return Err("Only imported app-private projects can be edited on Android".into());
@@ -1061,7 +1170,7 @@ fn character_graphics_directory(project: &Path) -> Result<PathBuf, String> {
             return Err("Character graphics directory must not contain links".into());
         }
     }
-    let resolved = directory.canonicalize().map_err(|e| e.to_string())?;
+    let resolved = canonicalize(directory).map_err(|e| e.to_string())?;
     if !resolved.starts_with(project) || !resolved.is_dir() {
         return Err("Character graphics directory is outside the project".into());
     }
@@ -1086,7 +1195,7 @@ fn resolve_character_png(directory: &Path, project: &Path, name: &str) -> Result
             if metadata.file_type().is_symlink() || !metadata.is_file() {
                 return Err("Character graphic must be a regular project file".into());
             }
-            let resolved = path.canonicalize().map_err(|e| e.to_string())?;
+            let resolved = canonicalize(path).map_err(|e| e.to_string())?;
             if !resolved.starts_with(project) {
                 return Err("Character graphic resolves outside the project".into());
             }
@@ -1178,7 +1287,7 @@ pub fn save_project_sprite(
     mode: &str,
     image_data: &str,
 ) -> Result<String, String> {
-    let project = project_path.canonicalize().map_err(|e| e.to_string())?;
+    let project = canonicalize(project_path).map_err(|e| e.to_string())?;
     if !project.is_dir() || !project.join("Game.rxproj").is_file() {
         return Err("Not an RPG Maker XP project directory".into());
     }
@@ -1199,7 +1308,7 @@ pub fn import_project_sprite(
     target_name: &str,
     image_data: &str,
 ) -> Result<String, String> {
-    let project = project_path.canonicalize().map_err(|e| e.to_string())?;
+    let project = canonicalize(project_path).map_err(|e| e.to_string())?;
     if !project.is_dir() || !project.join("Game.rxproj").is_file() {
         return Err("Not an RPG Maker XP project directory".into());
     }

@@ -1,0 +1,20 @@
+.asset-sheet .search-sheet-list > div { overflow: hidden; }
+.asset-sheet .search-sheet-list .asset-sheet-none { position: static; width: 100%; min-height: 48px; }
+.asset-sheet .search-sheet-list button.asset-sheet-picture { position: absolute; right: auto; display: flex; flex-direction: column; align-items: stretch; gap: 4px; box-sizing: border-box; padding: 4px; border: 0; background: transparent; text-align: center; }
+.asset-sheet-frame { display: flex; flex: 1; align-items: center; justify-content: center; min-height: 0; overflow: hidden; border-radius: 12px; background: var(--color-surface0); }
+.asset-sheet-frame img { max-width: 90%; max-height: 90%; }
+/* A character sheet is four by four poses. Show just the first. */
+.asset-sheet-frame.is-character { position: relative; }
+.asset-sheet-frame.is-character img { position: absolute; top: 4px; left: 50%; width: auto; height: calc((100% - 8px) * 4); max-width: none; max-height: none; clip-path: inset(0 75% 75% 0); transform: translateX(-12.5%); }
+.asset-sheet-picture[aria-current] .asset-sheet-frame { outline: 3px solid var(--color-accent); outline-offset: -3px; }
+.asset-sheet-name { overflow: hidden; font-size: 12px; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
+.asset-sheet-sound { position: absolute; display: flex; align-items: center; }
+.asset-sheet .search-sheet-list .asset-sheet-sound > button { position: static; }
+.asset-sheet .search-sheet-list .asset-sheet-sound > button:first-child { flex: 1; min-width: 0; height: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.asset-sheet .search-sheet-list .asset-sheet-sound > .asset-sheet-play { flex: 0 0 48px; width: 48px; height: 44px; justify-content: center; padding: 0; border-radius: 12px; color: var(--color-accent); font-size: 18px; }
+.asset-sheet-error { margin: 0 16px 8px; color: var(--color-danger); font-size: 14px; }
+.asset-choice { display: flex; flex: 1; width: 100%; align-items: center; gap: 10px; box-sizing: border-box; min-width: 0; min-height: 44px; padding: 4px 12px; border: 1px solid var(--color-surface0); border-radius: 9px; background: var(--color-card); color: var(--color-text); font-size: 16px; text-align: left; }
+.asset-choice-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.asset-choice .is-empty { color: var(--color-overlay0); }
+.asset-choice-thumb { display: flex; flex: 0 0 34px; align-items: center; justify-content: center; height: 34px; overflow: hidden; border-radius: 6px; background: var(--color-surface0); }
+.asset-choice-thumb img { max-width: 34px; max-height: 34px; }

@@ -4,6 +4,7 @@
  * Right: tabbed editor with Base / Stats (radar) / Moves / Evolutions / Forms / Metrics.
  */
 import { useCallback, useState } from "react";
+import { usePhoneLayout } from "../../../hooks/usePhoneLayout";
 import { useEntityEditor } from "../../../hooks/useEntityEditor";
 import { loadPokemon } from "../../../services/pbsUnified";
 import { savePokemon } from "../../../services/pbsDistributor";
@@ -14,7 +15,7 @@ import { EntityListPanel } from "../shared/EntityListPanel";
 import { TypeChip } from "../shared/TypeChip";
 import { ChipListEditor } from "../shared/ChipListEditor";
 import { previewAudioSafe } from "../../../services/tauriApi";
-import { buildAssetUrl } from "../../../services/assetUrl";
+import { ProjectGraphic } from "../../shared/ProjectGraphic";
 import { PokemonIconSprite } from "./pokemon/PokemonIconSprite";
 import { EvolutionChain } from "./pokemon/EvolutionChain";
 import { MetricsVisualEditor, DEFAULT_METRICS } from "./pokemon/MetricsVisualEditor";
@@ -47,6 +48,7 @@ export function PokemonPanel() {
     useEntityEditor("pbs-pokemon", getId, loadFn, saveFn);
 
   const [tab, setTab] = useState<PokemonTab>("base");
+  const phone = usePhoneLayout();
   const [shiny, setShiny] = useState(false);
 
   const handleAdd = () => {
@@ -65,7 +67,7 @@ export function PokemonPanel() {
     { id: "base", label: "Base" },
     { id: "stats", label: "Stats" },
     { id: "moves", label: "Moves" },
-    { id: "evolutions", label: "Evolutions" },
+    { id: "evolutions", label: phone ? "Evolve" : "Evolutions" },
     { id: "forms", label: `Forms${selected?.forms?.length ? ` (${selected.forms.length})` : ""}` },
     { id: "metrics", label: "Metrics" },
   ];
@@ -99,13 +101,8 @@ export function PokemonPanel() {
               display: "flex", alignItems: "center", gap: 16, padding: "12px 16px",
               borderBottom: "1px solid var(--color-surface0)", background: "var(--color-card)", flexShrink: 0,
             }}>
-              <img
-                key={`${selected.id}-${shiny}`}
-                src={buildAssetUrl(`${projectPath}/Graphics/Pokemon/${shiny ? "Front shiny" : "Front"}/${selected.id}.png`)}
-                alt=""
-                style={{ width: 80, height: 80, imageRendering: "pixelated", objectFit: "contain" }}
-                onError={(e) => { e.currentTarget.style.visibility = "hidden"; }}
-              />
+              <ProjectGraphic projectPath={projectPath} path={`Pokemon/${shiny ? "Front shiny" : "Front"}/${selected.id}.png`} size={80}
+                fallback={<span className="pbs-no-sprite">No {shiny ? "shiny " : ""}sprite</span>} />
               <div style={{ flex: 1 }}>
                 <div style={{ fontSize: 18, fontWeight: 800, color: "var(--color-text)" }}>{selected.name}</div>
                 <div style={{ fontSize: 11, color: "var(--color-overlay0)", marginBottom: 4 }}>
@@ -116,27 +113,16 @@ export function PokemonPanel() {
                   {selected.type2 && <TypeChip typeId={selected.type2} />}
                 </div>
               </div>
-              <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                <button
-                  onClick={() => setShiny((s) => !s)}
-                  style={{
-                    padding: "3px 10px", fontSize: 10,
-                    background: shiny ? "var(--color-yellow)" : "var(--color-crust)",
-                    color: shiny ? "#fff" : "var(--color-text)",
-                    border: "1px solid var(--color-surface0)", borderRadius: 3, cursor: "pointer",
-                  }}
-                >✨ Shiny</button>
-                <button
-                  onClick={() => previewAudioSafe(projectPath, "se", `Cries/${selected.id}`, 0.8)}
-                  style={{ padding: "3px 10px", fontSize: 10, background: "var(--color-blue)", color: "#fff", border: "none", borderRadius: 3, cursor: "pointer" }}
-                >▶ Cry</button>
+              <div className="pbs-sprite-actions">
+                <button type="button" aria-pressed={shiny} onClick={() => setShiny((s) => !s)}>✨ Shiny</button>
+                <button type="button" onClick={() => previewAudioSafe(projectPath, "se", `Cries/${selected.id}`, 0.8)}>▶ Cry</button>
               </div>
             </div>
 
             {/* Tab bar */}
             <div className="pbs-pokemon-tabs" style={{ display: "flex", borderBottom: "1px solid var(--color-surface0)", padding: "4px 12px 0", background: "var(--color-mantle)", flexShrink: 0 }}>
               {TABS.map((t) => (
-                <button key={t.id} onClick={() => setTab(t.id)} style={{
+                <button key={t.id} aria-pressed={tab === t.id} onClick={() => setTab(t.id)} style={{
                   padding: "4px 12px", fontSize: 11,
                   background: tab === t.id ? "var(--color-base)" : "transparent",
                   border: "1px solid", borderColor: tab === t.id ? "var(--color-surface0)" : "transparent",
@@ -243,7 +229,7 @@ export function PokemonPanel() {
                       style={{ ...inp, resize: "vertical", fontFamily: "inherit" }}
                     />
                   </Field>
-                  <div style={{ display: "flex", gap: 8 }}>
+                  <div className="pbs-field-row" style={{ display: "flex", gap: 8 }}>
                     <Field label="Wild Item (Common)">
                       <IdInput label="Item" options={itemNames} value={selected.wildItems?.common} onChange={(value) => update(selected.id, { wildItems: { ...selected.wildItems, common: value || undefined } })} placeholder="(none)" style={inp} />
                     </Field>

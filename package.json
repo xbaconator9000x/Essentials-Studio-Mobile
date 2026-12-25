@@ -6,6 +6,10 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:engine": "node scripts/build-web-engine.mjs",
+    "build:webapp": "npm run build:engine && tsc -b && vite build --mode web",
+    "dev:webapp": "npm run build:engine && vite --mode web",
+    "preview:webapp": "vite preview --mode web --outDir dist-web",
     "lint": "eslint .",
     "preview": "vite preview",
     "tauri": "tauri",

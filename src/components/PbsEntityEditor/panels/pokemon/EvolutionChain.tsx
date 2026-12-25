@@ -1,5 +1,5 @@
 import type { PokemonEntry } from "../../../../types/pbsEntityTypes";
-import { buildAssetUrl } from "../../../../services/assetUrl";
+import { ProjectGraphic } from "../../../shared/ProjectGraphic";
 
 export function EvolutionChain({
   entry,
@@ -25,7 +25,7 @@ export function EvolutionChain({
           <div key={i} style={{ display: "flex", alignItems: "center", gap: 4 }}>
             <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 1 }}>
               <span style={{ fontSize: 16, color: "var(--color-overlay0)" }}>→</span>
-              <span style={{ fontSize: 9, color: "var(--color-overlay0)", maxWidth: 72, textAlign: "center" }}>
+              <span style={{ fontSize: 12, color: "var(--color-subtext0)", maxWidth: 96, textAlign: "center" }}>
                 {evo.method}{evo.parameter ? ` ${evo.parameter}` : ""}
               </span>
             </div>
@@ -40,14 +40,8 @@ export function EvolutionChain({
 function EvolutionNode({ id, name, projectPath }: { id: string; name: string; projectPath: string }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }}>
-      <img
-        src={buildAssetUrl(`${projectPath}/Graphics/Pokemon/Front/${id}.png`)}
-        alt={id}
-        style={{ width: 48, height: 48, imageRendering: "pixelated", objectFit: "contain" }}
-        onError={(e) => { (e.target as HTMLImageElement).style.opacity = "0.2"; }}
-      />
-      <span style={{ fontSize: 9, color: "var(--color-text)", fontWeight: 600 }}>{name}</span>
-      <span style={{ fontSize: 8, color: "var(--color-overlay0)" }}>{id}</span>
+      <ProjectGraphic projectPath={projectPath} path={`Pokemon/Front/${id}.png`} size={64} />
+      <span style={{ fontSize: 13, color: "var(--color-text)", fontWeight: 600 }}>{name}</span>
     </div>
   );
 }

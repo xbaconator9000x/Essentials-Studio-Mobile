@@ -1,4 +1,5 @@
 import { usePhoneLayout } from "../../hooks/usePhoneLayout";
+import { SaveBar } from "../shared/SaveBar";
 import { useBackToClose } from "../../hooks/useBackToClose";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { confirmEditor } from "../../services/editorDialog";
@@ -31,6 +32,8 @@ export function ScriptEditor({ projectPath, initial, onClose }: Props) {
   const [loading, setLoading] = useState(false);
   const [loadingSource, setLoadingSource] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Something that failed while editing. The edits have to stay on screen.
+  const [notice, setNotice] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const phone = usePhoneLayout();
   const [scriptListOpen, setScriptListOpen] = useState(phone && !initial);
@@ -42,6 +45,8 @@ export function ScriptEditor({ projectPath, initial, onClose }: Props) {
   const [dirtyIds, setDirtyIds] = useState<Set<number>>(new Set());
   // Track original sources for dirty detection
   const originalsRef = useRef<Map<number, string>>(new Map());
+  /** Titles as saved, to put back when renames are discarded. */
+  const titlesRef = useRef<Map<number, string>>(new Map());
 
   // ── Global search state ────────────────────────────────────────
   const [searchActive, setSearchActive] = useState(false);
@@ -63,6 +68,7 @@ export function ScriptEditor({ projectPath, initial, onClose }: Props) {
       .then((list) => {
         if (!cancelled) {
           setScripts(list);
+          titlesRef.current = new Map(list.map((script) => [script.id, script.title]));
           setLoading(false);
           cacheRef.current.clear();
           originalsRef.current.clear();
@@ -147,6 +153,7 @@ export function ScriptEditor({ projectPath, initial, onClose }: Props) {
     if (dirtyIds.size === 0) return true;
 
     setSaving(true);
+    setNotice(null);
     try {
       // Send only dirty scripts, not hundreds of untouched sources.
       // Native Save All preserves omissions; explicit deleteScript deletes.
@@ -159,11 +166,12 @@ export function ScriptEditor({ projectPath, initial, onClose }: Props) {
       // Clear dirty state only after native save succeeds.
       for (const script of changedScripts) {
         originalsRef.current.set(script.id, script.source);
+        titlesRef.current.set(script.id, script.title);
       }
       setDirtyIds(new Set());
       return true;
     } catch (err) {
-      setError(`Save failed: ${err}`);
+      setNotice(`Not saved: ${err}`);
       return false;
     } finally {
       setSaving(false);
@@ -182,6 +190,7 @@ export function ScriptEditor({ projectPath, initial, onClose }: Props) {
         }
       }
     }
+    setScripts((prev) => prev.map((script) => ({ ...script, title: titlesRef.current.get(script.id) ?? script.title })));
     setDirtyIds(new Set());
   }, [dirtyIds, selectedId]);
 
@@ -200,17 +209,28 @@ export function ScriptEditor({ projectPath, initial, onClose }: Props) {
     isDirty
   );
 
+  /** Take a fresh list from the project, keeping renames that are not saved yet. */
+  const takeList = useCallback((list: ScriptEntry[]) => {
+    titlesRef.current = new Map(list.map((script) => [script.id, script.title]));
+    setScripts((prev) => {
+      const shown = new Map(prev.map((script) => [script.id, script.title]));
+      return list.map((script) => dirtyIds.has(script.id) ? { ...script, title: shown.get(script.id) ?? script.title } : script);
+    });
+  }, [dirtyIds]);
+
   // Create a new script
   const handleCreate = useCallback(
-    async (afterId: number) => {
+    async (afterId: number): Promise<number | null> => {
       try {
         const updated = await createScript(projectPath, "New Script", afterId);
-        setScripts(updated);
+        takeList(updated);
+        return updated.find((script) => !scripts.some((old) => old.id === script.id))?.id ?? null;
       } catch (err) {
-        setError(`Create failed: ${err}`);
+        setNotice(`Could not add the script: ${err}`);
+        return null;
       }
     },
-    [projectPath]
+    [projectPath, scripts, takeList]
   );
 
   // Delete a script
@@ -221,7 +241,7 @@ export function ScriptEditor({ projectPath, initial, onClose }: Props) {
       if (!(await confirmEditor(`Delete script "${title}"?`))) return;
       try {
         const updated = await deleteScript(projectPath, id);
-        setScripts(updated);
+        takeList(updated);
         cacheRef.current.delete(id);
         originalsRef.current.delete(id);
         setDirtyIds((prev) => {
@@ -234,10 +254,10 @@ export function ScriptEditor({ projectPath, initial, onClose }: Props) {
           setCurrentSource(null);
         }
       } catch (err) {
-        setError(`Delete failed: ${err}`);
+        setNotice(`Could not delete the script: ${err}`);
       }
     },
-    [projectPath, scripts, selectedId]
+    [projectPath, scripts, selectedId, takeList]
   );
 
   // Rename a script (local only — saved with next save_all)
@@ -385,13 +405,14 @@ export function ScriptEditor({ projectPath, initial, onClose }: Props) {
       <div className="script-editor"
         onClickCapture={(event) => {
           const target = event.target as HTMLElement;
-          if (scriptListOpen && target.closest(".script-list-item") && !target.closest("button")) {
+          if (scriptListOpen && target.closest(".script-list-item") && !target.closest("button, input")) {
             setScriptListOpen(false);
           }
         }}
         onKeyDownCapture={(event) => {
           if (scriptListOpen && (event.key === "Enter" || event.key === " ") &&
-              (event.target as HTMLElement).closest(".script-list-item")) setScriptListOpen(false);
+              (event.target as HTMLElement).closest(".script-list-item") &&
+              !(event.target as HTMLElement).closest("input")) setScriptListOpen(false);
         }}>
         <div className="script-mobile-header">
           <span className="script-mobile-current">
@@ -402,6 +423,7 @@ export function ScriptEditor({ projectPath, initial, onClose }: Props) {
             onClick={() => setScriptListOpen(open => !open)}>
             {scriptListOpen ? "Close list" : "Scripts"}
           </button>
+          <button type="button" className="phone-close" aria-label="Close script editor" onClick={() => void requestClose()}>×</button>
         </div>
         {searchActive ? (
           <GlobalSearchPanel
@@ -432,18 +454,10 @@ export function ScriptEditor({ projectPath, initial, onClose }: Props) {
         />
         {saving && <div className="script-saving-indicator">Saving...</div>}
       </div>
-      {/* Unified OK / Cancel / Apply bar */}
-      <div className="db-bottom-bar">
-        <button className="db-save-btn" onClick={async () => { if (await handleSave()) onClose?.(); }} disabled={saving}>
-          OK
-        </button>
-        <button className="db-cancel-btn" onClick={() => void requestClose()}>
-          Cancel
-        </button>
-        <button className="db-save-btn" onClick={handleSave} disabled={!isDirty || saving}>
-          {saving ? "Saving..." : "Apply"}
-        </button>
-      </div>
+      {notice && <div className="db-save-error" role="alert">{notice}</div>}
+<SaveBar dirty={isDirty} saving={saving} onSave={handleSave} onDiscard={handleCancel}
+        onCancel={() => void requestClose()} onClose={onClose}
+        className="db-bottom-bar" saveClass="db-save-btn" cancelClass="db-cancel-btn" />
     </div>
   );
 }

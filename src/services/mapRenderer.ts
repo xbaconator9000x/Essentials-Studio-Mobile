@@ -78,6 +78,13 @@ export class MapRenderer {
   private readonly FRAME_DURATION = 250;
   private frameCount = 0;
 
+  // What the canvas shows now, so that a frame is only drawn when it would differ.
+  private stale = true;
+  private shownOptions = "";
+  private shownEvents: EventMarker[] | null = null;
+  /** Whether the last frame had an autotile on screen that moves. */
+  private animated = false;
+
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
     this.ctx = canvas.getContext("2d")!;
@@ -87,6 +94,7 @@ export class MapRenderer {
     this.tiles = tiles;
     this.mapWidth = width;
     this.mapHeight = height;
+    this.stale = true;
     if (DEBUG) {
       // Log tile type distribution per layer (allocates — gated off by default).
       const layerSize = width * height;
@@ -103,20 +111,52 @@ export class MapRenderer {
 
   setTilesetImage(img: HTMLImageElement) {
     this.tilesetImage = img;
+    this.stale = true;
   }
 
   setAutotileImage(slot: number, img: HTMLImageElement | null) {
     if (slot >= 0 && slot < 7) {
       this.autotileImages[slot] = img;
+      this.stale = true;
     }
   }
 
   setPriorities(priorities: number[]) {
     this.priorities = priorities;
+    this.stale = true;
   }
 
   setPassages(passages: number[]) {
     this.passages = passages;
+    this.stale = true;
+  }
+
+  /** Draw again next time, for when the canvas itself was lost. */
+  invalidate() {
+    this.stale = true;
+  }
+
+  private describe(options: RenderOptions): string {
+    return JSON.stringify([options, this.canvas.width, this.canvas.height, window.devicePixelRatio, isDarkTheme()]);
+  }
+
+  private advanceAnimation(time: number): boolean {
+    if (time - this.lastFrameTime <= this.FRAME_DURATION) return false;
+    this.autotileFrame = (this.autotileFrame + 1) % 8;
+    this.lastFrameTime = time;
+    return true;
+  }
+
+  /**
+   * Called on every screen refresh. Redrawing a whole map sixty times a second is
+   * slow and drains a phone's battery, so this draws only if something changed.
+   */
+  renderIfNeeded(time: number, options: RenderOptions, events: EventMarker[]) {
+    if (this.advanceAnimation(time) && this.animated) this.stale = true;
+    if (!this.stale && events === this.shownEvents && this.describe(options) === this.shownOptions) return;
+    // Another screen is covering the map. Draw once it is back.
+    if (this.canvas.getClientRects().length === 0) { this.stale = true; return; }
+    this.render(time, options, events);
   }
 
   private getTileId(x: number, y: number, layer: number): number {
@@ -127,17 +167,18 @@ export class MapRenderer {
   render(time: number, options: RenderOptions, events: EventMarker[]) {
     const { zoom, viewportX, viewportY, showGrid, showEvents, showLayer, activeLayer } = options;
 
-    // Update autotile animation
-    if (time - this.lastFrameTime > this.FRAME_DURATION) {
-      this.autotileFrame = (this.autotileFrame + 1) % 8;
-      this.lastFrameTime = time;
-    }
+    this.advanceAnimation(time);
 
     const canvasW = this.canvas.width;
     const canvasH = this.canvas.height;
 
     // Skip if canvas has no size
     if (canvasW === 0 || canvasH === 0) return;
+
+    this.stale = false;
+    this.animated = false;
+    this.shownEvents = events;
+    this.shownOptions = this.describe(options);
 
     // Reset context state each frame (canvas resize resets these)
     this.ctx.imageSmoothingEnabled = false;
@@ -333,6 +374,7 @@ export class MapRenderer {
     // Standard RMXP autotile: each frame is 96×128.
     // Animated = 96*N × 128 horizontal strip.
     const frameCount = Math.max(1, Math.floor(img.width / 96));
+    if (frameCount > 1) this.animated = true;
     const frame = frameCount > 1 ? this.autotileFrame % frameCount : 0;
     const frameOffsetX = frame * 96;
 
@@ -342,6 +384,7 @@ export class MapRenderer {
       const tileW = Math.min(TILE_SIZE, img.height > 0 ? img.height : TILE_SIZE);
       const tileH = tileW; // assume square frames
       const simpleFrameCount = Math.max(1, Math.floor(img.width / tileW));
+      if (simpleFrameCount > 1) this.animated = true;
       const simpleFrame = simpleFrameCount > 1 ? this.autotileFrame % simpleFrameCount : 0;
       this.ctx.drawImage(
         img,

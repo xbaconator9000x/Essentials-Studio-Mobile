@@ -1640,3 +1640,27 @@
   .event-command-embed-actions { position: sticky; bottom: 0; background: var(--color-base); }
   .event-command-embed { overflow: clip; }
 }
+@media (max-width: 900px) {
+  .event-editor .event-page-mobile-nav select { font-size: 16px; }
+}
+.prop-hint { color: var(--color-subtext0); font-size: 11px; }
+.event-graphic-look { display: flex; align-items: center; gap: 6px; }
+@media (max-width: 900px) {
+  .event-page-properties .prop-row { min-height: 48px; font-size: 16px; }
+  .event-page-properties .prop-label { flex: 1; color: var(--color-text); font-size: 15px; }
+  .event-page-properties .prop-section-title { font-size: 13px; }
+  .event-page-properties .prop-select, .event-page-properties .prop-number-input { padding: 6px 12px; border-radius: 10px; background-color: var(--color-card); font-family: inherit; }
+  .event-page-properties .prop-row > .prop-number-input { width: 96px; box-sizing: border-box; }
+  .event-graphic-look { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; }
+  .event-graphic-look > * { box-sizing: border-box; width: 100% !important; min-width: 0; }
+  .event-graphic-look > .prop-hint { grid-row: 1; }
+  .prop-hint { font-size: 14px; }
+  /* The picture and the name both open a picker already. */
+  .event-graphic-browse { display: none; }
+  /* On and off as a switch, drawn around the word that screen readers and tests use. */
+  .event-page-properties .prop-badge { position: relative; flex: 0 0 56px; width: 56px; min-width: 56px; min-height: 44px; padding: 0; border: 0; background: transparent; color: transparent; font-size: 11px; }
+  .event-page-properties .prop-badge::before { position: absolute; inset: 7px 2px; border-radius: 16px; background: var(--color-surface2); content: ""; transition: background 0.15s; }
+  .event-page-properties .prop-badge::after { position: absolute; top: 10px; left: 5px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); content: ""; transition: transform 0.15s; }
+  .event-page-properties .prop-badge-on::before { background: var(--color-accent); }
+  .event-page-properties .prop-badge-on::after { transform: translateX(22px); }
+}

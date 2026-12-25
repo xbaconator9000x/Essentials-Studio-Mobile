@@ -28,6 +28,7 @@ import type { PbsSectionId as SectionId } from "../../services/pbsTargets";
 import { KIND_BASE } from "../../services/pbsReferences";
 import type { RecordKind } from "../../services/pbsReferences";
 import type { PbsIndex } from "../../services/pbsIndex";
+import { SaveBar } from "../shared/SaveBar";
 import "./PbsEntityEditor.css";
 
 interface Props {
@@ -65,7 +66,8 @@ export function PbsEntityEditor({ projectPath, mapNames, initialSection = "pokem
   // Record lists become an on-demand drawer on phones. Settings has no list.
   const hasRecordList = activeSection !== "settings";
   const switchSection = (id: SectionId) => {
-    setRecordsOpen(false);
+    // Trainers have no record chosen to begin with, so a phone starts on their list.
+    setRecordsOpen(phone && id === "trainers");
     setActiveSection(id);
   };
   const [pbsIndex, setPbsIndex] = useState<PbsIndex>(new Map());
@@ -199,29 +201,9 @@ export function PbsEntityEditor({ projectPath, mapNames, initialSection = "pokem
         )}
 
         {/* Bottom bar */}
-        <div className="pbs-entity-bottom-bar">
-          <button
-            className="pbs-btn pbs-btn-primary"
-            onClick={async () => { if (await handleApply()) onClose(); }}
-            disabled={saving}
-          >
-            OK
-          </button>
-          <button
-            className="pbs-btn"
-            onClick={() => void requestClose()}
-            disabled={saving}
-          >
-            Cancel
-          </button>
-          <button
-            className="pbs-btn pbs-btn-primary"
-            onClick={handleApply}
-            disabled={!hasDirty || saving}
-          >
-            {saving ? "Saving..." : "Apply"}
-          </button>
-        </div>
+        <SaveBar dirty={hasDirty} saving={saving} onSave={handleApply} onDiscard={() => discardAll("pbs-")}
+          onCancel={() => void requestClose()} onClose={onClose}
+          className="pbs-entity-bottom-bar" saveClass="pbs-btn pbs-btn-primary" cancelClass="pbs-btn" />
       </div>
     </PbsEntityContext.Provider>
   );

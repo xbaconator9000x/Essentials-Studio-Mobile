@@ -20,6 +20,9 @@ dist-ssr
 
 # Tauri
 src-tauri/target
+src-web/target
+web-public/engine.wasm
+dist-web
 
 # Local env files
 *.local

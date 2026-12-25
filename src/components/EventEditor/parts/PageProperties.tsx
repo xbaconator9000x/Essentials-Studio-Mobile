@@ -128,7 +128,7 @@ export function PageProperties({ page, onUpdatePage, projectPath, switchNames, v
                 className="prop-select"
               />
               <button
-                className="event-editor-btn"
+                className="event-editor-btn event-graphic-browse"
                 style={{ padding: "2px 6px", fontSize: 10 }}
                 onClick={() => setShowCharPicker(true)}
                 title="Browse characters"
@@ -137,8 +137,8 @@ export function PageProperties({ page, onUpdatePage, projectPath, switchNames, v
                 Browse
               </button>
             </div>
-            <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-              <span style={{ fontSize: 10, color: "var(--color-overlay0)" }}>Dir:</span>
+            <div className="event-graphic-look">
+              <span className="prop-hint">Facing</span>
               <select
                 className="prop-select"
                 aria-label="Character facing direction"
@@ -150,7 +150,7 @@ export function PageProperties({ page, onUpdatePage, projectPath, switchNames, v
                 <option value={6}>Right</option>
                 <option value={8}>Up</option>
               </select>
-              <span style={{ fontSize: 10, color: "var(--color-overlay0)" }}>Opacity:</span>
+              <span className="prop-hint">Opacity</span>
               <NumberInput label="Character opacity" value={page.graphic.opacity} onChange={(v) => updateGraphic("opacity", v)} min={0} max={255} />
             </div>
           </div>

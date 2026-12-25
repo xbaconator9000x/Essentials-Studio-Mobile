@@ -1,6 +1,6 @@
-import { useRef, useEffect } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import type { PokemonEntry } from "../../../../types/pbsEntityTypes";
-import { buildAssetUrl } from "../../../../services/assetUrl";
+import { loadGraphic } from "../../../../services/projectGraphics";
 
 export type Metrics = NonNullable<PokemonEntry["metrics"]>;
 
@@ -32,15 +32,19 @@ export function MetricsVisualEditor({
   useEffect(() => {
     let cancelled = false;
     const imgs: HTMLImageElement[] = [];
-    const loadSprite = (src: string, ref: React.MutableRefObject<HTMLImageElement | null>, redraw: () => void) => {
+    const loadSprite = async (path: string, ref: React.MutableRefObject<HTMLImageElement | null>, side: "front" | "back") => {
+      ref.current = null;
+      const src = await loadGraphic(projectPath, path).catch(() => null);
+      if (cancelled) return;
+      if (!src) { drawRef.current(side); return; }
       const img = new Image();
       imgs.push(img);
-      img.onload = () => { if (!cancelled) { ref.current = img; redraw(); } };
-      img.onerror = () => { if (!cancelled) { ref.current = null; redraw(); } };
+      img.onload = () => { if (!cancelled) { ref.current = img; drawRef.current(side); } };
+      img.onerror = () => { if (!cancelled) drawRef.current(side); };
       img.src = src;
     };
-    loadSprite(buildAssetUrl(`${projectPath}/Graphics/Pokemon/Front/${pokemonId}.png`), frontImg, () => drawCanvas("front"));
-    loadSprite(buildAssetUrl(`${projectPath}/Graphics/Pokemon/Back/${pokemonId}.png`), backImg, () => drawCanvas("back"));
+    void loadSprite(`Pokemon/Front/${pokemonId}.png`, frontImg, "front");
+    void loadSprite(`Pokemon/Back/${pokemonId}.png`, backImg, "back");
     return () => { cancelled = true; imgs.forEach((i) => { i.onload = null; i.onerror = null; }); };
   }, [pokemonId, projectPath]);
 
@@ -96,33 +100,30 @@ export function MetricsVisualEditor({
     ctx.beginPath(); ctx.moveTo(baseX, baseY - 6); ctx.lineTo(baseX, baseY + 6); ctx.stroke();
   };
 
-  // Redraw whenever metrics change
-  useEffect(() => { drawCanvas("front"); }, [metrics, pokemonId]);
-  useEffect(() => { drawCanvas("back"); }, [metrics, pokemonId]);
+  // Sprites arrive later than the offsets can change, so they draw with the newest ones.
+  const drawRef = useRef(drawCanvas);
+  useLayoutEffect(() => { drawRef.current = drawCanvas; });
+  useEffect(() => { drawRef.current("front"); drawRef.current("back"); }, [metrics, pokemonId]);
 
   // Drag state
   const dragging = useRef<{ side: "front" | "back"; startX: number; startY: number; origOffset: [number, number] } | null>(null);
 
-  const handleMouseDown = (side: "front" | "back") => (e: React.MouseEvent<HTMLCanvasElement>) => {
+  const startDrag = (side: "front" | "back") => (e: React.PointerEvent<HTMLCanvasElement>) => {
     const orig = side === "front" ? metrics.frontSpriteOffset : metrics.backSpriteOffset;
-    dragging.current = { side, startX: e.clientX, startY: e.clientY, origOffset: [...orig] as [number, number] };
-    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    dragging.current = { side, startX: e.clientX, startY: e.clientY, origOffset: [orig[0], orig[1]] };
   };
-
-  useEffect(() => {
-    const onMove = (e: MouseEvent) => {
-      if (!dragging.current) return;
-      const { side, startX, startY, origOffset } = dragging.current;
-      const dx = Math.round(e.clientX - startX);
-      const dy = Math.round(e.clientY - startY);
-      const newOffset: [number, number] = [origOffset[0] + dx, origOffset[1] + dy];
-      onChange({ ...metrics, [side === "front" ? "frontSpriteOffset" : "backSpriteOffset"]: newOffset });
-    };
-    const onUp = () => { dragging.current = null; };
-    window.addEventListener("mousemove", onMove);
-    window.addEventListener("mouseup", onUp);
-    return () => { window.removeEventListener("mousemove", onMove); window.removeEventListener("mouseup", onUp); };
-  }, [metrics, onChange]);
+  const drag = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (!dragging.current) return;
+    const { side, startX, startY, origOffset } = dragging.current;
+    // The preview is stretched to fit, so turn screen distance back into sprite pixels.
+    const scale = CANVAS_W / (e.currentTarget.getBoundingClientRect().width || CANVAS_W);
+    const moved: [number, number] = [
+      origOffset[0] + Math.round((e.clientX - startX) * scale), origOffset[1] + Math.round((e.clientY - startY) * scale),
+    ];
+    onChange({ ...metrics, [side === "front" ? "frontSpriteOffset" : "backSpriteOffset"]: moved });
+  };
+  const endDrag = () => { dragging.current = null; };
 
   const inp: React.CSSProperties = {
     width: 60, padding: "2px 4px", fontSize: 11,
@@ -131,47 +132,47 @@ export function MetricsVisualEditor({
   };
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-      <div style={{ color: "var(--color-subtext0)", fontSize: 11 }}>
+    <div className="pbs-metrics">
+      <div className="pbs-metrics-hint">
         Drag sprites to adjust display offset. The red crosshair marks the base point.
       </div>
-      <div style={{ display: "flex", gap: 16 }}>
+      <div className="pbs-metrics-sides">
         {(["front", "back"] as const).map((side) => {
           const offset = side === "front" ? metrics.frontSpriteOffset : metrics.backSpriteOffset;
           const key = side === "front" ? "frontSpriteOffset" : "backSpriteOffset";
           return (
-            <div key={side} style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+            <div key={side} className="pbs-metrics-side">
               <div style={{ fontSize: 11, fontWeight: 600, color: "var(--color-subtext0)", textTransform: "capitalize" }}>{side} Sprite</div>
               <canvas
                 ref={side === "front" ? frontRef : backRef}
                 width={CANVAS_W}
                 height={CANVAS_H}
-                style={{ border: "1px solid var(--color-surface1)", borderRadius: 4, cursor: "grab", display: "block" }}
-                onMouseDown={handleMouseDown(side)}
+                style={{ border: "1px solid var(--color-surface1)", borderRadius: 4, cursor: "grab", display: "block", touchAction: "none", imageRendering: "pixelated" }}
+                onPointerDown={startDrag(side)} onPointerMove={drag} onPointerUp={endDrag} onPointerCancel={endDrag}
               />
               <div style={{ display: "flex", gap: 4, alignItems: "center", fontSize: 11 }}>
                 <span style={{ color: "var(--color-subtext0)", minWidth: 14 }}>X</span>
-                <input type="number" value={offset[0]} style={inp}
+                <input type="number" aria-label={`${side} sprite X`} value={offset[0]} style={inp}
                   onChange={(e) => onChange({ ...metrics, [key]: [parseInt(e.target.value, 10) || 0, offset[1]] as [number,number] })} />
                 <span style={{ color: "var(--color-subtext0)", minWidth: 14 }}>Y</span>
-                <input type="number" value={offset[1]} style={inp}
+                <input type="number" aria-label={`${side} sprite Y`} value={offset[1]} style={inp}
                   onChange={(e) => onChange({ ...metrics, [key]: [offset[0], parseInt(e.target.value, 10) || 0] as [number,number] })} />
-                <button style={{ fontSize: 10, padding: "1px 6px", background: "var(--color-surface0)", border: "1px solid var(--color-surface1)", borderRadius: 3, cursor: "pointer", color: "var(--color-text)" }}
+                <button style={{ padding: "1px 6px", background: "var(--color-surface0)", border: "1px solid var(--color-surface1)", borderRadius: 3, cursor: "pointer", color: "var(--color-text)" }}
                   onClick={() => onChange({ ...metrics, [key]: [0, 0] as [number,number] })}>Reset</button>
               </div>
             </div>
           );
         })}
       </div>
-      <div style={{ display: "flex", gap: 16, alignItems: "center" }}>
+      <div className="pbs-metrics-shadow">
         <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
           <label style={{ fontSize: 11, fontWeight: 600, color: "var(--color-subtext0)" }}>Shadow X</label>
-          <input type="number" value={metrics.shadowX ?? 0} style={inp}
+          <input type="number" aria-label="Shadow X" value={metrics.shadowX ?? 0} style={inp}
             onChange={(e) => onChange({ ...metrics, shadowX: parseInt(e.target.value, 10) || 0 })} />
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
           <label style={{ fontSize: 11, fontWeight: 600, color: "var(--color-subtext0)" }}>Shadow Size</label>
-          <select value={metrics.shadowSize ?? 2} style={{ ...inp, width: 80 }}
+          <select aria-label="Shadow size" value={metrics.shadowSize ?? 2} style={{ ...inp, width: 80 }}
             onChange={(e) => onChange({ ...metrics, shadowSize: parseInt(e.target.value, 10) })}>
             {SHADOW_SIZES.map((s, i) => <option key={i} value={i}>{i} — {s}</option>)}
           </select>

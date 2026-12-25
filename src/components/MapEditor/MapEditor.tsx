@@ -421,11 +421,20 @@ export function MapEditor({
     if (!rendererRef.current || !mapData) return;
     const animate = (time: number) => {
       const st = renderStateRef.current;
-      if (st) rendererRef.current?.render(time, st.options, st.events);
+      if (st) rendererRef.current?.renderIfNeeded(time, st.options, st.events);
       animFrameRef.current = requestAnimationFrame(animate);
     };
     animFrameRef.current = requestAnimationFrame(animate);
-    return () => cancelAnimationFrame(animFrameRef.current);
+    // Android can throw a canvas away while the app is in the background.
+    const canvas = canvasRef.current;
+    const redraw = () => rendererRef.current?.invalidate();
+    canvas?.addEventListener("contextrestored", redraw);
+    document.addEventListener("visibilitychange", redraw);
+    return () => {
+      cancelAnimationFrame(animFrameRef.current);
+      canvas?.removeEventListener("contextrestored", redraw);
+      document.removeEventListener("visibilitychange", redraw);
+    };
   }, [mapData]);
 
   // Resize canvas to fill container

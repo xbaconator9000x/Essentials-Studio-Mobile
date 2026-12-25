@@ -40,7 +40,7 @@ export function LearnsetTable({
           </thead>
           <tbody>
             {order.map(({ m, i }, row) => (
-              <tr key={i} style={{ borderTop: "1px solid var(--color-mantle)", background: row % 2 ? "var(--color-card)" : "#fff" }}>
+              <tr key={i} style={{ borderTop: "1px solid var(--color-mantle)", background: row % 2 ? "var(--color-card)" : "var(--color-base)" }}>
                 <td style={{ padding: "2px 8px" }}>
                   <input
                     type="number"

@@ -140,7 +140,7 @@ try {
   }, null, { timeout: 30_000 });
   await save.click();
   await page.getByText(
-    "All registered editor changes were saved to the working project. The imported source ZIP is unchanged; export a new ZIP to share your edits.",
+    "All changes saved. Export a ZIP to use them in RPG Maker XP.",
     { exact: true },
   ).waitFor({ state: "visible", timeout: 60_000 });
   assert.equal(await sha(input), originalHash, "Save All must not modify the imported source ZIP");

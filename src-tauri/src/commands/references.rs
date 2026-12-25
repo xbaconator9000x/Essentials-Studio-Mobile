@@ -3,6 +3,7 @@
 
 use crate::marshal;
 use crate::models::*;
+use crate::platform::canonicalize;
 use serde::Serialize;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -105,11 +106,11 @@ pub async fn rename_record_assets(
     if !valid_id(&from) || !valid_id(&to) || from == to {
         return Err("Invalid internal ID".into());
     }
-    let project = fs::canonicalize(&project_path).map_err(|e| e.to_string())?;
+    let project = canonicalize(&project_path).map_err(|e| e.to_string())?;
     let mut moves: Vec<(PathBuf, PathBuf)> = Vec::new();
     for (folder, prefix) in asset_locations(&project, &kind)? {
         // A linked folder could lead outside the project.
-        match fs::canonicalize(&folder) {
+        match canonicalize(&folder) {
             Ok(real) if real.starts_with(&project) => {}
             _ => continue,
         }

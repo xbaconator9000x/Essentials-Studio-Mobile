@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { listAssetFiles, previewAudio, stopAudio, isAudioPlaying } from "../../services/tauriApi";
-import { graphicAssetUrl } from "../../services/assetUrl";
+import { usePhoneLayout } from "../../hooks/usePhoneLayout";
+import { AssetSheet } from "./AssetSheet";
+import { ProjectGraphic } from "./ProjectGraphic";
 
 /**
  * Maps frontend-friendly asset directory names (e.g. "Characters") to the backend
@@ -159,10 +161,33 @@ export function AssetPicker({
     }
   }, [projectPath, backendType, value, playing, startPolling]);
 
-  const previewUrl = useMemo(() => {
-    if (!value || !showPreview || isAudio) return null;
-    return graphicAssetUrl(projectPath, graphicsDir, value);
-  }, [projectPath, graphicsDir, isAudio, value, showPreview]);
+  const phone = usePhoneLayout();
+  const [choosing, setChoosing] = useState(false);
+  const picture = !isAudio && showPreview && value ? `${graphicsDir}/${value}.png` : null;
+
+  // A long dropdown of file names is hard work on a phone, and says nothing about each one.
+  if (phone) {
+    return (
+      <>
+        <button type="button" className="asset-choice" aria-label={label ? `${label}: ${value || noneLabel}` : undefined}
+          disabled={loading} onClick={() => setChoosing(true)}>
+          {!isAudio && value && (
+            <span className="asset-choice-thumb"><ProjectGraphic projectPath={projectPath} path={`${graphicsDir}/${value}.png`} /></span>
+          )}
+          <span className={value ? "asset-choice-name" : "asset-choice-name is-empty"}>
+            {value || noneLabel}{value && !loading && !files.includes(value) ? " (missing)" : ""}
+          </span>
+          <span aria-hidden="true">▾</span>
+        </button>
+        {choosing && (
+          <AssetSheet title={label ?? `Choose ${isAudio ? "a sound" : "a picture"}`} projectPath={projectPath} names={files} value={value}
+            source={isAudio ? { sound: backendType } : { folder: graphicsDir }}
+            noneLabel={allowNone ? noneLabel : undefined}
+            onPick={(name) => { onChange(name); setChoosing(false); }} onClose={() => setChoosing(false)} />
+        )}
+      </>
+    );
+  }
 
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 6, flex: 1 }}>
@@ -207,7 +232,7 @@ export function AssetPicker({
         </button>
       )}
 
-      {previewUrl && (
+      {picture && (
         <div
           style={{
             width: 40, height: 40,
@@ -216,12 +241,7 @@ export function AssetPicker({
             overflow: "hidden", flexShrink: 0,
           }}
         >
-          <img
-            src={previewUrl}
-            alt={value}
-            style={{ maxWidth: 38, maxHeight: 38, objectFit: "contain", imageRendering: "pixelated" }}
-            onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
-          />
+          <ProjectGraphic projectPath={projectPath} path={picture} style={{ maxWidth: 38, maxHeight: 38 }} />
         </div>
       )}
     </div>

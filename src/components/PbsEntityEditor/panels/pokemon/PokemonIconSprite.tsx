@@ -1,5 +1,5 @@
 import { useRef, useEffect } from "react";
-import { buildAssetUrl } from "../../../../services/assetUrl";
+import { useGraphic } from "../../../../hooks/useGraphic";
 
 export function PokemonIconSprite({ projectPath, id, size = 32 }: { projectPath: string; id: string; size?: number }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -7,15 +7,23 @@ export function PokemonIconSprite({ projectPath, id, size = 32 }: { projectPath:
   const frameRef = useRef(0);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
+  const src = useGraphic(projectPath, `Pokemon/Icons/${id}.png`);
+
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
+    // A list row is reused for another species, so never leave the old one showing.
+    imgRef.current = null;
+    frameRef.current = 0;
+    ctx.clearRect(0, 0, size, size);
+    if (!src) return;
+
     let cancelled = false;
     const img = new Image();
-    img.src = buildAssetUrl(`${projectPath}/Graphics/Pokemon/Icons/${id}.png`);
+    img.src = src;
 
     const draw = (frame: number) => {
       if (!imgRef.current) return;
@@ -53,7 +61,7 @@ export function PokemonIconSprite({ projectPath, id, size = 32 }: { projectPath:
       img.onerror = null;
       if (timerRef.current) { clearInterval(timerRef.current); timerRef.current = null; }
     };
-  }, [projectPath, id, size]);
+  }, [src, size]);
 
   return (
     <canvas

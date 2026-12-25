@@ -5,8 +5,11 @@ import { useEditorRegistration } from "../../../context/ProjectSaveContext";
 import { useDatabaseNames } from "../DatabaseContext";
 import { AssetPicker, AudioAssetPicker } from "../controls/AssetPicker";
 import { IdSelect } from "../controls/IdSelect";
+import { NameList } from "../controls/NameList";
+import { MapPositionSheet } from "../../EventEditor/MapPositionSheet";
+import type { MapInfo } from "../../../types";
 
-interface Props { projectPath: string }
+interface Props { projectPath: string; mapInfos?: Record<number, MapInfo> }
 
 function AudioField({ label, audio, audioType, projectPath, onChange }: {
   label: string;
@@ -16,26 +19,25 @@ function AudioField({ label, audio, audioType, projectPath, onChange }: {
   onChange: (a: RpgAudioFile) => void;
 }) {
   return (
-    <div className="db-field">
+    <div className="db-field db-audio">
       <span className="db-field-label wide">{label}</span>
-      <div style={{ display: "flex", alignItems: "center", gap: 4, flex: 1 }}>
-        <div style={{ flex: 1 }}>
-          <AudioAssetPicker projectPath={projectPath} assetType={audioType} value={audio.name} onChange={name => onChange({ ...audio, name })} />
-        </div>
-        <input type="number" style={{ width: 44, textAlign: "center" }} value={audio.volume} min={0} max={100} title="Volume" onChange={e => onChange({ ...audio, volume: +e.target.value })} />
-        <input type="number" style={{ width: 44, textAlign: "center" }} value={audio.pitch} min={50} max={150} title="Pitch" onChange={e => onChange({ ...audio, pitch: +e.target.value })} />
+      <div className="db-audio-file">
+        <AudioAssetPicker projectPath={projectPath} assetType={audioType} label={label} value={audio.name} onChange={name => onChange({ ...audio, name })} />
       </div>
+      <label><span>Volume</span><input type="number" value={audio.volume} min={0} max={100} title="Volume" onChange={e => onChange({ ...audio, volume: +e.target.value })} /></label>
+      <label><span>Pitch</span><input type="number" value={audio.pitch} min={50} max={150} title="Pitch" onChange={e => onChange({ ...audio, pitch: +e.target.value })} /></label>
     </div>
   );
 }
 
-export function SystemTab({ projectPath }: Props) {
+export function SystemTab({ projectPath, mapInfos }: Props) {
   const [sys, setSys] = useState<RpgSystemData | null>(null);
   const [dirty, setDirty] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const pathRef = useRef(projectPath);
   const snapshotRef = useRef<RpgSystemData | null>(null);
+  const [placing, setPlacing] = useState(false);
   const names = useDatabaseNames();
 
   useEffect(() => {
@@ -139,173 +141,116 @@ export function SystemTab({ projectPath }: Props) {
   if (error && !sys) return <div className="db-loading" style={{ color: "var(--color-red)" }}>{error}</div>;
   if (!sys) return <div className="db-loading">No system data</div>;
 
-  const switchCount = Math.max(0, sys.switches.length - 1); // exclude index 0
-  const variableCount = Math.max(0, sys.variables.length - 1);
+  const audio = (label: string, key: keyof RpgSystemData, audioType: string) => (
+    <AudioField key={key} label={label} audio={sys[key] as RpgAudioFile} audioType={audioType} projectPath={projectPath}
+      onChange={(value) => uAudio(key, value)} />
+  );
+  const graphic = (label: string, assetType: string, key: "windowskin_name" | "title_name" | "gameover_name" | "battle_transition" | "battleback_name" | "battler_name") => (
+    <div className="db-field"><span className="db-field-label wide">{label}</span>
+      <AssetPicker projectPath={projectPath} assetType={assetType} value={sys[key]} onChange={(name) => u({ [key]: name })} /></div>
+  );
+  const maps = Object.entries(mapInfos ?? {}).map(([id, info]) => ({ id: Number(id), name: info.name })).sort((a, b) => a.id - b.id);
 
   return (
-    <>
-      <div className="db-content">
-        <div className="db-detail-panel" style={{ maxWidth: "100%" }}>
+    <div className="db-content">
+      <div className="db-detail-panel" style={{ maxWidth: "100%" }}>
+        <div className="db-columns">
+          <div className="db-column">
+            <div className="db-section">
+              <div className="db-section-title">Where the game starts</div>
+              <div className="db-field"><span className="db-field-label wide">Map</span>
+                <select aria-label="Starting map" value={sys.start_map_id} onChange={(e) => u({ start_map_id: +e.target.value })}>
+                  {!maps.some((map) => map.id === sys.start_map_id) && <option value={sys.start_map_id}>Map {sys.start_map_id} (missing)</option>}
+                  {maps.map((map) => <option key={map.id} value={map.id}>{String(map.id).padStart(3, "0")}: {map.name}</option>)}
+                </select>
+              </div>
+              <div className="db-field"><span className="db-field-label wide">X</span><input type="number" aria-label="Starting X" value={sys.start_x} min={0} onChange={(e) => u({ start_x: +e.target.value })} /></div>
+              <div className="db-field"><span className="db-field-label wide">Y</span><input type="number" aria-label="Starting Y" value={sys.start_y} min={0} onChange={(e) => u({ start_y: +e.target.value })} /></div>
+              <button type="button" className="db-wide-button" onClick={() => setPlacing(true)}>Choose on the map…</button>
+            </div>
+            <div className="db-section">
+              <div className="db-section-title">Music</div>
+              {audio("Title screen", "title_bgm", "BGM")}
+              {audio("Battle", "battle_bgm", "BGM")}
+              {audio("Battle won", "battle_end_me", "ME")}
+            </div>
+          </div>
+          <div className="db-column">
+            <div className="db-section">
+              <div className="db-section-title">Sounds and windows</div>
+              {audio("Cursor", "cursor_se", "SE")}
+              {audio("Decision", "decision_se", "SE")}
+              {audio("Cancel", "cancel_se", "SE")}
+              {audio("Buzzer", "buzzer_se", "SE")}
+              {graphic("Windowskin", "Windowskins", "windowskin_name")}
+            </div>
+          </div>
+        </div>
+
+        <NameList what="Switch" plural="Switches" names={sys.switches} onRename={updateSwitchName} onCount={changeSwitchCount} />
+        <NameList what="Variable" plural="Variables" names={sys.variables} onRename={updateVariableName} onCount={changeVariableCount} />
+
+        <details className="db-unused">
+          <summary>Not used by Essentials</summary>
+          <p>RPG Maker XP keeps these, but Essentials games ignore them.</p>
           <div className="db-columns">
             <div className="db-column">
               <div className="db-section">
                 <div className="db-section-title">Graphics</div>
-                <div className="db-field"><span className="db-field-label wide">Windowskin</span><AssetPicker projectPath={projectPath} assetType="Windowskins" value={sys.windowskin_name} onChange={v => u({ windowskin_name: v })} /></div>
-                <div className="db-field"><span className="db-field-label wide">Title Screen</span><AssetPicker projectPath={projectPath} assetType="Titles" value={sys.title_name} onChange={v => u({ title_name: v })} /></div>
-                <div className="db-field"><span className="db-field-label wide">Game Over</span><AssetPicker projectPath={projectPath} assetType="Gameovers" value={sys.gameover_name} onChange={v => u({ gameover_name: v })} /></div>
-                <div className="db-field"><span className="db-field-label wide">Battle Transition</span><AssetPicker projectPath={projectPath} assetType="Transitions" value={sys.battle_transition} onChange={v => u({ battle_transition: v })} /></div>
-                <div className="db-field"><span className="db-field-label wide">Battleback</span><AssetPicker projectPath={projectPath} assetType="Battlebacks" value={sys.battleback_name} onChange={v => u({ battleback_name: v })} /></div>
-                <div className="db-field"><span className="db-field-label wide">Battler Graphic</span><AssetPicker projectPath={projectPath} assetType="Battlers" value={sys.battler_name} onChange={v => u({ battler_name: v })} /></div>
-                <div className="db-field"><span className="db-field-label wide">Battler Hue</span><input type="number" value={sys.battler_hue} min={0} max={360} onChange={e => u({ battler_hue: +e.target.value })} /></div>
-              </div>
-              <div className="db-section">
-                <div className="db-section-title">Starting Position</div>
-                <div className="db-field"><span className="db-field-label wide">Map ID</span><input type="number" value={sys.start_map_id} min={1} onChange={e => u({ start_map_id: +e.target.value })} /></div>
-                <div className="db-field"><span className="db-field-label wide">X</span><input type="number" value={sys.start_x} min={0} onChange={e => u({ start_x: +e.target.value })} /></div>
-                <div className="db-field"><span className="db-field-label wide">Y</span><input type="number" value={sys.start_y} min={0} onChange={e => u({ start_y: +e.target.value })} /></div>
+                {graphic("Title Screen", "Titles", "title_name")}
+                {graphic("Game Over", "Gameovers", "gameover_name")}
+                {graphic("Battle Transition", "Transitions", "battle_transition")}
+                {graphic("Battleback", "Battlebacks", "battleback_name")}
+                {graphic("Battler Graphic", "Battlers", "battler_name")}
+                <div className="db-field"><span className="db-field-label wide">Battler Hue</span><input type="number" value={sys.battler_hue} min={0} max={360} onChange={(e) => u({ battler_hue: +e.target.value })} /></div>
               </div>
               <div className="db-section">
                 <div className="db-section-title">Party Members</div>
-                <div className="db-sublist" style={{ maxHeight: 150 }}>
-                  {sys.party_members.map((actorId, idx) => (
-                    <div key={idx} style={{ display: "flex", alignItems: "center", gap: 4, padding: "2px 4px", borderBottom: "1px solid var(--color-mantle)" }}>
-                      <span style={{ fontSize: 10, color: "var(--color-overlay0)", width: 16, textAlign: "right" }}>{idx + 1}.</span>
-                      <div style={{ flex: 1 }}>
-                        <IdSelect value={actorId} entries={names.actors} onChange={id => updatePartyMember(idx, id)} />
-                      </div>
-                      <button
-                        onClick={() => removePartyMember(idx)}
-                        style={{ padding: "1px 6px", fontSize: 10, background: "var(--color-surface0)", color: "var(--color-red)", border: "1px solid var(--color-surface1)", borderRadius: 2, cursor: "pointer" }}
-                      >×</button>
-                    </div>
-                  ))}
-                  {sys.party_members.length === 0 && <div style={{ padding: 4, fontSize: 11, color: "var(--color-overlay0)" }}>No party members</div>}
-                </div>
-                <div className="db-sublist-toolbar">
-                  <button onClick={addPartyMember}>+ Add Member</button>
-                </div>
+                {sys.party_members.map((actorId, idx) => (
+                  <div key={idx} className="db-field">
+                    <IdSelect value={actorId} entries={names.actors} onChange={(id) => updatePartyMember(idx, id)} />
+                    <button type="button" className="db-row-remove" aria-label={`Remove party member ${idx + 1}`} onClick={() => removePartyMember(idx)}>×</button>
+                  </div>
+                ))}
+                <button type="button" className="db-wide-button" onClick={addPartyMember}>+ Add Member</button>
               </div>
               <div className="db-section">
-                <div className="db-section-title">Test</div>
-                <div className="db-field"><span className="db-field-label wide">Test Troop ID</span><input type="number" value={sys.test_troop_id} min={1} onChange={e => u({ test_troop_id: +e.target.value })} /></div>
-                <div style={{ fontSize: 11, color: "var(--color-overlay0)" }}>{sys.test_battlers.length} test battler(s)</div>
+                <div className="db-section-title">Battle Test</div>
+                <div className="db-field"><span className="db-field-label wide">Test Troop ID</span><input type="number" value={sys.test_troop_id} min={1} onChange={(e) => u({ test_troop_id: +e.target.value })} /></div>
               </div>
             </div>
             <div className="db-column">
               <div className="db-section">
-                <div className="db-section-title">BGM / ME</div>
-                <AudioField label="Title BGM" audio={sys.title_bgm} audioType="BGM" projectPath={projectPath} onChange={a => uAudio("title_bgm", a)} />
-                <AudioField label="Battle BGM" audio={sys.battle_bgm} audioType="BGM" projectPath={projectPath} onChange={a => uAudio("battle_bgm", a)} />
-                <AudioField label="Battle End ME" audio={sys.battle_end_me} audioType="ME" projectPath={projectPath} onChange={a => uAudio("battle_end_me", a)} />
-                <AudioField label="Game Over ME" audio={sys.gameover_me} audioType="ME" projectPath={projectPath} onChange={a => uAudio("gameover_me", a)} />
-              </div>
-              <div className="db-section">
-                <div className="db-section-title">Sound Effects</div>
-                <AudioField label="Cursor SE" audio={sys.cursor_se} audioType="SE" projectPath={projectPath} onChange={a => uAudio("cursor_se", a)} />
-                <AudioField label="Decision SE" audio={sys.decision_se} audioType="SE" projectPath={projectPath} onChange={a => uAudio("decision_se", a)} />
-                <AudioField label="Cancel SE" audio={sys.cancel_se} audioType="SE" projectPath={projectPath} onChange={a => uAudio("cancel_se", a)} />
-                <AudioField label="Buzzer SE" audio={sys.buzzer_se} audioType="SE" projectPath={projectPath} onChange={a => uAudio("buzzer_se", a)} />
-                <AudioField label="Equip SE" audio={sys.equip_se} audioType="SE" projectPath={projectPath} onChange={a => uAudio("equip_se", a)} />
-                <AudioField label="Shop SE" audio={sys.shop_se} audioType="SE" projectPath={projectPath} onChange={a => uAudio("shop_se", a)} />
-                <AudioField label="Save SE" audio={sys.save_se} audioType="SE" projectPath={projectPath} onChange={a => uAudio("save_se", a)} />
-                <AudioField label="Load SE" audio={sys.load_se} audioType="SE" projectPath={projectPath} onChange={a => uAudio("load_se", a)} />
-                <AudioField label="Battle Start SE" audio={sys.battle_start_se} audioType="SE" projectPath={projectPath} onChange={a => uAudio("battle_start_se", a)} />
-                <AudioField label="Escape SE" audio={sys.escape_se} audioType="SE" projectPath={projectPath} onChange={a => uAudio("escape_se", a)} />
-                <AudioField label="Actor Collapse" audio={sys.actor_collapse_se} audioType="SE" projectPath={projectPath} onChange={a => uAudio("actor_collapse_se", a)} />
-                <AudioField label="Enemy Collapse" audio={sys.enemy_collapse_se} audioType="SE" projectPath={projectPath} onChange={a => uAudio("enemy_collapse_se", a)} />
+                <div className="db-section-title">Sounds</div>
+                {audio("Game Over ME", "gameover_me", "ME")}
+                {audio("Equip SE", "equip_se", "SE")}
+                {audio("Shop SE", "shop_se", "SE")}
+                {audio("Save SE", "save_se", "SE")}
+                {audio("Load SE", "load_se", "SE")}
+                {audio("Battle Start SE", "battle_start_se", "SE")}
+                {audio("Escape SE", "escape_se", "SE")}
+                {audio("Actor Collapse", "actor_collapse_se", "SE")}
+                {audio("Enemy Collapse", "enemy_collapse_se", "SE")}
               </div>
               <div className="db-section">
                 <div className="db-section-title">Vocabulary</div>
                 {Object.entries(sys.words).map(([key, val]) => (
                   <div key={key} className="db-field">
                     <span className="db-field-label wide">{key}</span>
-                    <input type="text" value={val} onChange={ev => u({ words: { ...sys.words, [key]: ev.target.value } })} />
+                    <input type="text" aria-label={key} value={val} onChange={(e) => u({ words: { ...sys.words, [key]: e.target.value } })} />
                   </div>
                 ))}
               </div>
             </div>
           </div>
-
-          {/* Switches & Variables — full-width row below the two-column layout */}
-          <div style={{ display: "flex", gap: 16, marginTop: 12 }}>
-            {/* Switches */}
-            <div className="db-section" style={{ flex: 1, minWidth: 0 }}>
-              <div className="db-section-title" style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                <span>Switches ({switchCount})</span>
-                <div style={{ display: "flex", gap: 4, alignItems: "center" }}>
-                  <span style={{ fontSize: 10, color: "var(--color-overlay0)" }}>Max:</span>
-                  <input
-                    type="number"
-                    value={switchCount}
-                    min={1}
-                    max={5000}
-                    style={{ width: 56, textAlign: "center", fontSize: 10 }}
-                    onChange={e => changeSwitchCount(Math.max(1, Math.min(5000, +e.target.value)))}
-                  />
-                </div>
-              </div>
-              <div className="db-sublist" style={{ maxHeight: 280, overflow: "auto" }}>
-                {sys.switches.map((name, i) => {
-                  if (i === 0) return null;
-                  return (
-                    <div key={i} style={{ display: "flex", alignItems: "center", gap: 4, padding: "1px 4px", borderBottom: "1px solid var(--color-mantle)" }}>
-                      <span style={{ fontSize: 10, color: "var(--color-overlay0)", width: 38, textAlign: "right", flexShrink: 0 }}>
-                        [{String(i).padStart(4, "0")}]
-                      </span>
-                      <input
-                        type="text"
-                        value={name}
-                        placeholder={`Switch ${i}`}
-                        style={{ flex: 1, minWidth: 0, fontSize: 11, background: "var(--color-base)", color: "var(--color-text)", border: "1px solid var(--color-surface0)", borderRadius: 2, padding: "2px 4px" }}
-                        onChange={e => updateSwitchName(i, e.target.value)}
-                      />
-                    </div>
-                  );
-                })}
-                {switchCount === 0 && <div style={{ padding: 4, fontSize: 11, color: "var(--color-overlay0)" }}>No switches</div>}
-              </div>
-            </div>
-
-            {/* Variables */}
-            <div className="db-section" style={{ flex: 1, minWidth: 0 }}>
-              <div className="db-section-title" style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                <span>Variables ({variableCount})</span>
-                <div style={{ display: "flex", gap: 4, alignItems: "center" }}>
-                  <span style={{ fontSize: 10, color: "var(--color-overlay0)" }}>Max:</span>
-                  <input
-                    type="number"
-                    value={variableCount}
-                    min={1}
-                    max={5000}
-                    style={{ width: 56, textAlign: "center", fontSize: 10 }}
-                    onChange={e => changeVariableCount(Math.max(1, Math.min(5000, +e.target.value)))}
-                  />
-                </div>
-              </div>
-              <div className="db-sublist" style={{ maxHeight: 280, overflow: "auto" }}>
-                {sys.variables.map((name, i) => {
-                  if (i === 0) return null;
-                  return (
-                    <div key={i} style={{ display: "flex", alignItems: "center", gap: 4, padding: "1px 4px", borderBottom: "1px solid var(--color-mantle)" }}>
-                      <span style={{ fontSize: 10, color: "var(--color-overlay0)", width: 38, textAlign: "right", flexShrink: 0 }}>
-                        [{String(i).padStart(4, "0")}]
-                      </span>
-                      <input
-                        type="text"
-                        value={name}
-                        placeholder={`Variable ${i}`}
-                        style={{ flex: 1, minWidth: 0, fontSize: 11, background: "var(--color-base)", color: "var(--color-text)", border: "1px solid var(--color-surface0)", borderRadius: 2, padding: "2px 4px" }}
-                        onChange={e => updateVariableName(i, e.target.value)}
-                      />
-                    </div>
-                  );
-                })}
-                {variableCount === 0 && <div style={{ padding: 4, fontSize: 11, color: "var(--color-overlay0)" }}>No variables</div>}
-              </div>
-            </div>
-          </div>
-        </div>
+        </details>
       </div>
-    </>
+      {placing && (
+        <MapPositionSheet projectPath={projectPath} mapInfos={mapInfos}
+          start={{ mapId: sys.start_map_id, x: sys.start_x, y: sys.start_y }}
+          onPick={({ mapId, x, y }) => { u({ start_map_id: mapId, start_x: x, start_y: y }); setPlacing(false); }}
+          onClose={() => setPlacing(false)} />
+      )}
+    </div>
   );
 }

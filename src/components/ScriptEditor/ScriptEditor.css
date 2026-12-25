@@ -334,3 +334,8 @@
 .script-list-search { min-width: 0; margin: 4px 6px; padding: 4px 8px; border: 1px solid var(--color-surface1); border-radius: 4px; background: var(--color-base); color: var(--color-text); font: inherit; }
 .script-list-title { flex: 1; min-width: 0; }
 .script-list-more { display: none; }
+
+.script-sheet-actions { display: flex; flex-direction: column; }
+.script-sheet-actions button { min-height: 52px; border: 0; background: transparent; color: var(--color-text); font-size: 17px; text-align: left; }
+.script-sheet-actions button.danger { color: var(--color-danger); }
+.script-sheet-actions hr { width: 100%; margin: 4px 0; border: 0; border-top: 1px solid var(--color-surface0); }

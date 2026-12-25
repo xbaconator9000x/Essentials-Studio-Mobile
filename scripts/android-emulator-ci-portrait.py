@@ -161,8 +161,8 @@ def focused_anr_owner(window_dump: str) -> str | None:
     return match.group(1) if match else None
 
 
-def recover_pixel_launcher_anr() -> bool:
-    """Tap Wait ONLY for the Android system Pixel Launcher, never our app."""
+def recover_pixel_launcher_anr(press: str = "Wait") -> bool:
+    """Answer the box ONLY for the Android system Pixel Launcher, never our app."""
     try:
         nodes = ui_nodes("system-launcher-anr")
         title = " ".join(label(n) for n in nodes).casefold()
@@ -173,12 +173,12 @@ def recover_pixel_launcher_anr() -> bool:
             "com.google.android.apps.nexuslauncher isn’t responding",
         )):
             return False
-        wait_control = next((n for n in nodes if label(n).strip().casefold() == "wait"
-                             and locate([n], "Wait")), None)
-        if wait_control is None:
+        control = next((n for n in nodes if label(n).strip().casefold() == press.casefold()
+                        and locate([n], press)), None)
+        if control is None:
             return False
-        tap(locate([wait_control], "Wait"))
-        print("Recovered unrelated Pixel Launcher ANR via its explicit Wait action.", flush=True)
+        tap(locate([control], press))
+        print(f"Answered the unrelated Pixel Launcher ANR with {press}.", flush=True)
         time.sleep(6)
         return True
     except (RuntimeError, ET.ParseError, subprocess.TimeoutExpired) as error:
@@ -202,7 +202,8 @@ def launch(package: str) -> None:
             if owner == package:
                 raise AssertionError("Emulator reported a genuine Essentials Studio application ANR")
             if owner == "com.google.android.apps.nexuslauncher" and waits < 5:
-                if recover_pixel_launcher_anr():
+                # The home screen isn't being tested. If waiting doesn't help, close it.
+                if recover_pixel_launcher_anr("Wait" if waits < 2 else "Close app"):
                     waits += 1
                     continue
             if owner and owner != package:
@@ -443,7 +444,7 @@ def native_map_edit_and_save(package: str) -> dict[str, object]:
         if any("Save all failed" in value for value in texts):
             raise AssertionError(f"Native Save All failed: {texts[-12:]!r}")
         if (not has_unsaved_map(nodes, package)
-                and any("All registered editor changes were saved" in value
+                and any("All changes saved" in value
                         for value in texts)):
             saved = True
             break
@@ -794,6 +795,13 @@ if __name__ == "__main__":
             (EVIDENCE / "final-logcat.txt").write_bytes(
                 adb("logcat", "-d", "-v", "threadtime", timeout=45, check=False).stdout
             )
+        except Exception:
+            pass
+        try:
+            # Where every thread was stuck, if Android decided an app had stopped responding.
+            stuck = adb("shell", "dumpsys", "dropbox", "--print", "data_app_anr", timeout=45, check=False).stdout
+            if b"main" in stuck:
+                (EVIDENCE / "app-not-responding.txt").write_bytes(stuck)
         except Exception:
             pass
         try:

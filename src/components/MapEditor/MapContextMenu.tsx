@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import type { Dispatch, SetStateAction } from "react";
+import { useBackToClose } from "../../hooks/useBackToClose";
 
 interface ContextMenuState {
   x: number; // screen x
@@ -39,6 +40,8 @@ export function MapContextMenu({
   // completion must not dismiss a context menu opened in the next map.
   const closeThisMenu = () =>
     setContextMenu((current) => current === contextMenu ? null : current);
+
+  useBackToClose(() => { if (!pendingRef.current) closeThisMenu(); });
 
   const runNativeAction = async (label: string, action: () => Promise<void>) => {
     if (pendingRef.current) return;

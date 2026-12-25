@@ -19,7 +19,6 @@ import {
   saveSystemData,
   loadEvent,
   pasteClipboardEvent,
-  launchGame,
 } from "./services/tauriApi";
 import { loadAllTilesetImages, clearImageCache } from "./services/imageLoader";
 import {
@@ -46,7 +45,7 @@ import {
   rememberRecentProjectPath,
 } from "./services/recentProject";
 import { installEditorBackHandler } from "./services/editorBackNavigation";
-import { runBackHandler } from "./services/backStack";
+import { hasBackHandler, runBackHandler } from "./services/backStack";
 import { ErrorBoundary } from "./components/shared/ErrorBoundary";
 import { MobileProjectHome } from "./components/MobileProjectHome";
 import { MapThumbnailStore } from "./services/mapThumbnails";
@@ -59,6 +58,7 @@ import { MapTreePanel } from "./components/MapTree/MapTreePanel";
 import { MapEditor } from "./components/MapEditor/MapEditor";
 import { TilesetPalette } from "./components/TilesetPalette/TilesetPalette";
 import { ProjectTools, type ProjectToolsTab } from "./components/ProjectTools";
+import { isNativeApp, isWebApp } from "./services/runtime";
 import { MobileSettings } from "./components/MobileSettings";
 import { StoredProjects } from "./components/StoredProjects";
 import { TextPrompt } from "./components/shared/TextPrompt";
@@ -119,14 +119,14 @@ async function showFolderPicker(): Promise<string | null> {
  */
 function AppContent() {
   const { saveAll, dirtyCount, dirtyIds, hasUnsavedEdits, updateDirty } = useProjectSave();
-  const canOpenProjectFolder = supportsDirectProjectFolderOpen(navigator.userAgent);
-  const isAndroid = !canOpenProjectFolder;
+  const canOpenProjectFolder = supportsDirectProjectFolderOpen(navigator.userAgent, isWebApp);
+  const isAndroid = !canOpenProjectFolder && !isWebApp;
   useEffect(() => {
     // Android 15 draws the WebView edge to edge, under the status bar. Mark the
     // platform so CSS can keep the top bar out of the status bar's touch area.
     document.documentElement.classList.toggle("platform-android", isAndroid);
   }, [isAndroid]);
-  const isBrowserDev = !("__TAURI_INTERNALS__" in window) && Boolean(import.meta.env.VITE_BROWSER_BACKEND_URL);
+  const isBrowserDev = !isNativeApp() && Boolean(import.meta.env.VITE_BROWSER_BACKEND_URL);
   const [mobileLayout, setMobileLayout] = useState(
     () => typeof window.matchMedia === "function" && window.matchMedia(MOBILE_LAYOUT_QUERY).matches,
   );
@@ -298,7 +298,7 @@ function AppContent() {
     const sentinel = { essentialsStudioBack: true };
     const hasBackLayer = () => {
       const state = mobileBackState.current;
-      return Boolean(
+      return hasBackHandler() || Boolean(
         state.editingEvent || state.showDatabase || state.showScripts || state.showPbs ||
         state.showSprites || state.propsMapId !== null || state.createMapParentId !== null ||
         state.toolsTab !== null || state.renamingMap !== null ||
@@ -316,9 +316,18 @@ function AppContent() {
         cancelable: true,
       }));
     };
-    window.history.pushState(sentinel, "", window.location.href);
+    // Back on the home screen uses the entry up. Put it back at the next tap, or
+    // Back would leave the app from whatever that tap opens.
+    const arm = () => {
+      if (!window.history.state?.essentialsStudioBack) window.history.pushState(sentinel, "", window.location.href);
+    };
+    arm();
     window.addEventListener("popstate", handleBack);
-    return () => window.removeEventListener("popstate", handleBack);
+    window.addEventListener("click", arm, true);
+    return () => {
+      window.removeEventListener("popstate", handleBack);
+      window.removeEventListener("click", arm, true);
+    };
   }, [activeProjectPath, mobileLayout]);
 
   useEffect(() => {
@@ -600,7 +609,7 @@ function AppContent() {
 
   const handleBrowseProject = useCallback(async () => {
     if (!canOpenProjectFolder) {
-      setArchiveOutcome("On Android, import an Essentials project ZIP instead of opening a folder.");
+      setArchiveOutcome("Import a ZIP of your project instead of opening a folder.");
       return;
     }
     try {
@@ -673,7 +682,7 @@ function AppContent() {
         // This does not grant filesystem access or bypass the SAF picker.
       }), 120_000);
       if (selected === null) {
-        setArchiveOutcome("Project ZIP import cancelled. No project was imported.");
+        setArchiveOutcome("Import cancelled.");
         return;
       }
       console.info("[android-import] document picker returned a selection");
@@ -715,10 +724,10 @@ function AppContent() {
       await saveAllWithLock();
       await new Promise<void>(resolve => setTimeout(resolve, 0));
       setArchiveOutcome(hasUnsavedEdits()
-        ? "Save completed, but unsaved editor changes remain."
+        ? "Saved, but something changed while saving. Save again to keep it."
         : hadUnsavedEdits
-          ? "All registered editor changes were saved to the working project. The imported source ZIP is unchanged; export a new ZIP to share your edits."
-          : "No unsaved editor changes were registered; nothing to save. Events saved with Save & close are already in the working project.");
+          ? "All changes saved. Export a ZIP to use them in RPG Maker XP."
+          : "Nothing to save. Everything is already saved.");
     } catch (err) {
       setError(`Save all failed: ${String(err)}`);
     }
@@ -735,7 +744,7 @@ function AppContent() {
     setError(null);
     try {
       if (hasUnsavedEdits()) {
-        setArchiveOutcome("Saving pending map, event, script and PBS edits before export...");
+        setArchiveOutcome("Saving your changes before exporting…");
         await saveAll();
         // Dirty editor registration is effect-driven. Do not export until it
         // has settled, and fail closed if any edit arrived during the save.
@@ -756,16 +765,16 @@ function AppContent() {
       const outcome = await exportProjectZip(active.path, active.name, (percent) => {
         setArchiveProgress(percent);
         if (percent === 20) {
-          setArchiveOutcome("Waiting for Android to return the selected export destination...");
+          setArchiveOutcome("Choose where to save the ZIP.");
         } else if (percent === 95) {
-          setArchiveOutcome("Writing and byte-verifying the selected Android document...");
+          setArchiveOutcome("Writing the ZIP and checking it…");
         }
       });
       setArchiveOutcome(outcome === "saved"
-        ? "ZIP saved to the selected Android document and byte-verified."
+        ? "ZIP saved and checked."
         : outcome === "cancelled"
-          ? "ZIP export cancelled. No destination document was written."
-          : "ZIP share/download requested. Verify the file in the destination app.");
+          ? "Export cancelled. No ZIP was saved."
+          : isWebApp ? "ZIP sent to your downloads." : "ZIP ready. Check that it arrived where you sent it.");
     } catch (err) {
       setArchiveOutcome(null);
       setError(`Project ZIP export failed: ${String(err)}`);
@@ -1134,15 +1143,13 @@ function AppContent() {
     }
   }, [clipboardEvent]);
 
-  const handleLaunchGame = useCallback(async () => {
-    const proj = projectRef.current;
-    if (!proj) return;
-    try {
-      await launchGame(proj.path);
-    } catch (err) {
-      setError(`Launch failed: ${err}`);
-    }
-  }, []);
+  // A browser tab can be closed by accident, so ask before unsaved work is lost.
+  useEffect(() => {
+    if (!isWebApp || dirtyCount === 0) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirtyCount]);
 
   // Native write serialization cannot prevent in-memory edits while a ZIP
   // snapshot is assembled. Pause keyboard mutations during project operations.
@@ -1195,7 +1202,7 @@ function AppContent() {
             <header className="app-welcome-hero">
               <span className="app-welcome-mark" aria-hidden="true">ES</span>
               <h1>Essentials Studio</h1>
-              <p>Edit Pokémon Essentials projects on your phone: maps, events and sprites.</p>
+              <p>Edit Pokémon Essentials projects{canOpenProjectFolder ? "" : isWebApp ? " in your browser" : " on your phone"}: maps, events and sprites.</p>
             </header>
             {isBrowserDev ? (
               <p role="status" className="app-welcome-card">Browser ZIP import runs when launching the editor. Restart with <code>npm run dev:web -- /absolute/path/project.zip</code> to create a new safe working copy.</p>
@@ -1222,7 +1229,7 @@ function AppContent() {
               </div>
             )}
             {archiveOutcome && <p role="status" aria-live="polite" className="app-welcome-card">{archiveOutcome}</p>}
-            {lastProjectPath && (
+            {lastProjectPath && !isWebApp && (
               <button className="app-welcome-btn" onClick={() => void handleReopenLastProject()} disabled={loading}>
                 Reopen Last Project
               </button>
@@ -1245,10 +1252,10 @@ function AppContent() {
               <li><strong>Edit</strong><span>Paint maps, edit events and draw sprites with touch tools.</span></li>
               <li><strong>Export</strong><span>Save All, then export a new ZIP. Unknown files are preserved.</span></li>
             </ol>
-            {isAndroid && (
+            {(isAndroid || isWebApp) && (
               <p role="note" className="app-welcome-hint">Projects stay on this device. Nothing is uploaded.</p>
             )}
-            {!mobileLayout && (
+            {!mobileLayout && canOpenProjectFolder && (
               <p className="app-welcome-hint">
                 Select a folder containing a Game.rxproj file
                 <br />
@@ -1299,12 +1306,6 @@ function AppContent() {
           </button>
           <button className="app-titlebar-btn" onClick={() => setToolsTab("check")} disabled={loading || saving}>
             Check
-          </button>
-          <button
-            className="app-titlebar-btn app-titlebar-btn--play"
-            onClick={handleLaunchGame} disabled={loading || saving}
-          >
-            ▶ Play
           </button>
           <button className="app-titlebar-btn" onClick={() => void handleExportProjectZip()} disabled={loading || saving}>
             {dirtyCount > 0 ? "Save & Export ZIP..." : "Export ZIP..."}
@@ -1499,7 +1500,7 @@ function AppContent() {
           />
         )}
 
-        <MobileSettings projectName={project.name} appCopy={isAndroid} />
+        <MobileSettings projectName={project.name} appCopy={isAndroid || isWebApp} />
         {mobileLayout && mobileSection === "sprites" && (
           <section className="app-mobile-sprite-preview">
             <h1>Sprite tools</h1>
@@ -1560,7 +1561,7 @@ function AppContent() {
         <div className="editor-modal-overlay">
           <div className="editor-modal">
             <ErrorBoundary name="The database editor" onClose={() => setShowDatabase(false)}>
-<DatabaseEditor projectPath={project.path} initialCommonEvent={openAt.commonEvent} onClose={() => setShowDatabase(false)} />
+<DatabaseEditor projectPath={project.path} mapInfos={project.map_infos} initialCommonEvent={openAt.commonEvent} onClose={() => setShowDatabase(false)} />
 </ErrorBoundary>
           </div>
         </div>
