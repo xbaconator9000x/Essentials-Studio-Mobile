@@ -60,10 +60,10 @@ const context = {
 
 const spriteButton = () => screen.queryByRole<HTMLButtonElement>("button", { name: /^Choose sprite:/ });
 
-/** Phones show the open sprite on a button, larger screens in a list. */
+/** Waits for a sprite to be open and loaded. Phones show it on a button, larger screens in a list. */
 async function showsSprite(name: string) {
   await waitFor(() => expect(screen.queryAllByDisplayValue(name).length > 0
-    || spriteButton()?.getAttribute("aria-label") === `Choose sprite: ${name}`).toBe(true));
+    || (spriteButton()?.getAttribute("aria-label") === `Choose sprite: ${name}` && !spriteButton()!.disabled)).toBe(true));
 }
 
 function chooseSprite(name: string) {
@@ -793,6 +793,18 @@ describe("sprite editor integration", () => {
     ));
   });
 
+  it("does not take an import until the project's sprites are listed", async () => {
+    vi.stubGlobal("matchMedia", vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })));
+    let listed!: (names: string[]) => void;
+    editorApi.listAssetFiles.mockImplementation(() => new Promise<string[]>(resolve => { listed = resolve; }));
+    renderEditor();
+    const importImage = () => screen.getByLabelText("Quick import image as sprite copy") as HTMLInputElement;
+    await waitFor(() => expect(editorApi.listAssetFiles).toHaveBeenCalled());
+    expect(importImage().disabled).toBe(true);
+    await act(async () => listed(["Guide"]));
+    await waitFor(() => expect(importImage().disabled).toBe(false));
+  });
+
   it("allows renaming an imported sprite copy from the compact toolbar", async () => {
     const importUrl = { createObjectURL: vi.fn(() => "blob:quick-collision"), revokeObjectURL: vi.fn() };
     class TestImage {
@@ -892,8 +904,6 @@ describe("sprite editor integration", () => {
     })));
     const view = renderEditor();
     await showsSprite("Guide");
-    // Its zoom is set to fit once it has loaded, which would undo the zoom set below.
-    await waitFor(() => expect(spriteButton()!.disabled).toBe(false));
     const toolbar = screen.getByRole("toolbar", { name: "Quick sprite editing" });
     const erase = screen.getByRole("button", { name: "Erase sprite pixels" });
     expect(erase.getAttribute("aria-pressed")).toBe("false");

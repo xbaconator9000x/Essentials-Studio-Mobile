@@ -1449,6 +1449,8 @@ export function SpriteEditor({ projectPath, onClose, onSaved }: Props) {
     image.src = url;
   };
 
+  // The first project sprite opens once the list arrives, and would replace an import made before then.
+  const listing = loading && listedProjectPath !== projectPath;
   const handleSpriteImport = (file?: File) => {
     if (!file) return;
     if (file.type && !file.type.startsWith("image/")) {
@@ -1681,7 +1683,7 @@ export function SpriteEditor({ projectPath, onClose, onSaved }: Props) {
                   type="file"
                   accept="image/*"
                   aria-label="Quick import image as sprite copy"
-                  disabled={dirty || saving}
+                  disabled={dirty || saving || listing}
                   onChange={(event) => {
                     const file = event.currentTarget.files?.[0];
                     event.currentTarget.value = "";
@@ -2059,7 +2061,7 @@ export function SpriteEditor({ projectPath, onClose, onSaved }: Props) {
               <input
                 type="file"
                 accept="image/*"
-                disabled={dirty || saving}
+                disabled={dirty || saving || listing}
                 onChange={(event) => {
                   const file = event.currentTarget.files?.[0];
                   event.currentTarget.value = "";
