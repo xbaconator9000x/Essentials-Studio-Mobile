@@ -62,7 +62,7 @@ const spriteButton = () => screen.queryByRole<HTMLButtonElement>("button", { nam
 
 /** Waits for a sprite to be open and loaded. Phones show it on a button, larger screens in a list. */
 async function showsSprite(name: string) {
-  await waitFor(() => expect(screen.queryAllByDisplayValue(name).length > 0
+  await waitFor(() => expect(screen.queryAllByDisplayValue(name).some(field => !(field as HTMLSelectElement).disabled)
     || (spriteButton()?.getAttribute("aria-label") === `Choose sprite: ${name}` && !spriteButton()!.disabled)).toBe(true));
 }
 
@@ -778,7 +778,7 @@ describe("sprite editor integration", () => {
     vi.stubGlobal("Image", TestImage as unknown as typeof Image);
 
     renderEditor();
-    await showsSprite("Guide");
+    await screen.findByDisplayValue("Guide"); // still loading, on purpose
     await waitFor(() => expect(editorApi.loadCharacterImage).toHaveBeenCalledTimes(1));
     fireEvent.change(screen.getByLabelText("Import image as copy"), {
       target: { files: [new File(["sprite"], "Visitor.png")] },

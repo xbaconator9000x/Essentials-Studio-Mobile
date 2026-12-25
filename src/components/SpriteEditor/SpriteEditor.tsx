@@ -267,15 +267,16 @@ export function SpriteEditor({ projectPath, onClose, onSaved }: Props) {
           return current && sorted.some((name) => current === `${name}_copy`)
             ? current : (source ? `${source}_copy` : "");
         });
+        // Still loading otherwise: the chosen sprite opens next. Saying "ready" in
+        // between would let a tap or zoom through, only for the sprite to undo it.
+        if (!sorted.length) setLoading(false);
       })
       .catch((cause) => {
         if (cancelled) return;
         setSelectedName("");
         setTargetName("");
         setError(`Could not list character graphics: ${cause}`);
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
+        setLoading(false);
       });
     return () => { cancelled = true; };
   }, [projectPath, updateDirty]);
