@@ -69,6 +69,7 @@ import { MapPropertiesDialog } from "./components/MapProperties/MapPropertiesDia
 import { CreateMapDialog } from "./components/MapProperties/CreateMapDialog";
 import { ScriptEditor } from "./components/ScriptEditor/ScriptEditor";
 import { DatabaseEditor } from "./components/DatabaseEditor/DatabaseEditor";
+import { WalkTest, type WalkStart } from "./components/WalkTest/WalkTest";
 import { PbsEntityEditor } from "./components/PbsEntityEditor/PbsEntityEditor";
 import { SpriteEditor } from "./components/SpriteEditor/SpriteEditor";
 import { buildPbsIndex, type PbsIndex } from "./services/pbsIndex";
@@ -885,6 +886,7 @@ function AppContent() {
     setEditingEvent({ eventId, eventName });
   }, []);
 
+  const [walking, setWalking] = useState<WalkStart | null>(null);
   const openDatabase = () => { setOpenAt({}); setShowDatabase(true); };
   const openScripts = () => { setOpenAt({}); setShowScripts(true); };
   const openPbs = () => { setOpenAt({}); setShowPbs(true); };
@@ -1401,6 +1403,7 @@ function AppContent() {
               unsaved={describeUnsaved(dirtyIds, (id) => project.map_infos[id]?.name ?? `map ${id}`)}
               busy={loading || saving}
               onContinue={() => setMobileSection("maps")}
+              onWalkTest={() => setWalking("beginning")}
               onSave={() => void handleSaveAll()}
               onOpenPbs={() => openPbs()}
               onOpenDatabase={() => openDatabase()}
@@ -1474,7 +1477,8 @@ function AppContent() {
             return next;
           })}
           graphicsRevision={graphicsRevision}
-          shortcutsDisabled={Boolean(mobileLayout && !mobileEditEnabled || editingEvent || showDatabase || showScripts || showPbs || propsMapId !== null || createMapParentId !== null || loading || saving)}
+          shortcutsDisabled={Boolean(mobileLayout && !mobileEditEnabled || editingEvent || walking || showDatabase || showScripts || showPbs || propsMapId !== null || createMapParentId !== null || loading || saving)}
+          onWalkTest={(x, y) => { if (currentMapId !== null) setWalking({ mapId: currentMapId, x, y }); }}
           onMapDirty={handleMapDirty}
           onOpenEvent={mobileLayout && !mobileEditEnabled ? undefined : handleOpenEvent}
           onCreateEvent={mobileLayout && !mobileEditEnabled ? undefined : handleCreateEvent}
@@ -1606,6 +1610,28 @@ function AppContent() {
           onSaved={() => setGraphicsRevision((revision) => revision + 1)}
         />
 </ErrorBoundary>
+      )}
+
+      {walking && (
+        <ErrorBoundary name="The walk test" onClose={() => setWalking(null)}>
+          <WalkTest
+            projectPath={project.path}
+            mapInfos={project.map_infos}
+            edited={mapData}
+            start={walking}
+            onClose={() => setWalking(null)}
+            onEditMap={(mapId) => {
+              setWalking(null);
+              setMobileSection("maps");
+              if (mapId !== currentMapId) void handleSelectMap(mapId);
+            }}
+            onEditEvent={(mapId, eventId, eventName) => {
+              setWalking(null);
+              setMobileSection("maps");
+              void goTo({ type: "event", mapId, eventId, eventName, page: 0, command: 0 } as Target);
+            }}
+          />
+        </ErrorBoundary>
       )}
 
       {/* Event editor modal */}

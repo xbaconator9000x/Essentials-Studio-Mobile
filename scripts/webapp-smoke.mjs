@@ -81,6 +81,27 @@ try {
   await page.goBack();
   await page.locator(".db-editor").waitFor({ state: "hidden" });
 
+  // A walk test opens on the map, answers to the pad, and closes with Back. The export below shows it changed nothing.
+  await button("Maps").click();
+  await button("Walk test").click();
+  const walk = page.getByRole("dialog", { name: "Walk test" });
+  await walk.locator(".walk-pad").waitFor();
+  const place = () => walk.locator(".walk-test-where span").innerText();
+  const from = await place();
+  const pad = await walk.locator(".walk-pad-directions").boundingBox();
+  let walked = false;
+  for (const [x, y] of [[0.8, 0.5], [0.5, 0.8], [0.2, 0.5], [0.5, 0.2]]) {
+    await page.mouse.move(pad.x + pad.width * x, pad.y + pad.height * y);
+    await page.mouse.down();
+    await page.waitForTimeout(700);
+    await page.mouse.up();
+    if (walked = await place() !== from) break;
+  }
+  assert.ok(walked, `Holding the pad must walk from ${from}`);
+  await shot("walk-test");
+  await page.goBack();
+  await walk.waitFor({ state: "hidden" });
+
   const [download] = await Promise.all([page.waitForEvent("download"), button("Export project ZIP").click()]);
   const exported = join(temporary, "export.zip");
   await download.saveAs(exported);
@@ -100,7 +121,7 @@ try {
   await page.getByText("Game data").first().waitFor({ timeout: 30_000 });
   await shot("offline");
   assert.deepEqual(errors, [], "The web app must not raise uncaught errors");
-  console.log(JSON.stringify({ status: "web app import, paint, save, export, second tab and offline reopen passed", difference }));
+  console.log(JSON.stringify({ status: "web app import, paint, save, walk test, export, second tab and offline reopen passed", difference }));
 } finally {
   await context?.close();
   server.kill();

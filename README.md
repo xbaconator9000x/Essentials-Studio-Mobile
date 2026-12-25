@@ -35,6 +35,9 @@ The original RPG Maker XP editor is a 32-bit Windows app from 2004. Essentials S
 ### Map Editor
 Tile painting across 3 layers, full autotile support (all 48 patterns), pencil / rectangle / fill / eraser tools, undo/redo, zoom, pan, grid overlay. Events layer shows inline sprite previews. Right-click context menu for copying events and setting the starting position.
 
+### Walk Test
+Walk around your maps as the player without leaving the app. Doors, map edges, ledges, water, messages, choices, switches and trainers all work, and it tells you about problems it runs into, like a door to a map that does not exist. It asks you how battles went and skips scripts it does not know. Music, battles and menus are not part of it, and it never changes your project.
+
 ### Event Editor
 Every RMXP command type, organised into searchable categories. Multi-line commands (Show Text, Comment, Script) fold their continuation lines into a single editable block — just like RMXP itself presents them. A dedicated **Pokémon Essentials** category provides one-click inserts for wild battles, trainer battles, item/Pokémon gifts, badge checks, screen fades, fly destinations, and more — each pre-filled with the correct PE API call. Complex commands get rich parameter editors (conditional branches, variable control, move routes, audio, transfers). Full copy/paste/duplicate, undo/redo.
 
@@ -169,8 +172,9 @@ src-tauri/src/
 [x] Region map pin editor (drag on real map image)
 [x] Map connections — table + visual canvas diagram
 [x] Pokémon Forms (per-form types, stats, abilities, Mega Stone)
-[ ] Encounter editor — visual encounter table per map zone
-[ ] Playtest launcher
+[x] Encounter editor — visual encounter table per map zone
+[x] Walk test — walk the maps as the player, with events, doors and trainers
+[ ] Playtest launcher — run the real game
 [ ] Plugin / script snippet library
 ```
 

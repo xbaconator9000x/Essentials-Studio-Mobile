@@ -83,6 +83,11 @@ export function MapPhoneControls(props: Props) {
         aria-expanded={eventListVisible} aria-controls="map-event-list" onClick={onToggleEventList}>
         <Icon><path d="M9 6h11M9 12h11M9 18h11" /><path d="M4 6h.01M4 12h.01M4 18h.01" /></Icon>
       </button>
+      {props.onWalkTest && (
+        <button type="button" className="map-phone-icon" aria-label="Walk test" title="Walk test" onClick={props.onWalkTest}>
+          <Icon><path d="M7 4.5v15l12-7.5z" /></Icon>
+        </button>
+      )}
       <button type="button" className="map-phone-icon" aria-label="View options" title="View options"
         aria-haspopup="dialog" onClick={() => setSheet("view")}>
         <Icon><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" /><circle cx="12" cy="12" r="2.8" /></Icon>

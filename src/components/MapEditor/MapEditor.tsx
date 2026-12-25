@@ -68,6 +68,7 @@ interface Props {
   /** Show the touch controls: a row of layers and a dock, in place of the full toolbar. */
   phone?: boolean;
   onStartEditing?: () => void;
+  onWalkTest?: (x: number, y: number) => void;
   onMapDirty: () => void;
   onOpenEvent?: (eventId: number, eventName: string) => void;
   onCreateEvent?: (x: number, y: number) => void;
@@ -95,6 +96,7 @@ export function MapEditor({
   readOnly = false,
   phone = false,
   onStartEditing,
+  onWalkTest,
   onMapDirty,
   onOpenEvent,
   onCreateEvent,
@@ -1437,6 +1439,11 @@ export function MapEditor({
     eventPlacementPending,
     onToggleEventPlacement: toggleEventPlacement,
     onFitMap: fitMapToViewport,
+    onWalkTest: mapData && onWalkTest ? () => {
+      const box = canvasRef.current?.getBoundingClientRect();
+      const middle = box && screenToTile(box.left + box.width / 2, box.top + box.height / 2);
+      onWalkTest(middle?.x ?? 0, middle?.y ?? 0);
+    } : undefined,
     navigatorVisible,
     onToggleNavigator: () => {
       setNavigatorVisible(value => !value);
