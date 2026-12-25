@@ -11,6 +11,7 @@ interface Props {
   busy: boolean;
   onContinue: () => void;
   onWalkTest: () => void;
+  onWorld: () => void;
   onSave: () => void;
   onOpenPbs: () => void;
   onOpenDatabase: () => void;
@@ -22,7 +23,7 @@ interface Props {
 
 /** Top of the phone project screen: back to work, and what is not saved yet. */
 export function MobileProjectHome({
-  currentMapId, currentMapName, thumbnails, unsaved, busy, onContinue, onWalkTest, onSave,
+  currentMapId, currentMapName, thumbnails, unsaved, busy, onContinue, onWalkTest, onWorld, onSave,
   onOpenPbs, onOpenDatabase, onOpenScripts, onOpenSprites, onFind, onCheck,
 }: Props) {
   const editors = [
@@ -45,10 +46,16 @@ export function MobileProjectHome({
           </span>
         </button>
       )}
-      <button type="button" className="project-home-walk" disabled={busy} onClick={onWalkTest}>
-        <span aria-hidden="true">▶</span>
-        <span><strong>Walk test</strong><small>Try the game from its starting point</small></span>
-      </button>
+      <div className="project-home-play">
+        <button type="button" className="project-home-walk" disabled={busy} onClick={onWalkTest}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z" /></svg>
+          <span><strong>Walk test</strong><small>From the start</small></span>
+        </button>
+        <button type="button" className="project-home-walk" disabled={busy} onClick={onWorld}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h8v9H3zM13 8h8v6h-8zM5 15h9v5H5z" /></svg>
+          <span><strong>World</strong><small>Maps joined up</small></span>
+        </button>
+      </div>
       {unsaved.length > 0 && (
         <div className="project-home-unsaved" role="group" aria-label="Edits not saved yet">
           <div>

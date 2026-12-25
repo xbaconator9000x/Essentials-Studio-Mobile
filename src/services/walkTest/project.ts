@@ -2,6 +2,7 @@
 import type { MapInfo, MapRenderData } from "../../types";
 import { loadAllTilesetImages, loadCharacterImage } from "../imageLoader";
 import { parseConnections } from "../mapConnections";
+import { filesFor } from "../pbsFiles";
 import { listPbsFiles, loadDatabase, loadMap, loadMapEvents, loadPbsFile, loadSystemData, loadTileset, readRawPbsFile } from "../tauriApi";
 import type { CommonEvent, WalkMap, WalkSetup } from "./world";
 
@@ -33,8 +34,8 @@ export async function openWalkProject(
   ]);
   const file = (name: string) => files.find((candidate) => candidate.toLowerCase() === `${name}.txt`);
 
-  const connections = file("map_connections")
-    ? parseConnections(await readRawPbsFile(projectPath, file("map_connections")!).catch(() => "")) : [];
+  const connections = (await Promise.all((file("map_connections") ? filesFor("map_connections", files) : [])
+    .map((name) => readRawPbsFile(projectPath, name).catch(() => "")))).flatMap(parseConnections);
 
   // The first player character's walking and running pictures.
   let walk = "", run = "";

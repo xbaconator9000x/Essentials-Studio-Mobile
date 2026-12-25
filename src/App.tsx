@@ -70,6 +70,7 @@ import { CreateMapDialog } from "./components/MapProperties/CreateMapDialog";
 import { ScriptEditor } from "./components/ScriptEditor/ScriptEditor";
 import { DatabaseEditor } from "./components/DatabaseEditor/DatabaseEditor";
 import { EventMaker, type MadeEvents } from "./components/EventMaker/EventMaker";
+import { WorldView } from "./components/WorldView/WorldView";
 import { WalkTest, type WalkStart } from "./components/WalkTest/WalkTest";
 import { PbsEntityEditor } from "./components/PbsEntityEditor/PbsEntityEditor";
 import { SpriteEditor } from "./components/SpriteEditor/SpriteEditor";
@@ -213,7 +214,7 @@ function AppContent() {
   const projectPath = project?.path ?? null;
   const [thumbnails, setThumbnails] = useState<MapThumbnailStore | null>(null);
   useEffect(() => {
-    if (!projectPath || !mobileLayout) return;
+    if (!projectPath) return;
     const store = new MapThumbnailStore(projectPath, {
       loadMap, loadTileset, loadImages: loadAllTilesetImages,
     });
@@ -222,7 +223,7 @@ function AppContent() {
       store.dispose();
       setThumbnails(null);
     };
-  }, [projectPath, mobileLayout]);
+  }, [projectPath]);
   // Redraw a map's preview once its painted tiles have reached the disk.
   const paintedMapRef = useRef<number | null>(null);
   useEffect(() => {
@@ -887,6 +888,7 @@ function AppContent() {
     setEditingEvent({ eventId, eventName });
   }, []);
 
+  const [showWorld, setShowWorld] = useState(false);
   const [walking, setWalking] = useState<WalkStart | null>(null);
   const [making, setMaking] = useState<{ mapId: number; x: number; y: number } | null>(null);
   const openDatabase = () => { setOpenAt({}); setShowDatabase(true); };
@@ -1330,6 +1332,9 @@ function AppContent() {
           <button className="app-titlebar-btn" onClick={() => setShowSprites(true)} disabled={loading || saving}>
             Sprites
           </button>
+          <button className="app-titlebar-btn" onClick={() => setShowWorld(true)} disabled={loading || saving || !thumbnails}>
+            World
+          </button>
           <button className="app-titlebar-btn" onClick={() => setToolsTab("find")} disabled={loading || saving}>
             Find
           </button>
@@ -1435,6 +1440,7 @@ function AppContent() {
               busy={loading || saving}
               onContinue={() => setMobileSection("maps")}
               onWalkTest={() => setWalking("beginning")}
+              onWorld={() => setShowWorld(true)}
               onSave={() => void handleSaveAll()}
               onOpenPbs={() => openPbs()}
               onOpenDatabase={() => openDatabase()}
@@ -1508,7 +1514,7 @@ function AppContent() {
             return next;
           })}
           graphicsRevision={graphicsRevision}
-          shortcutsDisabled={Boolean(mobileLayout && !mobileEditEnabled || editingEvent || walking || making || showDatabase || showScripts || showPbs || propsMapId !== null || createMapParentId !== null || loading || saving)}
+          shortcutsDisabled={Boolean(mobileLayout && !mobileEditEnabled || editingEvent || walking || making || showWorld || showDatabase || showScripts || showPbs || propsMapId !== null || createMapParentId !== null || loading || saving)}
           onWalkTest={(x, y) => { if (currentMapId !== null) setWalking({ mapId: currentMapId, x, y }); }}
           onMapDirty={handleMapDirty}
           onOpenEvent={mobileLayout && !mobileEditEnabled ? undefined : handleOpenEvent}
@@ -1663,6 +1669,14 @@ function AppContent() {
               void goTo({ type: "event", mapId, eventId, eventName, page: 0, command: 0 } as Target);
             }}
           />
+        </ErrorBoundary>
+      )}
+
+      {showWorld && thumbnails && (
+        <ErrorBoundary name="The world view" onClose={() => setShowWorld(false)}>
+          <WorldView projectPath={project.path} mapInfos={project.map_infos} thumbnails={thumbnails} currentMapId={currentMapId}
+            onEditMap={(id) => { setShowWorld(false); void handleSelectMap(id, false, mobileLayout); }}
+            onWalk={(mapId, x, y) => setWalking({ mapId, x, y })} onClose={() => setShowWorld(false)} />
         </ErrorBoundary>
       )}
 
