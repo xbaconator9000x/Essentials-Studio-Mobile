@@ -81,6 +81,14 @@ try {
   await page.goBack();
   await page.locator(".db-editor").waitFor({ state: "hidden" });
 
+  // Asking for another map shows the map list, even on a small phone.
+  await button("Maps").click();
+  await button("Choose another map").click();
+  await page.waitForTimeout(200);
+  const row = await page.locator(".map-tree-panel").getByText("[001]").first().boundingBox();
+  const bar = await button("Settings").boundingBox();
+  assert.ok(row.y + row.height < bar.y, `The first map must be in view, not at ${row.y}`);
+
   // A walk test opens on the map, answers to the pad, and closes with Back. The export below shows it changed nothing.
   await button("Maps").click();
   await button("Walk test").click();

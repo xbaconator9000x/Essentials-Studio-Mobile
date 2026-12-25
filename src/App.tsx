@@ -1382,7 +1382,11 @@ function AppContent() {
           dirtyCount={dirtyCount}
           busy={loading || saving}
           editingEnabled={mobileEditEnabled}
-          onShowProjects={() => setMobileSection("projects")}
+          onShowProjects={() => {
+            setMobileSection("projects");
+            // They asked for the maps, which start below the fold on a small phone.
+            requestAnimationFrame(() => document.querySelector(".map-tree-header")?.scrollIntoView({ block: "start" }));
+          }}
           onToggleEditing={() => {
             if (mobileEditEnabled) setShowTilesetPalette(false);
             setMobileEditEnabled(!mobileEditEnabled);
