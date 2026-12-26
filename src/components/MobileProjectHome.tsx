@@ -15,6 +15,7 @@ interface Props {
   /** Left out where the app has nowhere to keep them. */
   onSavePoints?: () => void;
   onPlugins?: () => void;
+  onGameText?: () => void;
   onSave: () => void;
   onOpenPbs: () => void;
   onOpenDatabase: () => void;
@@ -26,17 +27,18 @@ interface Props {
 
 /** Top of the phone project screen: back to work, and what is not saved yet. */
 export function MobileProjectHome({
-  currentMapId, currentMapName, thumbnails, unsaved, busy, onContinue, onWalkTest, onWorld, onSavePoints, onPlugins, onSave,
+  currentMapId, currentMapName, thumbnails, unsaved, busy, onContinue, onWalkTest, onWorld, onSavePoints, onPlugins, onGameText, onSave,
   onOpenPbs, onOpenDatabase, onOpenScripts, onOpenSprites, onFind, onCheck,
 }: Props) {
   const editors = [
     ["Game data", "Pokémon, trainers, items", onOpenPbs],
+    ...(onGameText ? [["Game text", "Dialogue, translation", onGameText]] as const : []),
     ["Database", "Common events, tilesets", onOpenDatabase],
-    ["Scripts", "Ruby code", onOpenScripts],
     ["Sprites", "Draw and edit", onOpenSprites],
-    ["Find", "Text, switches, variables", onFind],
-    ["Check", "Look for broken links", onCheck],
+    ["Scripts", "Ruby code", onOpenScripts],
+    ...(onPlugins ? [["Plugins", "Add-ons for your game", onPlugins]] as const : []),
   ] as const;
+  const helpers = [["Find", onFind], ["Check", onCheck], ...(onSavePoints ? [["Save points", onSavePoints]] as const : [])] as const;
   return (
     <div className="project-home">
       {currentMapId !== null && (
@@ -76,16 +78,9 @@ export function MobileProjectHome({
           </button>
         ))}
       </div>
-      {onSavePoints && onPlugins && (
-        <div className="project-home-play">
-          <button type="button" className="project-home-row" disabled={busy} onClick={onSavePoints}>
-            Save points <span aria-hidden="true">›</span>
-          </button>
-          <button type="button" className="project-home-row" disabled={busy} onClick={onPlugins}>
-            Plugins <span aria-hidden="true">›</span>
-          </button>
-        </div>
-      )}
+      <div className="project-home-helpers">
+        {helpers.map(([name, open]) => <button key={name} type="button" disabled={busy} onClick={open}>{name}</button>)}
+      </div>
     </div>
   );
 }

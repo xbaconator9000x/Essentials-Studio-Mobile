@@ -7,17 +7,22 @@ import {
 } from "../../services/eventCommands";
 import { getSuggestedCommands, isUnsupported, rememberCommand, searchCommands } from "../../services/recentCommands";
 import { getCommandIcon } from "./parts/commandHelpers";
+import { RecipePicker, SnippetPicker, type PieceTarget } from "./RecipePicker";
 
 interface Props {
   onSelect: (command: CommandDef) => void;
   onClose: () => void;
+  /** Where recipes and saved snippets would go. Without it, only single commands are offered. */
+  piece?: PieceTarget;
 }
 
 /**
  * Dialog for selecting a new event command to insert.
  * Opens with recent and common commands, then every command by category.
  */
-export function EventCommandPicker({ onSelect, onClose }: Props) {
+export function EventCommandPicker({ onSelect, onClose, piece }: Props) {
+  const [tab, setTab] = useState<"commands" | "recipes" | "yours">("commands");
+  const [filling, setFilling] = useState(false);
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -71,7 +76,7 @@ export function EventCommandPicker({ onSelect, onClose }: Props) {
     if (event.key !== "Tab") return;
 
     const focusable = dialogRef.current?.querySelectorAll<HTMLElement>(
-      'button:not(:disabled), input:not(:disabled)',
+      'button:not(:disabled), input:not(:disabled), textarea:not(:disabled)',
     );
     if (!focusable?.length) return;
     const first = focusable[0];
@@ -102,7 +107,7 @@ export function EventCommandPicker({ onSelect, onClose }: Props) {
         onKeyDown={handleDialogKeyDown}
       >
         <div className="command-picker-header">
-          <h3 id="command-picker-title">Insert Command</h3>
+          <h3 id="command-picker-title">{piece ? "Insert" : "Insert Command"}</h3>
           <button
             type="button"
             className="event-editor-close"
@@ -113,6 +118,17 @@ export function EventCommandPicker({ onSelect, onClose }: Props) {
           </button>
         </div>
 
+        {piece && !filling && (
+          <div className="command-picker-tabs" role="group" aria-label="What to insert">
+            {([["commands", "Commands"], ["recipes", "Recipes"], ["yours", "Yours"]] as const).map(([id, name]) => (
+              <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)}>{name}</button>
+            ))}
+          </div>
+        )}
+        {piece && tab === "recipes" && <RecipePicker {...piece} onFilling={setFilling} />}
+        {piece && tab === "yours" && <SnippetPicker {...piece} onFilling={setFilling} />}
+
+        {tab === "commands" && <>
         {/* Search */}
         <div className="command-picker-search">
           <input
@@ -173,6 +189,7 @@ export function EventCommandPicker({ onSelect, onClose }: Props) {
             ))}
           </div>
         </div>
+        </>}
       </div>
     </div>
   );

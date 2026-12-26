@@ -22,11 +22,11 @@ export async function exportSpritePng(
       if (!Number.isSafeInteger(staged.size) || staged.size <= 0) throw new Error("Invalid staged PNG size");
       return await exportAndroidDocument(staged.export_id, staged.size, filename, {
         pickDestination: (defaultPath) => save({ defaultPath, filters: [{ name: "PNG images", extensions: ["png"] }] }),
-        writeAndVerify: (exportId, documentUri) => invoke<number>("save_sprite_png_to_document", { exportId, documentUri }),
+        writeAndVerify: (exportId, documentUri) => invoke<number>("save_staged_export_to_document", { exportId, documentUri }),
         discardDestination: (exportId, documentUri) => invoke<void>("discard_incomplete_project_archive_document", { exportId, documentUri }),
       }, undefined, 120_000, "PNG");
     } finally {
-      await invoke("discard_sprite_png_export", { exportId: staged.export_id }).catch(() => {});
+      await invoke("discard_staged_export", { exportId: staged.export_id }).catch(() => {});
     }
   }
   const link = document.createElement("a");

@@ -37,10 +37,10 @@ export type MakerPlan =
 
 export type MakerKind = MakerPlan["kind"];
 
-const quote = (text: string) => `"${text.replace(/["\\#]/g, (char) => `\\${char}`)}"`;
+export const quote = (text: string) => `"${text.replace(/["\\#]/g, (char) => `\\${char}`)}"`;
 
 /** `CAMPER,Liam,1` in trainers.txt as the game's scripts name it. */
-function trainerCall(header: string): { type: string; call: string } {
+export function trainerCall(header: string): { type: string; call: string } {
   const [type = "", name = "", version = ""] = header.split(",").map((part) => part.trim());
   return { type, call: [`:${type}`, quote(name), ...(Number(version) > 0 ? [version] : [])].join(", ") };
 }
@@ -50,7 +50,7 @@ const PLAYER = -1, SELF = 0;
 const TURN_DOWN = 16, TURN_LEFT = 17, TURN_RIGHT = 18, TURN_UP = 19, WAIT = 15, UP = 4, THROUGH_ON = 37, THROUGH_OFF = 38, PLAY_SE = 44;
 
 const go = (to: Place, facing: number, fade: 0 | 1): EventCommand => command(201, [0, to.mapId, to.x, to.y, facing, fade]);
-const count = (item: string, quantity: number) => quantity > 1 ? `:${item}, ${quantity}` : `:${item}`;
+export const count = (item: string, quantity: number) => quantity > 1 ? `:${item}, ${quantity}` : `:${item}`;
 const once = (list: EventCommand[], options: PageOptions, after: EventCommand[] | null) => [
   page(list, options),
   // With nothing left to say or show, the event is gone for good.

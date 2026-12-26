@@ -141,6 +141,35 @@ try {
   await button("Make it").click();
   await page.locator(".event-maker").waitFor({ state: "hidden" });
 
+  // Its words changed from the list of everything in the game, then a recipe put in the same event.
+  await button("Projects").click();
+  await page.locator(".project-home-editors button", { hasText: "Game text" }).click();
+  await page.getByLabel("Search the text").fill("mind the");
+  await page.locator(".game-text-words", { hasText: "Mind the grass." }).click();
+  await page.locator(".game-text-line textarea").fill("Mind the very long grass beside the river, and whatever happens to live in it.");
+  await shot("game-text");
+  await button("Save").click();
+  await page.getByText("1 line saved.").waitFor({ timeout: 30_000 });
+  await button("Translate").click();
+  const [sheet] = await Promise.all([page.waitForEvent("download"), button("Save a file").click()]);
+  assert.match(sheet.suggestedFilename(), / text\.csv$/);
+  await page.goBack();
+  await page.locator(".game-text-place").click();
+  await page.locator(".event-command-insert").click();
+  await button("Recipes").click();
+  await page.locator(".event-maker-kinds button", { hasText: "Yes or no question" }).click();
+  await page.locator(".recipe-picker textarea").first().fill("Did you mind it?");
+  await shot("recipe");
+  await button("Add to event").click();
+  await page.locator(".event-command-list", { hasText: "Did you mind it?" }).waitFor();
+  await button("Save & close").click();
+  await page.locator(".game-text-words", { hasText: "Mind the very long grass" }).waitFor();
+  await page.getByLabel("Search the text").fill("did you");
+  await page.locator(".game-text-words", { hasText: "Did you mind it?" }).waitFor();
+  await page.goBack();
+  await button("Maps").click();
+  if (await button("Edit map").count()) await button("Edit map").click();
+
   // A piece of the map kept as a stamp, then put down again.
   await button("Layer 1").click();
   await button("Show more paint tools").click();
@@ -156,7 +185,7 @@ try {
 
   // A plugin that needs another says so, and installs.
   await button("Projects").click();
-  await button("Plugins").click();
+  await page.locator(".project-home-editors button", { hasText: "Plugins" }).click();
   await page.locator(".plugins-install input").setInputFiles(pluginFile);
   await page.getByText("Needs Handy Tools 1.1 or later.").waitFor();
   await shot("plugin-install");
@@ -196,7 +225,7 @@ try {
   await page.getByText("Game data").first().waitFor({ timeout: 30_000 });
   await shot("offline");
   assert.deepEqual(errors, [], "The web app must not raise uncaught errors");
-  console.log(JSON.stringify({ status: "web app import, paint, save, walk test, stamp, plugin, ready-made event, world view, save point, export, second tab and offline reopen passed", difference }));
+  console.log(JSON.stringify({ status: "web app import, paint, save, walk test, game text, recipe, stamp, plugin, ready-made event, world view, save point, export, second tab and offline reopen passed", difference }));
 } finally {
   await context?.close();
   server.kill();

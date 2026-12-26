@@ -13,6 +13,7 @@ const pendingByProject = new Map<string, Promise<void>>();
 export const SERIAL_PROJECT_COMMANDS = new Set([
   "save_map",
   "save_event",
+  "save_events",
   "create_event",
   "delete_event",
   "save_map_properties",
