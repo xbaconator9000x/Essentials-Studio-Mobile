@@ -23,6 +23,7 @@ import { WorldPanel } from "./panels/WorldPanel";
 import { SettingsPanel } from "./panels/SettingsPanel";
 import { OtherFilesPanel } from "./panels/OtherFilesPanel";
 import { RenameRecordDialog } from "./RenameRecordDialog";
+import { NewPokemonScreen } from "./NewPokemonScreen";
 import { findPbsRecord, selectAfterLoad } from "../../services/pbsTargets";
 import type { PbsSectionId as SectionId } from "../../services/pbsTargets";
 import { KIND_BASE } from "../../services/pbsReferences";
@@ -119,6 +120,13 @@ export function PbsEntityEditor({ projectPath, mapNames, initialSection = "pokem
     if (hasDirty && !(await handleApply())) return;
     setRenaming({ kind, id });
   }, [hasDirty, handleApply]);
+  const [addingPokemon, setAddingPokemon] = useState(false);
+  // It writes to the same files, so other edits go in first.
+  const startNewPokemon = useCallback(async () => {
+    if (hasDirty && !(await confirmEditor("Adding a Pokémon needs your other game data edits saved first. Save them now?"))) return;
+    if (hasDirty && !(await handleApply())) return;
+    setAddingPokemon(true);
+  }, [hasDirty, handleApply]);
   const finishRename = (kind: RecordKind, id: string) => {
     setRenaming(null);
     selectAfterLoad(findPbsRecord(`${KIND_BASE[kind]}.txt`, id));
@@ -126,7 +134,7 @@ export function PbsEntityEditor({ projectPath, mapNames, initialSection = "pokem
   };
 
   return (
-    <PbsEntityContext.Provider value={{ pbsIndex, projectPath, mapNames, onRename: startRename }}>
+    <PbsEntityContext.Provider value={{ pbsIndex, projectPath, mapNames, onRename: startRename, onNewPokemon: startNewPokemon }}>
       <div className={`pbs-entity-editor${recordsOpen ? " records-open" : ""}`}>
         {/* Header */}
         <div className="pbs-entity-header">
@@ -199,6 +207,12 @@ export function PbsEntityEditor({ projectPath, mapNames, initialSection = "pokem
           <RenameRecordDialog projectPath={projectPath} mapNames={mapNames} kind={renaming.kind} id={renaming.id}
             onClose={() => setRenaming(null)} onDone={(id) => finishRename(renaming.kind, id)} />
         )}
+
+        {addingPokemon && <NewPokemonScreen onClose={() => setAddingPokemon(false)} onDone={(id) => {
+          setAddingPokemon(false);
+          setRecordsOpen(false);
+          finishRename("species", id);
+        }} />}
 
         {/* Bottom bar */}
         <SaveBar dirty={hasDirty} saving={saving} onSave={handleApply} onDiscard={() => discardAll("pbs-")}

@@ -1,0 +1,22 @@
+.pokemon-pictures-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 10px; max-width: 540px; }
+.pokemon-picture { min-width: 0; text-align: center; }
+.pokemon-picture label { position: relative; display: block; cursor: pointer; font-size: 14px; overflow-wrap: anywhere; }
+.pokemon-picture input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; }
+.pokemon-picture-frame { display: flex; align-items: center; justify-content: center; aspect-ratio: 1; margin-bottom: 4px; border: 1px dashed var(--color-surface2); border-radius: 12px; background: var(--color-card); color: var(--color-accent); font-size: 32px; overflow: hidden; }
+.pokemon-picture.is-chosen .pokemon-picture-frame { border: 2px solid var(--color-accent); }
+.pokemon-picture label:focus-within .pokemon-picture-frame { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.pokemon-picture-frame img { width: 100%; height: 100%; image-rendering: pixelated; object-fit: contain; }
+.pokemon-picture.is-icon .pokemon-picture-frame > img { width: 128px; height: 64px; max-width: none; object-position: left; clip-path: inset(0 50% 0 0); transform: translateX(25%); }
+.pokemon-picture-frame svg { width: 38px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.pokemon-picture-icon { width: 64px; height: 64px; animation: pokemon-icon 0.5s steps(2) infinite; background-size: 128px 64px; image-rendering: pixelated; }
+@keyframes pokemon-icon { to { background-position: -128px 0; } }
+@media (prefers-reduced-motion: reduce) { .pokemon-picture-icon { animation: none; } }
+.pokemon-picture small { color: var(--color-subtext0); font-size: 12px; }
+.pokemon-picture > button { min-height: 40px; border: 0; background: transparent; color: var(--color-accent); cursor: pointer; font: inherit; font-size: 13px; }
+.pokemon-pictures-hue { display: flex; align-items: center; gap: 12px; max-width: 540px; margin-top: 10px; font-size: 14px; }
+.pokemon-pictures-hue input { flex: 1; height: 44px; accent-color: var(--color-accent); }
+.pokemon-pictures [role="alert"], .pokemon-pictures-tab [role="alert"] { color: var(--color-red); }
+.pokemon-pictures-tab > p { margin: 0 0 12px; color: var(--color-subtext0); font-size: 14px; line-height: 1.45; }
+.pokemon-pictures-buttons { display: flex; gap: 8px; max-width: 540px; margin-top: 14px; }
+.pokemon-pictures-buttons button { flex: 1; min-height: 48px; border: 0; border-radius: 12px; background: var(--color-surface0); color: var(--color-text); cursor: pointer; font: inherit; font-size: 15px; font-weight: 600; }
+.pokemon-pictures-buttons .is-main { flex: 2; background: var(--color-accent); color: #fff; }

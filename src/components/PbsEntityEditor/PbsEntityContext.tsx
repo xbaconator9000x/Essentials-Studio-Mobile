@@ -8,6 +8,8 @@ interface PbsEntityContextType {
   mapNames: Map<number, string>;
   /** Change a saved record's ID everywhere it is mentioned. */
   onRename: (kind: RecordKind, id: string) => void;
+  /** Open the form for a new Pokémon. */
+  onNewPokemon: () => void;
 }
 
 export const PbsEntityContext = createContext<PbsEntityContextType>({
@@ -15,6 +17,7 @@ export const PbsEntityContext = createContext<PbsEntityContextType>({
   projectPath: "",
   mapNames: new Map(),
   onRename: () => {},
+  onNewPokemon: () => {},
 });
 
 export function usePbsEntityContext() {

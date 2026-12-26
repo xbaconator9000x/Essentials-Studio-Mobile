@@ -71,6 +71,7 @@ import { ScriptEditor } from "./components/ScriptEditor/ScriptEditor";
 import { DatabaseEditor } from "./components/DatabaseEditor/DatabaseEditor";
 import { EventMaker, type MadeEvents } from "./components/EventMaker/EventMaker";
 import { GameText } from "./components/GameText/GameText";
+import { Assets } from "./components/Assets/Assets";
 import { Playtest } from "./components/Playtest/Playtest";
 import { Plugins } from "./components/Plugins/Plugins";
 import { SavePoints } from "./components/SavePoints/SavePoints";
@@ -302,7 +303,7 @@ function AppContent() {
   }, [activeProjectPath, mobileLayout]);
 
   useEffect(() => {
-    if (!activeProjectPath || !mobileLayout) return;
+    if (!activeProjectPath || (!mobileLayout && !isWebApp)) return;
     const sentinel = { essentialsStudioBack: true };
     const hasBackLayer = () => {
       const state = mobileBackState.current;
@@ -310,8 +311,7 @@ function AppContent() {
         state.editingEvent || state.showDatabase || state.showScripts || state.showPbs ||
         state.showSprites || state.propsMapId !== null || state.createMapParentId !== null ||
         state.toolsTab !== null || state.renamingMap !== null ||
-        (state.mobileSection === "maps" && state.showTilesetPalette) ||
-        state.mobileSection !== "projects"
+        (state.mobileLayout && ((state.mobileSection === "maps" && state.showTilesetPalette) || state.mobileSection !== "projects"))
       );
     };
     const handleBack = () => {
@@ -339,7 +339,7 @@ function AppContent() {
   }, [activeProjectPath, mobileLayout]);
 
   useEffect(() => {
-    if (!activeProjectPath || mobileLayout || !editingEvent) return;
+    if (!activeProjectPath || mobileLayout || isWebApp || !editingEvent) return;
     return installEditorBackHandler(window);
   }, [activeProjectPath, editingEvent, mobileLayout]);
 
@@ -897,6 +897,7 @@ function AppContent() {
   const [showSavePoints, setShowSavePoints] = useState(false);
   const [showPlugins, setShowPlugins] = useState(false);
   const [showGameText, setShowGameText] = useState(false);
+  const [showAssets, setShowAssets] = useState(false);
   const [playtest, setPlaytest] = useState<{ from: { mapId: number; x: number; y: number } | null } | null>(null);
   // Goes up when the project's files were replaced under the open editors.
   const [replaced, setReplaced] = useState(0);
@@ -1386,6 +1387,11 @@ function AppContent() {
             </button>
           )}
           {canKeepSavePoints() && (
+            <button className="app-titlebar-btn" onClick={() => setShowAssets(true)} disabled={loading || saving}>
+              Art and sound
+            </button>
+          )}
+          {canKeepSavePoints() && (
             <button className="app-titlebar-btn" onClick={() => setShowGameText(true)} disabled={loading || saving}>
               Game text
             </button>
@@ -1500,6 +1506,7 @@ function AppContent() {
               onSavePoints={canKeepSavePoints() ? () => setShowSavePoints(true) : undefined}
               onPlugins={canKeepSavePoints() ? () => setShowPlugins(true) : undefined}
               onGameText={canKeepSavePoints() ? () => setShowGameText(true) : undefined}
+              onAssets={canKeepSavePoints() ? () => setShowAssets(true) : undefined}
               onSave={() => void handleSaveAll()}
               onOpenPbs={() => openPbs()}
               onOpenDatabase={() => openDatabase()}
@@ -1574,7 +1581,7 @@ function AppContent() {
             return next;
           })}
           graphicsRevision={graphicsRevision}
-          shortcutsDisabled={Boolean(mobileLayout && !mobileEditEnabled || editingEvent || walking || making || showWorld || showSavePoints || showPlugins || showGameText || playtest !== null || showDatabase || showScripts || showPbs || propsMapId !== null || createMapParentId !== null || loading || saving)}
+          shortcutsDisabled={Boolean(mobileLayout && !mobileEditEnabled || editingEvent || walking || making || showWorld || showSavePoints || showPlugins || showGameText || showAssets || playtest !== null || showDatabase || showScripts || showPbs || propsMapId !== null || createMapParentId !== null || loading || saving)}
           onWalkTest={(x, y) => { if (currentMapId !== null) setWalking({ mapId: currentMapId, x, y }); }}
           onMapDirty={handleMapDirty}
           onOpenEvent={mobileLayout && !mobileEditEnabled ? undefined : handleOpenEvent}
@@ -1659,6 +1666,12 @@ function AppContent() {
             covered={Boolean(editingEvent || showDatabase || showScripts || showPbs)}
             onGo={(target) => void goTo(target)} onSaved={() => void buildPbsIndex(project.path).then(setPbsIndex, () => {})}
             onClose={() => setShowGameText(false)} />
+        </ErrorBoundary>
+      )}
+
+      {showAssets && (
+        <ErrorBoundary name="Art and sound" onClose={() => setShowAssets(false)}>
+          <Assets projectPath={project.path} onClose={() => setShowAssets(false)} />
         </ErrorBoundary>
       )}
 

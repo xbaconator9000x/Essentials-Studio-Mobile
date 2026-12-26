@@ -18,6 +18,7 @@ interface Props {
   onSavePoints?: () => void;
   onPlugins?: () => void;
   onGameText?: () => void;
+  onAssets?: () => void;
   onSave: () => void;
   onOpenPbs: () => void;
   onOpenDatabase: () => void;
@@ -29,12 +30,13 @@ interface Props {
 
 /** Top of the phone project screen: back to work, and what is not saved yet. */
 export function MobileProjectHome({
-  currentMapId, currentMapName, thumbnails, unsaved, busy, onContinue, onPlay, onWalkTest, onWorld, onSavePoints, onPlugins, onGameText, onSave,
+  currentMapId, currentMapName, thumbnails, unsaved, busy, onContinue, onPlay, onWalkTest, onWorld, onSavePoints, onPlugins, onGameText, onAssets, onSave,
   onOpenPbs, onOpenDatabase, onOpenScripts, onOpenSprites, onFind, onCheck,
 }: Props) {
   const editors = [
     ["Game data", "Pokémon, trainers, items", onOpenPbs],
     ...(onGameText ? [["Game text", "Dialogue, translation", onGameText]] as const : []),
+    ...(onAssets ? [["Art and sound", "Add your own files", onAssets]] as const : []),
     ["Database", "Common events, tilesets", onOpenDatabase],
     ["Sprites", "Draw and edit", onOpenSprites],
     ["Scripts", "Ruby code", onOpenScripts],
