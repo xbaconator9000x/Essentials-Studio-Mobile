@@ -38,3 +38,4 @@
   .map-editor--phone .map-view-dock button { padding: 0 12px; }
   .map-editor--phone .map-phone-message { right: calc(100% + 8px); bottom: 8px; left: auto; max-width: 60vw; transform: none; }
 }
+.map-stamp-hint { display: flex; align-items: center; gap: 10px; }

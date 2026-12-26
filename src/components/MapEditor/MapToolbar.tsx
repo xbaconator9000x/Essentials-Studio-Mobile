@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { PaintTool } from "../../types";
 import { MAP_LAYERS } from "./mapLayers";
 import type { TileClipboard } from "../../services/mapEditor";
@@ -56,6 +56,11 @@ export interface MapToolbarProps {
   onToggleNavigator?: () => void;
   /** Walk around from the middle of what is on screen. */
   onWalkTest?: () => void;
+  /** Opens the stamps for this tileset. */
+  onStamps?: () => void;
+  /** Keeps the selected tiles as a stamp. */
+  onSaveStamp?: () => void;
+  stampPreview?: ReactNode;
 }
 
 const TOOLS_COLLAPSED_PREFERENCE = "essentials-studio:map-editor:tools-collapsed";
@@ -85,6 +90,8 @@ export function MapToolbar({
   onUndo,
   onRedo,
   onWalkTest,
+  onStamps,
+  onSaveStamp,
   historyDisabled = false,
   readOnly = false,
   canCopyTiles,
@@ -164,6 +171,8 @@ export function MapToolbar({
               {label}
             </button>
         ))}
+        {onStamps && <button type="button" className={`toolbar-btn ${paintTool === "stamp" ? "active" : ""}`} aria-pressed={paintTool === "stamp"}
+          title="Put down a tree, a house or any piece of a map" onClick={onStamps}>Stamps</button>}
         {paintTool === "select" && tileClipboard && (
           <span style={{ fontSize: 10, color: "var(--color-green)", marginLeft: 4 }}>
             ✓ Copied ({tileClipboard.width}×{tileClipboard.height})
@@ -228,6 +237,7 @@ export function MapToolbar({
           >
             Copy
           </button>
+          {onSaveStamp && <button type="button" className="toolbar-btn" onClick={onSaveStamp} disabled={!canCopyTiles}>Save as stamp</button>}
           <button type="button" className="toolbar-btn"
             onClick={onClearTiles} disabled={!canClearTiles}
             aria-label="Clear selected map tiles">Clear tiles</button>

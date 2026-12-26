@@ -11,7 +11,7 @@ mod platform;
 
 pub mod commands;
 
-use commands::{database::*, pbs::*, project::*, project_archive::*, references::*, save_points::*, scripts::*};
+use commands::{database::*, pbs::*, project::*, project_archive::*, plugins::*, references::*, save_points::*, scripts::*};
 use serde::de::DeserializeOwned;
 use serde_json::{json, Value};
 use std::future::Future;
@@ -99,8 +99,14 @@ fn run(command: &str, mut args: Value) -> Result<Value, String> {
         read_project_graphic(project_path, path);
         read_project_audio(project_path, asset_type, asset_name);
         rename_record_assets(project_path, kind, from, to, apply);
+        list_plugins(project_path);
+        set_plugin_enabled(project_path, folder, enabled);
         } with app {
         begin_project_archive_import();
+        append_project_archive_chunk(import_id, expected_offset, chunk_base64);
+        inspect_plugin_archive(project_path, import_id, archive_name);
+        install_plugin_archive(project_path, import_id, archive_name, replace);
+        remove_plugin(project_path, folder);
         finish_project_archive_import(import_id);
         abort_project_archive_import(import_id);
         discard_failed_project_import(project_path);

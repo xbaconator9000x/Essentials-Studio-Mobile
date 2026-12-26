@@ -30,6 +30,7 @@ export function nameFiles(files: readonly string[], maps: Record<number, MapInfo
     const stem = rest.at(-1)!.replace(/\.[^.]+$/, "");
     const map = folder === "Data" && /^Map(\d{3,})$/.exec(stem);
     if (map) mapNames.push(maps[Number(map[1])]?.name || `map ${Number(map[1])}`);
+    else if (folder === "Plugins") others.add(rest.length > 1 ? `the plugin ${rest[0]}` : rest[0]);
     else if (folder === "PBS") others.add(rest.join("/"));
     else if (rest.length > 1 && rest[0] === "Scripts") others.add(NAMES.Scripts);
     else if (/\.dat$/.test(file)) others.add("data the game made from the PBS files");

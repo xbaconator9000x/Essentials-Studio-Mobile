@@ -1,6 +1,6 @@
 //! Save points: copies of a project's data to go back to.
-//! They hold `Data` and `PBS`, which is everything the map, event, data and script
-//! editors write. They live in the app's own storage and never inside the project.
+//! They hold `Data`, `PBS` and `Plugins`, which is everything the map, event, data,
+//! script and plugin screens write, apart from pictures and sounds. They live in the app's own storage and never inside the project.
 
 use crate::commands::project_archive::clean_zip_path;
 use crate::platform::canonicalize;
@@ -12,9 +12,11 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Manager};
 use zip::ZipArchive;
 
-const FOLDERS: [&str; 2] = ["Data", "PBS"];
+const FOLDERS: [&str; 3] = ["Data", "PBS", "Plugins"];
+/// Save points made before plugins were included say nothing about them.
+const ALWAYS_HELD: [&str; 2] = ["Data", "PBS"];
 /// Automatic ones make way for newer ones. Named ones stay until deleted.
-const AUTOMATIC_KEPT: usize = 6;
+const AUTOMATIC_KEPT: usize = 10;
 const MAX_BYTES: u64 = 512 * 1024 * 1024;
 const MAX_NAME: usize = 120;
 
@@ -40,7 +42,7 @@ pub struct SavePointChanges {
     pub removed: Vec<String>,
 }
 
-fn checked_project(path: &str) -> Result<PathBuf, String> {
+pub(crate) fn checked_project(path: &str) -> Result<PathBuf, String> {
     let project = canonicalize(path).map_err(|e| format!("Could not find the project: {e}"))?;
     if !project.join("Data").is_dir() {
         return Err("This folder has no project data".into());
@@ -55,7 +57,7 @@ fn folder_name(project: &Path) -> String {
     format!("{hash:016x}")
 }
 
-fn points_root(app: &AppHandle) -> Result<PathBuf, String> {
+pub(crate) fn points_root(app: &AppHandle) -> Result<PathBuf, String> {
     Ok(app.path().app_data_dir().map_err(|e| e.to_string())?.join("save-points"))
 }
 
@@ -69,9 +71,9 @@ fn point_path(root: &Path, project: &Path, id: &str) -> Result<PathBuf, String> 
 }
 
 /// Everything under `Data` and `PBS`, by its path inside the project.
-fn project_files(project: &Path) -> Result<BTreeMap<String, PathBuf>, String> {
+fn project_files(project: &Path, folders: &[&str]) -> Result<BTreeMap<String, PathBuf>, String> {
     let mut files = BTreeMap::new();
-    for folder in FOLDERS {
+    for folder in folders {
         let mut pending = vec![project.join(folder)];
         while let Some(dir) = pending.pop() {
             if !dir.is_dir() {
@@ -124,9 +126,9 @@ fn list_in(root: &Path, project: &Path) -> Result<Vec<SavePoint>, String> {
     Ok(points)
 }
 
-fn create_in(root: &Path, project: &Path, name: &str, automatic: bool) -> Result<SavePoint, String> {
+pub(crate) fn create_in(root: &Path, project: &Path, name: &str, automatic: bool) -> Result<SavePoint, String> {
     let name: String = name.trim().chars().filter(|c| !c.is_control()).take(MAX_NAME).collect();
-    let files = project_files(project)?;
+    let files = project_files(project, &FOLDERS)?;
     let folder = root.join(folder_name(project));
     fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
     // Two in the same millisecond still get names of their own.
@@ -143,6 +145,10 @@ fn create_in(root: &Path, project: &Path, name: &str, automatic: bool) -> Result
         zip.set_comment(name.as_str());
         let options = zip::write::SimpleFileOptions::default()
             .compression_method(zip::CompressionMethod::Deflated).compression_level(Some(1));
+        // Which folders it speaks for, so an empty one is not mistaken for an unknown one.
+        for folder in FOLDERS {
+            zip.add_directory(format!("{folder}/"), options).map_err(|e| e.to_string())?;
+        }
         let mut total = 0u64;
         for (entry, path) in &files {
             zip.start_file(entry.as_str(), options).map_err(|e| e.to_string())?;
@@ -168,17 +174,29 @@ fn create_in(root: &Path, project: &Path, name: &str, automatic: bool) -> Result
     Ok(SavePoint { id, name, automatic, made, bytes })
 }
 
+struct Contents {
+    folders: Vec<&'static str>,
+    files: BTreeMap<String, Vec<u8>>,
+}
+
 /// The contents of a save point, all read and checked before anything is written.
-fn read_point(path: &Path) -> Result<BTreeMap<String, Vec<u8>>, String> {
+fn read_point(path: &Path) -> Result<Contents, String> {
     let unreadable = |e: String| format!("This save point cannot be read: {e}");
     let mut archive = ZipArchive::new(File::open(path).map_err(|e| unreadable(e.to_string()))?)
         .map_err(|e| unreadable(e.to_string()))?;
     let mut files = BTreeMap::new();
+    let mut folders = ALWAYS_HELD.to_vec();
     let mut total = 0u64;
     for index in 0..archive.len() {
         let mut entry = archive.by_index(index).map_err(|e| unreadable(e.to_string()))?;
         let name = entry.name().to_string();
         clean_zip_path(&name)?;
+        if let Some(folder) = FOLDERS.iter().find(|folder| name == format!("{folder}/")) {
+            if !folders.contains(folder) {
+                folders.push(folder);
+            }
+            continue;
+        }
         if entry.is_dir() || !FOLDERS.iter().any(|folder| name.starts_with(&format!("{folder}/"))) {
             return Err(unreadable(format!("it holds something unexpected ({name})")));
         }
@@ -193,11 +211,12 @@ fn read_point(path: &Path) -> Result<BTreeMap<String, Vec<u8>>, String> {
     if !files.keys().any(|name| name.starts_with("Data/")) {
         return Err(unreadable("it has no project data".into()));
     }
-    Ok(files)
+    Ok(Contents { folders, files })
 }
 
-fn compare(project: &Path, point: &BTreeMap<String, Vec<u8>>) -> Result<SavePointChanges, String> {
-    let now = project_files(project)?;
+fn compare(project: &Path, contents: &Contents) -> Result<SavePointChanges, String> {
+    let now = project_files(project, &contents.folders)?;
+    let point = &contents.files;
     let mut changes = SavePointChanges::default();
     for (name, path) in &now {
         match point.get(name) {
@@ -230,7 +249,7 @@ fn restore_in(root: &Path, project: &Path, id: &str) -> Result<SavePointChanges,
             // Written beside the real file, so a failure leaves the old one whole.
             let beside = folder.join(".going-back.tmp");
             let written = File::create(&beside)
-                .and_then(|mut file| file.write_all(&point[name]).and_then(|()| file.sync_all()))
+                .and_then(|mut file| file.write_all(&point.files[name]).and_then(|()| file.sync_all()))
                 .and_then(|()| fs::rename(&beside, &target));
             if let Err(e) = written {
                 let _ = fs::remove_file(&beside);
@@ -238,7 +257,16 @@ fn restore_in(root: &Path, project: &Path, id: &str) -> Result<SavePointChanges,
             }
         }
         for name in &changes.added {
-            fs::remove_file(project.join(name)).map_err(|e| format!("{name}: {e}"))?;
+            let path = project.join(name);
+            fs::remove_file(&path).map_err(|e| format!("{name}: {e}"))?;
+            // A plugin that goes should not leave its empty folders behind.
+            if name.starts_with("Plugins/") {
+                for folder in path.ancestors().skip(1).take_while(|folder| *folder != project) {
+                    if fs::remove_dir(folder).is_err() {
+                        break;
+                    }
+                }
+            }
         }
         Ok(())
     };
@@ -248,7 +276,7 @@ fn restore_in(root: &Path, project: &Path, id: &str) -> Result<SavePointChanges,
 
 /// Newest change to the project's data, in milliseconds since 1970.
 fn last_change(project: &Path) -> Result<u64, String> {
-    Ok(project_files(project)?.values().filter_map(|path| fs::metadata(path).ok()?.modified().ok())
+    Ok(project_files(project, &FOLDERS)?.values().filter_map(|path| fs::metadata(path).ok()?.modified().ok())
         .filter_map(|time| time.duration_since(UNIX_EPOCH).ok()).map(|age| age.as_millis() as u64).max().unwrap_or(0))
 }
 
@@ -357,13 +385,31 @@ mod tests {
         assert_eq!(fs::read(project.join("PBS/items.txt")).unwrap(), b"[POTION]");
         assert!(!project.join("Data/Map002.rxdata").exists());
         assert_eq!(fs::read(project.join("Game.ini")).unwrap(), b"kept");
-        assert_eq!(project_files(&project).unwrap().len(), 3, "nothing extra may be left in the project");
+        assert_eq!(project_files(&project, &FOLDERS).unwrap().len(), 3, "nothing extra may be left in the project");
 
         let points = list_in(&root, &project).unwrap();
         assert_eq!(points[0].name, "Before going back");
         restore_in(&root, &project, &points[0].id).unwrap();
         assert_eq!(fs::read(project.join("Data/Map002.rxdata")).unwrap(), b"new");
         assert!(!project.join("PBS/items.txt").exists());
+    }
+
+    #[test]
+    fn older_points_leave_plugins_alone_and_newer_ones_bring_them_back() {
+        let (_keep, root, project) = place("plugins");
+        let point = create_in(&root, &project, "", false).unwrap();
+        // As they were made before plugins were included.
+        let old = point_path(&root, &project, "5-named").unwrap();
+        let mut zip = zip::ZipWriter::new(File::create(&old).unwrap());
+        zip.start_file("Data/Map001.rxdata", zip::write::SimpleFileOptions::default()).unwrap();
+        zip.write_all(b"town").unwrap();
+        zip.finish().unwrap();
+        fs::create_dir_all(project.join("Plugins/New")).unwrap();
+        fs::write(project.join("Plugins/New/meta.txt"), b"Name = New").unwrap();
+        restore_in(&root, &project, "5-named").unwrap();
+        assert!(project.join("Plugins/New/meta.txt").exists());
+        restore_in(&root, &project, &point.id).unwrap();
+        assert!(!project.join("Plugins/New").exists());
     }
 
     #[test]
@@ -381,9 +427,10 @@ mod tests {
         fs::write(project.join("Data/Map001.rxdata"), b"newer").unwrap();
         let path = point_path(&root, &project, &point.id).unwrap();
         let mut bytes = fs::read(&path).unwrap();
-        // Inside the first file's compressed contents, just after its header and name.
-        let start = 30 + usize::from(u16::from_le_bytes([bytes[26], bytes[27]])) + usize::from(u16::from_le_bytes([bytes[28], bytes[29]]));
-        bytes[start + 2] ^= 0xff;
+        // Inside a file's compressed contents, just after its header and name.
+        let name = bytes.windows(18).position(|part| part == b"Data/Map001.rxdata").unwrap();
+        let extra = usize::from(u16::from_le_bytes([bytes[name - 2], bytes[name - 1]]));
+        bytes[name + 18 + extra + 2] ^= 0xff;
         fs::write(&path, bytes).unwrap();
         assert!(restore_in(&root, &project, &point.id).is_err());
         assert_eq!(fs::read(project.join("Data/Map001.rxdata")).unwrap(), b"newer");

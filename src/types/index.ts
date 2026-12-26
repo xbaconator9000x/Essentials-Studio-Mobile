@@ -199,7 +199,7 @@ export const DIRECTIONS: Record<number, string> = {
 
 // --- Editor state ---
 
-export type PaintTool = "pencil" | "rectangle" | "bucket" | "eraser" | "event" | "select" | "pan" | "pick";
+export type PaintTool = "pencil" | "rectangle" | "bucket" | "eraser" | "event" | "select" | "pan" | "pick" | "stamp";
 
 export interface EditorState {
   project: ProjectInfo | null;

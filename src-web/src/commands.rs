@@ -11,6 +11,8 @@ pub mod project;
 pub mod project_archive;
 #[path = "../../src-tauri/src/commands/references.rs"]
 pub mod references;
+#[path = "../../src-tauri/src/commands/plugins.rs"]
+pub mod plugins;
 #[path = "../../src-tauri/src/commands/save_points.rs"]
 pub mod save_points;
 #[path = "../../src-tauri/src/commands/scripts.rs"]

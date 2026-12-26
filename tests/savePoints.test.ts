@@ -7,8 +7,8 @@ const maps = { 1: { name: "Lappet Town" }, 12: { name: "" } } as unknown as Reco
 describe("save point summaries", () => {
   it("names maps and data the way a person would, each once", () => {
     expect(nameFiles(["Data/Scripts/a.rb", "Data/Scripts/b/c.rb", "Data/Map001.rxdata", "Data/Map012.rxdata", "Data/items.dat",
-      "Data/moves.dat", "Data/CommonEvents.rxdata", "PBS/items.txt"], maps)).toEqual(
-      ["Lappet Town", "map 12", "scripts", "data the game made from the PBS files", "common events", "items.txt"]);
+      "Data/moves.dat", "Data/CommonEvents.rxdata", "PBS/items.txt", "Plugins/Bag/a.rb", "Plugins/Bag/meta.txt"], maps)).toEqual(
+      ["Lappet Town", "map 12", "scripts", "data the game made from the PBS files", "common events", "items.txt", "the plugin Bag"]);
   });
   it("keeps long lists short", () => {
     expect(shortList(["a"])).toBe("a");
