@@ -51,7 +51,7 @@ async function answer(request: WebRequest): Promise<unknown> {
     case "start": return storage;
     case "invoke": return engine.invoke(request.command, request.args);
     case "import": return engine.importZip(request.zip, (fraction) => post({ id: request.id, progress: fraction }));
-    case "export": return engine.exportZip(request.projectPath);
+    case "export": return engine.exportZip(request.projectPath, request.playtest);
   }
 }
 

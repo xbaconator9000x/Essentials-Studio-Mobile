@@ -71,6 +71,7 @@ import { ScriptEditor } from "./components/ScriptEditor/ScriptEditor";
 import { DatabaseEditor } from "./components/DatabaseEditor/DatabaseEditor";
 import { EventMaker, type MadeEvents } from "./components/EventMaker/EventMaker";
 import { GameText } from "./components/GameText/GameText";
+import { Playtest } from "./components/Playtest/Playtest";
 import { Plugins } from "./components/Plugins/Plugins";
 import { SavePoints } from "./components/SavePoints/SavePoints";
 import { canKeepSavePoints, keepSavePoint, restoreSavePoint, type SavePoint } from "./services/savePoints";
@@ -896,6 +897,7 @@ function AppContent() {
   const [showSavePoints, setShowSavePoints] = useState(false);
   const [showPlugins, setShowPlugins] = useState(false);
   const [showGameText, setShowGameText] = useState(false);
+  const [playtest, setPlaytest] = useState<{ from: { mapId: number; x: number; y: number } | null } | null>(null);
   // Goes up when the project's files were replaced under the open editors.
   const [replaced, setReplaced] = useState(0);
   // Keep the project as it was found, once it has finished opening.
@@ -1353,6 +1355,11 @@ function AppContent() {
             onClick={() => void handleSaveAll()}>
             {saving ? "Saving..." : "Save All"}
           </button>
+          {canKeepSavePoints() && (
+            <button className="app-titlebar-btn" onClick={() => setPlaytest({ from: null })} disabled={loading || saving}>
+              Play
+            </button>
+          )}
           <button className="app-titlebar-btn" onClick={() => openDatabase()} disabled={loading || saving}>
             Database
           </button>
@@ -1487,6 +1494,7 @@ function AppContent() {
               unsaved={describeUnsaved(dirtyIds, (id) => project.map_infos[id]?.name ?? `map ${id}`)}
               busy={loading || saving}
               onContinue={() => setMobileSection("maps")}
+              onPlay={canKeepSavePoints() ? () => setPlaytest({ from: null }) : undefined}
               onWalkTest={() => setWalking("beginning")}
               onWorld={() => setShowWorld(true)}
               onSavePoints={canKeepSavePoints() ? () => setShowSavePoints(true) : undefined}
@@ -1566,7 +1574,7 @@ function AppContent() {
             return next;
           })}
           graphicsRevision={graphicsRevision}
-          shortcutsDisabled={Boolean(mobileLayout && !mobileEditEnabled || editingEvent || walking || making || showWorld || showSavePoints || showPlugins || showGameText || showDatabase || showScripts || showPbs || propsMapId !== null || createMapParentId !== null || loading || saving)}
+          shortcutsDisabled={Boolean(mobileLayout && !mobileEditEnabled || editingEvent || walking || making || showWorld || showSavePoints || showPlugins || showGameText || playtest !== null || showDatabase || showScripts || showPbs || propsMapId !== null || createMapParentId !== null || loading || saving)}
           onWalkTest={(x, y) => { if (currentMapId !== null) setWalking({ mapId: currentMapId, x, y }); }}
           onMapDirty={handleMapDirty}
           onOpenEvent={mobileLayout && !mobileEditEnabled ? undefined : handleOpenEvent}
@@ -1654,6 +1662,14 @@ function AppContent() {
         </ErrorBoundary>
       )}
 
+      {playtest && (
+        <ErrorBoundary name="Play the game" onClose={() => setPlaytest(null)}>
+          <Playtest projectPath={project.path} projectName={project.name} mapInfos={project.map_infos} from={playtest.from} mapId={currentMapId}
+            covered={Boolean(editingEvent || showDatabase || showScripts || showPbs)} hasUnsaved={dirtyCount > 0 || mapIsDirty}
+            onSave={async () => { await handleSaveAll(); return !hasUnsavedEdits(); }} onGo={(target) => void goTo(target)} onClose={() => setPlaytest(null)} />
+        </ErrorBoundary>
+      )}
+
       {renamingMap && (
         <TextPrompt title="Rename map" label="Name" value={renamingMap.name} action="Rename"
           onSubmit={(name) => void handleConfirmRenameMap(renamingMap.id, name)} onClose={() => setRenamingMap(null)} />
@@ -1718,6 +1734,7 @@ function AppContent() {
             mapInfos={project.map_infos}
             edited={mapData}
             start={walking}
+            onPlay={canKeepSavePoints() ? (from) => { setWalking(null); setPlaytest({ from }); } : undefined}
             onClose={() => setWalking(null)}
             onEditMap={(mapId) => {
               setWalking(null);

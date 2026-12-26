@@ -51,7 +51,7 @@ pub(crate) fn checked_project(path: &str) -> Result<PathBuf, String> {
 }
 
 /// A folder of its own for each project, told apart by where the project is.
-fn folder_name(project: &Path) -> String {
+pub(crate) fn folder_name(project: &Path) -> String {
     let hash = project.to_string_lossy().bytes()
         .fold(0xcbf2_9ce4_8422_2325u64, |hash, byte| (hash ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3));
     format!("{hash:016x}")
@@ -141,7 +141,8 @@ pub(crate) fn create_in(root: &Path, project: &Path, name: &str, automatic: bool
     let unfinished = folder.join(format!("{id}.part"));
     let result = (|| {
         let file = OpenOptions::new().write(true).create(true).truncate(true).open(&unfinished).map_err(|e| e.to_string())?;
-        let mut zip = zip::ZipWriter::new(file);
+        // Few, large reads and writes: the web version's disk is slow to turn to for each.
+        let mut zip = zip::ZipWriter::new(io::BufWriter::with_capacity(1 << 20, file));
         zip.set_comment(name.as_str());
         let options = zip::write::SimpleFileOptions::default()
             .compression_method(zip::CompressionMethod::Deflated).compression_level(Some(1));
@@ -152,12 +153,14 @@ pub(crate) fn create_in(root: &Path, project: &Path, name: &str, automatic: bool
         let mut total = 0u64;
         for (entry, path) in &files {
             zip.start_file(entry.as_str(), options).map_err(|e| e.to_string())?;
-            total += io::copy(&mut File::open(path).map_err(|e| format!("{entry}: {e}"))?, &mut zip).map_err(|e| e.to_string())?;
+            let bytes = fs::read(path).map_err(|e| format!("{entry}: {e}"))?;
+            total += bytes.len() as u64;
+            io::Write::write_all(&mut zip, &bytes).map_err(|e| e.to_string())?;
             if total > MAX_BYTES {
                 return Err("The project's data is too large for a save point".to_string());
             }
         }
-        zip.finish().map_err(|e| e.to_string())?.sync_all().map_err(|e| e.to_string())?;
+        zip.finish().map_err(|e| e.to_string())?.into_inner().map_err(|e| e.to_string())?.sync_all().map_err(|e| e.to_string())?;
         let path = folder.join(format!("{id}.zip"));
         fs::rename(&unfinished, &path).map_err(|e| e.to_string())?;
         fs::metadata(&path).map(|meta| meta.len()).map_err(|e| e.to_string())

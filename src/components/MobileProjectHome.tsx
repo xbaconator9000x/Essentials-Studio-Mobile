@@ -10,6 +10,8 @@ interface Props {
   unsaved: string[];
   busy: boolean;
   onContinue: () => void;
+  /** Left out where there is no app to do it with. */
+  onPlay?: () => void;
   onWalkTest: () => void;
   onWorld: () => void;
   /** Left out where the app has nowhere to keep them. */
@@ -27,7 +29,7 @@ interface Props {
 
 /** Top of the phone project screen: back to work, and what is not saved yet. */
 export function MobileProjectHome({
-  currentMapId, currentMapName, thumbnails, unsaved, busy, onContinue, onWalkTest, onWorld, onSavePoints, onPlugins, onGameText, onSave,
+  currentMapId, currentMapName, thumbnails, unsaved, busy, onContinue, onPlay, onWalkTest, onWorld, onSavePoints, onPlugins, onGameText, onSave,
   onOpenPbs, onOpenDatabase, onOpenScripts, onOpenSprites, onFind, onCheck,
 }: Props) {
   const editors = [
@@ -51,10 +53,16 @@ export function MobileProjectHome({
           </span>
         </button>
       )}
+      {onPlay && (
+        <button type="button" className="project-home-walk project-home-real" disabled={busy} onClick={onPlay}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z" /></svg>
+          <span><strong>Play the game</strong><small>The real thing, from any place</small></span>
+        </button>
+      )}
       <div className="project-home-play">
         <button type="button" className="project-home-walk" disabled={busy} onClick={onWalkTest}>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z" /></svg>
-          <span><strong>Walk test</strong><small>From the start</small></span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v4H9zM8 8h8v6h-2v7h-1.5v-6h-1v6H10v-7H8z" /></svg>
+          <span><strong>Walk test</strong><small>Quick look around</small></span>
         </button>
         <button type="button" className="project-home-walk" disabled={busy} onClick={onWorld}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h8v9H3zM13 8h8v6h-8zM5 15h9v5H5z" /></svg>

@@ -22,6 +22,8 @@ interface Props {
   start: WalkStart;
   onEditMap: (mapId: number) => void;
   onEditEvent: (mapId: number, eventId: number, name: string) => void;
+  /** Carry on in the real game from here. */
+  onPlay?: (at: { mapId: number; x: number; y: number }) => void;
   onClose: () => void;
 }
 
@@ -33,7 +35,7 @@ const SOUND_PREFERENCE = "essentials-studio:walk-test:sound";
 const TILES_ACROSS = 13;
 
 /** Walk around the project's maps as the player. Nothing here changes the project. */
-export function WalkTest({ projectPath, mapInfos, edited, start, onEditMap, onEditEvent, onClose }: Props) {
+export function WalkTest({ projectPath, mapInfos, edited, start, onEditMap, onEditEvent, onPlay, onClose }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const whereRef = useRef<HTMLSpanElement>(null);
   const [run, setRun] = useState<{ world: WalkWorld; project: WalkProject } | null>(null);
@@ -255,6 +257,7 @@ export function WalkTest({ projectPath, mapInfos, edited, start, onEditMap, onEd
               }} />
           </label>
           <div className="walk-test-menu">
+            {onPlay && <button type="button" onClick={() => onPlay({ mapId: world.map.id, x: world.player.x, y: world.player.y })}>Play the real game from here</button>}
             <button type="button" disabled={world.runningEvent !== null} onClick={() => { setPlacing(true); setSheet(null); }}>Move me somewhere else</button>
             <button type="button" onClick={() => setSheet("state")}>Switches and variables</button>
             {world.runningEvent !== null && (

@@ -6,6 +6,7 @@ import { invoke } from "./tauriApi";
 import { isNativeApp, isWebApp } from "./runtime";
 import { webExportZip, webImportZip } from "../web/client";
 import { save } from "@tauri-apps/plugin-dialog";
+import type { PlaytestStart } from "./playtest";
 import { exportAndroidDocument } from "./androidDocumentExport";
 import { getUnsupportedArchiveMessage, validateZipSignature } from "./archiveFormat";
 import { serializeProjectOperation } from "./projectMutationQueue";
@@ -135,19 +136,21 @@ export async function exportProjectZip(
   projectPath: string,
   projectName: string,
   onProgress?: (percent: number) => void,
+  /** A test copy instead: null starts it at the title screen. */
+  playtest?: PlaytestStart,
 ): Promise<"saved" | "cancelled" | "requested"> {
   const safeName = projectName.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 70) || "EssentialsProject";
   const name = `${safeName}.zip`;
   if (isWebApp) {
     // Exports snapshot the project, so they wait their turn behind any save.
-    const zip = await serializeProjectOperation(projectPath, () => webExportZip(projectPath));
+    const zip = await serializeProjectOperation(projectPath, () => webExportZip(projectPath, playtest));
     downloadBlob(zip, name);
     onProgress?.(100);
     return "requested";
   }
-  const exported = await invoke<ProjectArchiveExport>("begin_project_archive_export", {
-    projectPath,
-  });
+  const exported = playtest === undefined
+    ? await invoke<ProjectArchiveExport>("begin_project_archive_export", { projectPath })
+    : await invoke<ProjectArchiveExport>("begin_playtest_export", { projectPath, start: playtest });
   try {
     validateArchiveSize(exported.size);
     // Android's native picker returns a scoped content:// URI, not a file

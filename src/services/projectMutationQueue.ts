@@ -14,6 +14,8 @@ export const SERIAL_PROJECT_COMMANDS = new Set([
   "save_map",
   "save_event",
   "save_events",
+  // It only reads the project, but must not do so half way through a save.
+  "prepare_playtest",
   "create_event",
   "delete_event",
   "save_map_properties",

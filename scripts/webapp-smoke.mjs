@@ -206,6 +206,19 @@ try {
   await button("Go back to this").click();
   await page.getByText("Went back to").waitFor({ timeout: 20_000 });
 
+  // A copy that plays from a chosen tile. The project must not learn of it, which the export below shows.
+  await page.locator(".project-home-real").click();
+  await button("A place I choose").click();
+  await button("Use").click();
+  await button("3").click();
+  await shot("play");
+  const [copy] = await Promise.all([page.waitForEvent("download"), button("Save a test copy").click()]);
+  const played = join(temporary, "test-copy.zip");
+  await copy.saveAs(played);
+  const start = execFileSync("python3", ["-I", "-c", "import sys,zipfile;z=zipfile.ZipFile(sys.argv[1]);n=z.namelist();assert len(n)==len(set(n)),n;print(z.read([x for x in n if x.endswith('Playtest/start.txt')][0]).decode())", played], { encoding: "utf8" });
+  assert.equal(start.trim(), "start 1 0 0 2\nbadges 3");
+  await page.goBack();
+
   const [download] = await Promise.all([page.waitForEvent("download"), button("Export project ZIP").click()]);
   const exported = join(temporary, "export.zip");
   await download.saveAs(exported);
@@ -225,7 +238,7 @@ try {
   await page.getByText("Game data").first().waitFor({ timeout: 30_000 });
   await shot("offline");
   assert.deepEqual(errors, [], "The web app must not raise uncaught errors");
-  console.log(JSON.stringify({ status: "web app import, paint, save, walk test, game text, recipe, stamp, plugin, ready-made event, world view, save point, export, second tab and offline reopen passed", difference }));
+  console.log(JSON.stringify({ status: "web app import, paint, save, walk test, game text, recipe, stamp, plugin, ready-made event, world view, save point, test copy, export, second tab and offline reopen passed", difference }));
 } finally {
   await context?.close();
   server.kill();

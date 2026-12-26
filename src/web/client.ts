@@ -57,6 +57,7 @@ export function webImportZip(zip: Blob, onProgress?: (percent: number) => void):
   return send<string>({ kind: "import", zip }, (fraction) => onProgress?.(Math.round(fraction * 80)));
 }
 
-export function webExportZip(projectPath: string): Promise<Blob> {
-  return send<Blob>({ kind: "export", projectPath });
+/** `playtest` makes it a test copy. Null starts that at the title screen. */
+export function webExportZip(projectPath: string, playtest?: unknown): Promise<Blob> {
+  return send<Blob>({ kind: "export", projectPath, playtest });
 }
