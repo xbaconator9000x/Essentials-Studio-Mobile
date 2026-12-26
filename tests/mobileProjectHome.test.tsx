@@ -12,7 +12,7 @@ describe("unsaved summary", () => {
   it("names each kind of editor in plain words", () => {
     expect(describeUnsaved([
       "map-12", "event-/data/my-project-2-12-7", "scripts", "db-CommonEvents.rxdata",
-      "pbs-trainer_types.txt", "pbs-settings", "sprite-editor",
+      "pbs-trainer_types.txt", "pbs-settings", "workshop:Pokemon/Front/EEVEE.png",
     ], mapName)).toEqual([
       "Tiles in Route 1", "Event 7 in Route 1", "Ruby scripts", "Common Events database",
       "PBS trainer types", "Game settings", "Sprite",

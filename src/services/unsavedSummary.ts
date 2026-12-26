@@ -10,7 +10,7 @@ export function describeUnsaved(ids: Iterable<string>, mapName: (id: number) => 
     if (map) names.add(`Tiles in ${mapName(Number(map[1]))}`);
     else if (event) names.add(`Event ${Number(event[2])} in ${mapName(Number(event[1]))}`);
     else if (id === "scripts") names.add("Ruby scripts");
-    else if (id === "sprite-editor") names.add("Sprite");
+    else if (id.startsWith("workshop:")) names.add("Sprite");
     else if (id.startsWith("db-")) names.add(`${spaced(id.slice(3).replace(/\.rxdata$/i, ""))} database`);
     else if (id.startsWith("pbs-")) {
       const file = id.slice(4).replace(/\.txt$/i, "");

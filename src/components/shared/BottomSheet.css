@@ -1,4 +1,5 @@
 .bottom-sheet-overlay { position: fixed; inset: 0; z-index: 900; display: flex; align-items: flex-end; justify-content: center; background: var(--overlay-bg); }
+.bottom-sheet-overlay.is-plain { background: transparent; }
 .bottom-sheet {
   display: flex;
   flex-direction: column;
