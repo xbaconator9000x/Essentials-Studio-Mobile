@@ -206,6 +206,30 @@ try {
   await button("Go back to this").click();
   await page.getByText("Went back to").waitFor({ timeout: 20_000 });
 
+  // The person's own art: an icon by itself, then a whole new Pokémon from one picture.
+  const picture = await page.screenshot();
+  await page.locator(".project-home-editors button", { hasText: "Art and sound" }).click();
+  await page.locator(".assets-folders button", { hasText: "Item icons" }).click();
+  await page.locator(".assets input[type=file]").first().setInputFiles({ name: "MOONGEM.png", mimeType: "image/png", buffer: picture });
+  await page.getByText("1 file added.").waitFor();
+  await page.locator(".assets input[type=file]").first().setInputFiles({ name: "FAKE.png", mimeType: "image/png", buffer: Buffer.from("not a picture") });
+  await page.getByText("damaged, or is really another kind").waitFor();
+  await shot("art");
+  await page.goBack();
+  await page.goBack();
+  await page.locator(".project-home-editors button", { hasText: "Game data" }).click();
+  await button("Browse PBS records").click();
+  await button("+ New Pokémon").click();
+  await page.locator(".new-pokemon input[type=text]").first().fill("Glideon");
+  await page.getByLabel("Choose the front picture").setInputFiles({ name: "glideon.png", mimeType: "image/png", buffer: picture });
+  await page.locator(".event-maker-choice").first().click();
+  await page.locator(".search-sheet-list button", { hasText: "Test" }).click();
+  await shot("new-pokemon");
+  await button("Add to the game").click();
+  await page.locator(".new-pokemon").waitFor({ state: "detached", timeout: 30_000 });
+  await page.locator(".pbs-pokemon-sprite-header", { hasText: "GLIDEON" }).waitFor();
+  await button("Close PBS editor").click();
+
   // A copy that plays from a chosen tile. The project must not learn of it, which the export below shows.
   await page.locator(".project-home-real").click();
   await button("A place I choose").click();
@@ -217,13 +241,17 @@ try {
   await copy.saveAs(played);
   const start = execFileSync("python3", ["-I", "-c", "import sys,zipfile;z=zipfile.ZipFile(sys.argv[1]);n=z.namelist();assert len(n)==len(set(n)),n;print(z.read([x for x in n if x.endswith('Playtest/start.txt')][0]).decode())", played], { encoding: "utf8" });
   assert.equal(start.trim(), "start 1 0 0 2\nbadges 3");
+  execFileSync("python3", ["-I", "-c", "import sys,zipfile;z=zipfile.ZipFile(sys.argv[1]);n=z.namelist();[next(x for x in n if x.endswith(e)) for e in ('Pokemon/Front/GLIDEON.png','Pokemon/Back shiny/GLIDEON.png','Pokemon/Icons/GLIDEON.png','Items/MOONGEM.png')];assert b'[GLIDEON]' in z.read(next(x for x in n if x.endswith('PBS/pokemon.txt')))", played]);
   await page.goBack();
 
   const [download] = await Promise.all([page.waitForEvent("download"), button("Export project ZIP").click()]);
   const exported = join(temporary, "export.zip");
   await download.saveAs(exported);
   const difference = JSON.parse(execFileSync("python3", ["-I", "-c", compare, zip, exported], { encoding: "utf8" }));
-  assert.deepEqual(difference, { changed: ["Data/Map001.rxdata"], missing: [], added: [] },
+  assert.deepEqual(difference, {
+    changed: ["Data/Map001.rxdata", "PBS/pokemon.txt"], missing: [],
+    added: [...["Back shiny", "Back", "Front shiny", "Front", "Icons"].map((folder) => `Graphics/Pokemon/${folder}/GLIDEON.png`), "Graphics/Items/MOONGEM.png", "PBS/pokemon_metrics.txt"].sort(),
+  },
     "Only the painted map may differ in the exported ZIP");
 
   // One tab at a time may change the stored project.
@@ -238,7 +266,7 @@ try {
   await page.getByText("Game data").first().waitFor({ timeout: 30_000 });
   await shot("offline");
   assert.deepEqual(errors, [], "The web app must not raise uncaught errors");
-  console.log(JSON.stringify({ status: "web app import, paint, save, walk test, game text, recipe, stamp, plugin, ready-made event, world view, save point, test copy, export, second tab and offline reopen passed", difference }));
+  console.log(JSON.stringify({ status: "web app import, paint, save, walk test, game text, recipe, stamp, plugin, ready-made event, world view, save point, art, new Pokémon, test copy, export, second tab and offline reopen passed", difference }));
 } finally {
   await context?.close();
   server.kill();

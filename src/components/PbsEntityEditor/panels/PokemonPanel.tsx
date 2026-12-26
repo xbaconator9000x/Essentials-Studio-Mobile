@@ -20,6 +20,8 @@ import { PokemonIconSprite } from "./pokemon/PokemonIconSprite";
 import { EvolutionChain } from "./pokemon/EvolutionChain";
 import { MetricsVisualEditor, DEFAULT_METRICS } from "./pokemon/MetricsVisualEditor";
 import { LearnsetTable } from "./pokemon/LearnsetTable";
+import { PicturesTab } from "./pokemon/PokemonPictures";
+import { battlePositions } from "../../../services/pokemonArt";
 import { StatsTab } from "./pokemon/StatsTab";
 import { EvolutionsTab } from "./pokemon/EvolutionsTab";
 import { FormsTab } from "./pokemon/FormsTab";
@@ -31,10 +33,10 @@ const getId = (p: PokemonEntry) => p.id;
 
 // ── Main panel ─────────────────────────────────────────────────────────────────
 
-type PokemonTab = "base" | "stats" | "moves" | "evolutions" | "forms" | "metrics";
+type PokemonTab = "base" | "pictures" | "stats" | "moves" | "evolutions" | "forms" | "metrics";
 
 export function PokemonPanel() {
-  const { projectPath, pbsIndex } = usePbsEntityContext();
+  const { projectPath, pbsIndex, onNewPokemon } = usePbsEntityContext();
   const moveNames = pbsIndex.get("moves.txt") ?? [];
   const typeNames = pbsIndex.get("types.txt") ?? [];
   const abilityNames = pbsIndex.get("abilities.txt") ?? [];
@@ -44,27 +46,16 @@ export function PokemonPanel() {
   const loadFn = useCallback(() => loadPokemon(projectPath), [projectPath]);
   const saveFn = useCallback((items: PokemonEntry[]) => savePokemon(projectPath, items), [projectPath]);
 
-  const { items, selectedId, selected, loading, error, select, update, add, remove } =
+  const { items, selectedId, selected, loading, error, select, update, remove } =
     useEntityEditor("pbs-pokemon", getId, loadFn, saveFn);
 
   const [tab, setTab] = useState<PokemonTab>("base");
   const phone = usePhoneLayout();
   const [shiny, setShiny] = useState(false);
 
-  const handleAdd = () => {
-    add({
-      id: `NEWPOKE_${Date.now()}`, name: "New Pokémon",
-      type1: "NORMAL", baseStats: { hp: 45, atk: 45, def: 45, spa: 45, spd: 45, spe: 45 },
-      evYield: "", abilities: [], genderRatio: "Female50Percent",
-      catchRate: 45, happiness: 70, expYield: 100, growthRate: "Medium",
-      eggGroups: ["Undiscovered"], hatchSteps: 1, height: 0.5, weight: 5.0,
-      moves: [], tutorMoves: [], eggMoves: [], evolutions: [],
-      color: "Red", shape: "Head", forms: [],
-    });
-  };
-
   const TABS: { id: PokemonTab; label: string }[] = [
     { id: "base", label: "Base" },
+    { id: "pictures", label: "Pictures" },
     { id: "stats", label: "Stats" },
     { id: "moves", label: "Moves" },
     { id: "evolutions", label: phone ? "Evolve" : "Evolutions" },
@@ -84,10 +75,10 @@ export function PokemonPanel() {
           <PokemonIconSprite projectPath={projectPath} id={p.id} size={32} />
         )}
         onSelect={(id) => { select(id); setTab("base"); }}
-        onAdd={handleAdd}
+        onAdd={onNewPokemon}
         onDelete={remove}
         loading={loading}
-        addLabel="+ Add Pokémon"
+        addLabel="+ New Pokémon"
       />
 
       {/* Right panel */}
@@ -241,6 +232,19 @@ export function PokemonPanel() {
                     </Field>
                   </div>
                 </div>
+              )}
+
+              {/* Pictures tab */}
+              {tab === "pictures" && (
+                <PicturesTab key={selected.id} projectPath={projectPath} id={selected.id} onSaved={({ front, back }) => {
+                  if (!front && !back) return;
+                  const metrics = selected.metrics ?? DEFAULT_METRICS;
+                  const { front: frontY, back: backY } = battlePositions(front?.pixels ?? null, back?.pixels ?? null);
+                  update(selected.id, { metrics: {
+                    ...metrics,
+                    ...(front ? { frontSpriteOffset: [0, frontY] as [number, number] } : {}), ...(back ? { backSpriteOffset: [0, backY] as [number, number] } : {}),
+                  } });
+                }} />
               )}
 
               {/* Stats tab */}

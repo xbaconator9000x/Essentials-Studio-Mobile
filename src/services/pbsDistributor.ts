@@ -183,7 +183,7 @@ export function serializePokemon(entries: PokemonEntry[]): {
       const m = e.metrics;
       pokemon_metrics.push({
         header: e.id,
-    source: e.sourceFile,
+        source: m.sourceFile,
         fields: fields(
           f("FrontSprite", `${m.frontSpriteOffset[0]},${m.frontSpriteOffset[1]}`),
           f("BackSprite", `${m.backSpriteOffset[0]},${m.backSpriteOffset[1]}`),

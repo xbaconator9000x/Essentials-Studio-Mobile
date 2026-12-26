@@ -59,6 +59,12 @@ Every line the player reads, on one screen: messages, choices, words inside scri
 ### Recipes and Snippets
 In the event editor, Insert also offers ready-made pieces to fill in: someone who wants an item, a trade, a move tutor, a battle the story goes on from, a present given once. Save any part of an event to use again in another, or share it as text.
 
+### Art and Sound
+Every picture and sound in the game, by folder. Look, listen, add your own, replace or delete. Files that are not what their name says are turned away before the game can trip over them.
+
+### New Pokémon
+A Pokémon of your own from one picture: the plain background is taken away, it is sized for battle, and the back, shinies and icon are made from it until you choose your own. It starts with another Pokémon's stats and moves, and joins its evolutions and Pokédexes. Any Pokémon's pictures and cry can be changed later.
+
 ### Plugins
 See which Essentials plugins a project has, install more from a ZIP, update them, turn them off or remove them. Before installing, it shows which files are added and which of yours are different, and warns when a plugin is missing something it needs or clashes with another. A save point is made first.
 
@@ -203,6 +209,7 @@ src-tauri/src/
 [x] Play the real game from any tile, with its errors brought back to the editor
 [x] Game text screen with find and replace, and spreadsheet translation
 [x] Recipes, and a snippet library
+[x] Your own art and sound, and new Pokémon from one picture
 ```
 
 ---
