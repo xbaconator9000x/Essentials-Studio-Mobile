@@ -12,7 +12,7 @@ beforeEach(() => {
   vi.stubGlobal("navigator", { userAgent: "Android" });
   native.invoke.mockImplementation(async (command: string) => {
     if (command === "begin_sprite_png_export") return { export_id: id, size: 12 };
-    if (command === "save_sprite_png_to_document") return 12;
+    if (command === "save_staged_export_to_document") return 12;
   });
   native.save.mockResolvedValue(uri);
 });
@@ -22,22 +22,22 @@ describe("standalone sprite PNG export", () => {
     expect(await exportSpritePng(png, "Guide.png")).toBe("saved");
     expect(native.invoke).toHaveBeenNthCalledWith(1, "begin_sprite_png_export", { imageData: png });
     expect(native.save).toHaveBeenCalledWith({ defaultPath: "Guide.png", filters: [{ name: "PNG images", extensions: ["png"] }] });
-    expect(native.invoke).toHaveBeenNthCalledWith(2, "save_sprite_png_to_document", { exportId: id, documentUri: uri });
-    expect(native.invoke).toHaveBeenNthCalledWith(3, "discard_sprite_png_export", { exportId: id });
+    expect(native.invoke).toHaveBeenNthCalledWith(2, "save_staged_export_to_document", { exportId: id, documentUri: uri });
+    expect(native.invoke).toHaveBeenNthCalledWith(3, "discard_staged_export", { exportId: id });
   });
   it("cancellation never writes a destination and still removes staging", async () => {
     native.save.mockResolvedValue(null);
     expect(await exportSpritePng(png, "Guide")).toBe("cancelled");
     expect(native.invoke).toHaveBeenCalledTimes(2);
-    expect(native.invoke).toHaveBeenLastCalledWith("discard_sprite_png_export", { exportId: id });
+    expect(native.invoke).toHaveBeenLastCalledWith("discard_staged_export", { exportId: id });
   });
   it("rejects a mismatched native byte count and removes staging", async () => {
     native.invoke.mockImplementation(async (command: string) => {
       if (command === "begin_sprite_png_export") return { export_id: id, size: 12 };
-      if (command === "save_sprite_png_to_document") return 11;
+      if (command === "save_staged_export_to_document") return 11;
     });
     await expect(exportSpritePng(png, "Guide")).rejects.toThrow("PNG export readback size mismatch");
-    expect(native.invoke).toHaveBeenLastCalledWith("discard_sprite_png_export", { exportId: id });
+    expect(native.invoke).toHaveBeenLastCalledWith("discard_staged_export", { exportId: id });
   });
   it("normalizes filenames without path traversal", () => {
     expect(spritePngFilename("../Guide.png")).toBe("___Guide.png");

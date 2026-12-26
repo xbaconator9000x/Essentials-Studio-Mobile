@@ -1373,6 +1373,33 @@ pub async fn import_private_project_sprite(
     .map_err(|e| format!("Sprite import worker failed: {e}"))?
 }
 
+/// Where a small export waits until the person has chosen a place for it.
+pub(crate) fn staged_export_path(root: &Path, export_id: &str) -> Result<PathBuf, String> {
+    safe_export_id(export_id)?;
+    let ending = if export_id.starts_with("export-sprite-") {
+        "png"
+    } else if export_id.starts_with("export-text-") {
+        "csv"
+    } else {
+        return Err("Invalid export ID".into());
+    };
+    Ok(root.join(format!("{export_id}.{ending}")))
+}
+
+const MAX_TEXT_EXPORT: usize = 32 * 1024 * 1024;
+
+#[tauri::command]
+pub async fn begin_text_export(app: AppHandle, text: String) -> Result<SpritePngExport, String> {
+    if text.is_empty() || text.len() > MAX_TEXT_EXPORT {
+        return Err("There is nothing to export, or far too much".into());
+    }
+    tauri::async_runtime::spawn_blocking(move || {
+        let export_id = format!("export-text-{}", unique_id()?);
+        write_new_sprite(&staged_export_path(&exports_root(&app)?, &export_id)?, text.as_bytes())?;
+        Ok(SpritePngExport { export_id, size: text.len() as u64 })
+    }).await.map_err(|e| format!("Text export worker failed: {e}"))?
+}
+
 #[derive(serde::Serialize)]
 pub struct SpritePngExport {
     export_id: String,
@@ -1396,12 +1423,8 @@ pub async fn begin_sprite_png_export(app: AppHandle, image_data: String) -> Resu
 }
 
 #[tauri::command]
-pub async fn discard_sprite_png_export(app: AppHandle, export_id: String) -> Result<(), String> {
-    safe_export_id(&export_id)?;
-    if !export_id.starts_with("export-sprite-") {
-        return Err("Invalid sprite export ID".into());
-    }
-    let path = exports_root(&app)?.join(format!("{export_id}.png"));
+pub async fn discard_staged_export(app: AppHandle, export_id: String) -> Result<(), String> {
+    let path = staged_export_path(&exports_root(&app)?, &export_id)?;
     match fs::remove_file(path) {
         Ok(()) => Ok(()),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),

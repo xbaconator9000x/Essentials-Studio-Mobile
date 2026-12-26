@@ -1,0 +1,218 @@
+/**
+ * Recipes: pieces that go inside an event, made from a short form. They write
+ * the same commands a person would, checked against the Essentials scripts.
+ */
+import type { EventCommand, EventPage } from "../types";
+import { ask, command, either, move, page, say, script, selfSwitch, step, tone, when } from "./eventMaker/commands";
+import { count, quote, trainerCall } from "./eventMaker/makers";
+
+export type RecipeValue = string | number | boolean;
+export type RecipeValues = Record<string, RecipeValue>;
+
+export interface RecipeField {
+  key: string;
+  label: string;
+  kind: "words" | "line" | "items" | "pokemon" | "trainers" | "moves" | "amount" | "options" | "switch" | "check";
+  first?: RecipeValue;
+  most?: number;
+  options?: readonly (readonly [string | number, string])[];
+  optional?: boolean;
+  hint?: string;
+  /** Only asked for when this other answer is given. */
+  when?: string;
+}
+
+export interface Recipe {
+  id: string;
+  name: string;
+  about: string;
+  group: "Talking" | "Giving and taking" | "Battles" | "Scenes";
+  fields: readonly RecipeField[];
+  /** Needs an event of its own: a common event has no pages or self switches. */
+  eventOnly?: boolean;
+  make: (values: RecipeValues, oldScripts: boolean) => { commands: EventCommand[]; page?: EventPage };
+}
+
+const text = (value: RecipeValue) => String(value).trim();
+const talk = (value: RecipeValue, indent = 0) => say(text(value), indent);
+const answers = { first: "" } as const;
+const words = (key: string, label: string, more: Partial<RecipeField> = {}): RecipeField => ({ key, label, kind: "words", ...answers, ...more });
+const maybe = (key: string, label: string, more: Partial<RecipeField> = {}) => words(key, label, { optional: true, ...more });
+const amount = (key: string, label: string, first: number, most: number, more: Partial<RecipeField> = {}): RecipeField => ({ key, label, kind: "amount", first, most, ...more });
+const remember: RecipeField = { key: "letter", label: "Remember it with self switch", kind: "switch", first: "A" };
+const isOn = (letter: RecipeValue) => [2, letter, 0];
+
+const bag = (old: boolean) => old ? { has: "$PokemonBag.pbHasItem?", take: "$PokemonBag.pbDeleteItem" } : { has: "$bag.has?", take: "$bag.remove" };
+const player = (old: boolean) => old ? "$Trainer" : "$player";
+
+/** Extra rules for the battle that follows. */
+const rules = (names: unknown[]) => {
+  const wanted = names.filter((name): name is string => typeof name === "string" && name !== "");
+  return wanted.length ? script(`setBattleRule(${wanted.map(quote).join(", ")})`) : [];
+};
+
+export const RECIPES: readonly Recipe[] = [
+  {
+    id: "question", name: "Yes or no question", about: "A different answer for each", group: "Talking",
+    fields: [words("asks", "Asks"), maybe("yes", "If yes"), maybe("no", "If no")],
+    make: (v) => ({ commands: [...talk(v.asks), ...ask((i) => talk(v.yes, i), (i) => talk(v.no, i))] }),
+  },
+  {
+    id: "first-time", name: "First time only", about: "Something else after that", group: "Talking", eventOnly: true,
+    fields: [words("first", "The first time"), words("later", "Every time after"), remember],
+    make: (v) => ({ commands: either(isOn(v.letter), (i) => talk(v.later, i), (i) => [...talk(v.first, i), selfSwitch(String(v.letter), i)]) }),
+  },
+  {
+    id: "time", name: "Day or night", about: "Different words after dark", group: "Talking",
+    fields: [words("day", "In the day"), words("night", "At night")],
+    make: (v) => ({ commands: either([12, "PBDayNight.isNight?"], (i) => talk(v.night, i), (i) => talk(v.day, i)) }),
+  },
+  {
+    id: "badges", name: "Needs badges", about: "Checks how many badges they have", group: "Talking",
+    fields: [amount("badges", "Badges needed", 1, 99), words("yes", "With enough"), words("no", "Without enough")],
+    make: (v, old) => ({ commands: either([12, `${player(old)}.badge_count >= ${v.badges}`], (i) => talk(v.yes, i), (i) => talk(v.no, i)) }),
+  },
+  {
+    id: "has-pokemon", name: "Needs a Pokémon", about: "Looks for one in the party", group: "Talking",
+    fields: [{ key: "species", label: "Pokémon", kind: "pokemon", ...answers }, words("yes", "If it is in the party"), words("no", "If not")],
+    make: (v, old) => ({ commands: either([12, `${player(old)}.has_species?(:${v.species})`], (i) => talk(v.yes, i), (i) => talk(v.no, i)) }),
+  },
+  {
+    id: "gift", name: "Give an item once", about: "Asks for nothing back", group: "Giving and taking", eventOnly: true,
+    fields: [words("before", "Says"), { key: "item", label: "Item", kind: "items", ...answers }, amount("quantity", "How many", 1, 99),
+      words("later", "Every time after"), remember],
+    make: (v) => ({ commands: either(isOn(v.letter), (i) => talk(v.later, i), (i) => [
+      ...talk(v.before, i),
+      // A full bag leaves it to be given another time.
+      ...when(`pbReceiveItem(${count(String(v.item), Number(v.quantity))})`, (inner) => [selfSwitch(String(v.letter), inner)], i),
+    ]) }),
+  },
+  {
+    id: "wants-item", name: "Wants an item", about: "Checks the bag, and can take it", group: "Giving and taking",
+    fields: [{ key: "item", label: "Item", kind: "items", ...answers }, amount("quantity", "How many", 1, 99),
+      { key: "take", label: "Take it from the bag", kind: "check", first: true }, words("yes", "If they have it"), words("no", "If not")],
+    make: (v, old) => {
+      const what = count(String(v.item), Number(v.quantity));
+      return { commands: either([12, `${bag(old).has}(${what})`],
+        (i) => [...(v.take ? script(`${bag(old).take}(${what})`, i) : []), ...talk(v.yes, i)], (i) => talk(v.no, i)) };
+    },
+  },
+  {
+    id: "pay", name: "Costs money", about: "Asks first, then takes the money", group: "Giving and taking",
+    fields: [amount("price", "Price", 500, 999999), words("asks", "Asks", { hint: "The player's money shows beside the question." }), words("yes", "Once paid"), words("poor", "Without enough money"), maybe("no", "If they say no")],
+    make: (v) => {
+      const asks = talk(v.asks);
+      // \G shows the money. It belongs to the last box, which stays up for the answer.
+      const last = asks.map(({ code }) => code).lastIndexOf(101);
+      if (last >= 0) asks[last] = command(101, [`\\G${asks[last].parameters[0]}`]);
+      return { commands: [...asks, ...ask(
+        (i) => either([7, v.price, 0], (inner) => [command(125, [1, 0, v.price], inner), ...talk(v.yes, inner)], (inner) => talk(v.poor, inner), i),
+        (i) => talk(v.no, i))] };
+    },
+  },
+  {
+    id: "tutor", name: "Teach a move", about: "The player chooses who learns it", group: "Giving and taking",
+    fields: [{ key: "move", label: "Move", kind: "moves", ...answers }, words("asks", "Asks"), words("yes", "Once learned"), maybe("no", "If not")],
+    make: (v) => ({ commands: [...talk(v.asks), ...ask(
+      (i) => either([12, `pbMoveTutorChoose(:${v.move})`], (inner) => talk(v.yes, inner), (inner) => talk(v.no, inner), i),
+      (i) => talk(v.no, i))] }),
+  },
+  {
+    id: "trade", name: "Trade Pokémon", about: "One of theirs for one of the player's", group: "Giving and taking", eventOnly: true,
+    fields: [{ key: "wants", label: "Wants", kind: "pokemon", ...answers }, { key: "gives", label: "Gives", kind: "pokemon", ...answers },
+      { key: "nickname", label: "Nickname of the one given", kind: "line", ...answers }, { key: "trader", label: "Trader's name", kind: "line", ...answers },
+      words("asks", "Asks"), words("done", "After the trade"), maybe("no", "If they do not trade"), words("later", "Every time after"), remember],
+    // Essentials sets variables 1 and 3 aside for the Pokémon being chosen.
+    make: (v) => ({ commands: either(isOn(v.letter), (i) => talk(v.later, i), (i) => [
+      ...talk(v.asks, i),
+      ...ask((a) => [
+        ...script(`pbChoosePokemonForTrade(1, 3, :${v.wants})`, a),
+        ...either([12, "pbGet(1) >= 0"], (b) => [
+          ...script(`pbStartTrade(pbGet(1), :${v.gives},\n  ${quote(text(v.nickname))}, ${quote(text(v.trader))})`, b),
+          selfSwitch(String(v.letter), b), ...talk(v.done, b),
+        ], (b) => talk(v.no, b), a),
+      ], (a) => talk(v.no, a), i),
+    ]) }),
+  },
+  {
+    id: "heal", name: "Heal the party", about: "Fades out while they rest", group: "Giving and taking",
+    fields: [maybe("before", "Says"), maybe("after", "Afterwards")],
+    make: (v, old) => ({ commands: [...talk(v.before), tone(-255, 10), command(106, [20]),
+      ...script(`${player(old)}.heal_party`), tone(0, 10), command(106, [10]), ...talk(v.after)] }),
+  },
+  {
+    id: "wild", name: "Wild battle", about: "With rules for a special Pokémon", group: "Battles",
+    fields: [{ key: "species", label: "Pokémon", kind: "pokemon", ...answers }, amount("level", "Level", 20, 100),
+      { key: "stay", label: "Cannot run away", kind: "check", first: false }, { key: "noCatch", label: "Cannot be caught", kind: "check", first: false },
+      { key: "canLose", label: "The story goes on if they lose", kind: "check", first: false },
+      maybe("won", "Afterwards"), maybe("lost", "After losing", { when: "canLose" })],
+    make: (v, old) => {
+      const start = `${old ? "pbWildBattle" : "WildBattle.start"}(:${v.species}, ${v.level})`;
+      return { commands: [...rules([v.stay && "cannotRun", v.noCatch && "disablePokeBalls", v.canLose && "canLose"]),
+        ...(v.canLose ? either([12, start], (i) => talk(v.won, i), (i) => talk(v.lost, i)) : when(start, (i) => talk(v.won, i)))] };
+    },
+  },
+  {
+    id: "trainer", name: "Trainer battle", about: "For rivals and gym leaders", group: "Battles",
+    fields: [{ key: "trainer", label: "Trainer", kind: "trainers", ...answers }, maybe("before", "Before the battle"),
+      { key: "double", label: "Two at a time", kind: "check", first: false },
+      { key: "canLose", label: "The story goes on if they lose", kind: "check", first: false },
+      maybe("won", "After the player wins"), maybe("lost", "After the player loses", { when: "canLose" })],
+    make: (v, old) => {
+      const start = `${old ? "pbTrainerBattle" : "TrainerBattle.start"}(${trainerCall(String(v.trainer)).call})`;
+      return { commands: [...talk(v.before), ...rules([v.double && "double", v.canLose && "canLose"]),
+        ...(v.canLose ? either([12, start], (i) => talk(v.won, i), (i) => talk(v.lost, i)) : when(start, (i) => talk(v.won, i)))] };
+    },
+  },
+  {
+    id: "exclaim", name: "Surprise", about: "An exclamation mark over someone", group: "Scenes",
+    fields: [{ key: "who", label: "Who", kind: "options", first: "self", options: [["self", "This event"], ["player", "The player"]] }],
+    make: (v) => ({ commands: script(`pbExclaim(${v.who === "player" ? "$game_player" : "get_self"})`) }),
+  },
+  {
+    id: "cry", name: "Pokémon cry", about: "Its cry, then its words", group: "Scenes",
+    fields: [{ key: "species", label: "Pokémon", kind: "pokemon", ...answers }, maybe("words", "Says")],
+    make: (v) => ({ commands: [...script(`GameData::Species.play_cry(:${v.species})`), ...talk(v.words)] }),
+  },
+  {
+    id: "walk", name: "Walk somewhere", about: "And wait until they are there", group: "Scenes",
+    fields: [{ key: "who", label: "Who", kind: "options", first: 0, options: [[0, "This event"], [-1, "The player"]] },
+      { key: "way", label: "Direction", kind: "options", first: 1, options: [[1, "Down"], [2, "Left"], [3, "Right"], [4, "Up"]] },
+      amount("steps", "Steps", 3, 50)],
+    make: (v) => ({ commands: move(Number(v.who), Array.from({ length: Number(v.steps) }, () => step(Number(v.way)))) }),
+  },
+  {
+    id: "vanish", name: "Disappear for good", about: "Fades out, and they are gone", group: "Scenes", eventOnly: true,
+    fields: [maybe("words", "Says first"), { ...remember, hint: "This adds an empty page to the event, which takes over from then on." }],
+    make: (v) => ({
+      commands: [...talk(v.words), tone(-255, 10), command(106, [10]), selfSwitch(String(v.letter)), command(106, [10]), tone(0, 10)],
+      page: page([], { selfSwitch: String(v.letter) }),
+    }),
+  },
+];
+
+export const RECIPE_GROUPS = ["Talking", "Giving and taking", "Battles", "Scenes"] as const;
+
+/** The answers a form starts with. Suggests a self switch the event does not use yet. */
+export const firstValues = (recipe: Recipe, usedLetters: readonly string[]): RecipeValues =>
+  Object.fromEntries(recipe.fields.map((field) => [field.key,
+    field.kind === "switch" ? ["A", "B", "C", "D"].find((letter) => !usedLetters.includes(letter)) ?? "A" : field.first ?? ""]));
+
+/** What still has to be filled in, or null. */
+export function recipeNeeds(recipe: Recipe, values: RecipeValues): string | null {
+  const missing = recipe.fields.find((field) => !field.optional && typeof values[field.key] === "string" && !text(values[field.key]));
+  return missing ? `Fill in “${missing.label}”` : null;
+}
+
+/** Self switches an event sets, checks or waits for. */
+export function usedSelfSwitches(pages: readonly EventPage[]): string[] {
+  const used = new Set<string>();
+  for (const { condition, list } of pages) {
+    if (condition.self_switch_valid) used.add(condition.self_switch_ch);
+    for (const { code, parameters } of list) {
+      if (code === 123) used.add(String(parameters[0]));
+      if (code === 111 && parameters[0] === 2) used.add(String(parameters[1]));
+    }
+  }
+  return [...used].sort();
+}

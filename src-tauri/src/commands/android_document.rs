@@ -5,7 +5,7 @@
 use std::fs;
 use tauri::AppHandle;
 use super::project_archive::{
-    abort_project_archive_import, begin_project_archive_import, exports_root,
+    abort_project_archive_import, begin_project_archive_import, exports_root, staged_export_path,
     finish_project_archive_import, import_root, safe_export_id, staging_path, MAX_ARCHIVE_BYTES,
 };
 
@@ -299,35 +299,32 @@ pub async fn save_project_archive_to_document(
     }
 }
 
+/// Copy a staged picture or text file to where the person chose.
 #[tauri::command]
-pub async fn save_sprite_png_to_document(
+pub async fn save_staged_export_to_document(
     app: AppHandle,
     export_id: String,
     document_uri: String,
 ) -> Result<u64, String> {
-    safe_export_id(&export_id)?;
-    if !export_id.starts_with("export-sprite-") {
-        return Err("Invalid sprite export ID".into());
-    }
     validate_document_uri(&document_uri)?;
-    let path = exports_root(&app)?.join(format!("{export_id}.png"));
+    let path = staged_export_path(&exports_root(&app)?, &export_id)?;
     #[cfg(target_os = "android")]
     {
         tauri::async_runtime::spawn_blocking(move || {
             let size = match fs::metadata(&path) {
                 Ok(metadata) if metadata.len() > 0 && metadata.len() <= 32 * 1024 * 1024 => metadata.len(),
                 _ => return Err(document_failure_message(
-                    "Android PNG export", "invalid app-private PNG export size", delete_android_document(&document_uri),
+                    "Android export", "invalid app-private export size", delete_android_document(&document_uri),
                 )),
             };
             let written = write_and_verify_android_document(&path, &document_uri)?;
             if written != size {
                 return Err(document_failure_message(
-                    "Android PNG export", "byte count mismatch", delete_android_document(&document_uri),
+                    "Android export", "byte count mismatch", delete_android_document(&document_uri),
                 ));
             }
             Ok(written)
-        }).await.map_err(|e| format!("Android PNG export worker failed: {e}"))?
+        }).await.map_err(|e| format!("Android export worker failed: {e}"))?
     }
     #[cfg(not(target_os = "android"))]
     {

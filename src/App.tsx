@@ -70,6 +70,7 @@ import { CreateMapDialog } from "./components/MapProperties/CreateMapDialog";
 import { ScriptEditor } from "./components/ScriptEditor/ScriptEditor";
 import { DatabaseEditor } from "./components/DatabaseEditor/DatabaseEditor";
 import { EventMaker, type MadeEvents } from "./components/EventMaker/EventMaker";
+import { GameText } from "./components/GameText/GameText";
 import { Plugins } from "./components/Plugins/Plugins";
 import { SavePoints } from "./components/SavePoints/SavePoints";
 import { canKeepSavePoints, keepSavePoint, restoreSavePoint, type SavePoint } from "./services/savePoints";
@@ -894,6 +895,7 @@ function AppContent() {
   const [showWorld, setShowWorld] = useState(false);
   const [showSavePoints, setShowSavePoints] = useState(false);
   const [showPlugins, setShowPlugins] = useState(false);
+  const [showGameText, setShowGameText] = useState(false);
   // Goes up when the project's files were replaced under the open editors.
   const [replaced, setReplaced] = useState(0);
   // Keep the project as it was found, once it has finished opening.
@@ -1376,6 +1378,11 @@ function AppContent() {
               Plugins
             </button>
           )}
+          {canKeepSavePoints() && (
+            <button className="app-titlebar-btn" onClick={() => setShowGameText(true)} disabled={loading || saving}>
+              Game text
+            </button>
+          )}
           <button className="app-titlebar-btn" onClick={() => setToolsTab("find")} disabled={loading || saving}>
             Find
           </button>
@@ -1484,6 +1491,7 @@ function AppContent() {
               onWorld={() => setShowWorld(true)}
               onSavePoints={canKeepSavePoints() ? () => setShowSavePoints(true) : undefined}
               onPlugins={canKeepSavePoints() ? () => setShowPlugins(true) : undefined}
+              onGameText={canKeepSavePoints() ? () => setShowGameText(true) : undefined}
               onSave={() => void handleSaveAll()}
               onOpenPbs={() => openPbs()}
               onOpenDatabase={() => openDatabase()}
@@ -1558,7 +1566,7 @@ function AppContent() {
             return next;
           })}
           graphicsRevision={graphicsRevision}
-          shortcutsDisabled={Boolean(mobileLayout && !mobileEditEnabled || editingEvent || walking || making || showWorld || showSavePoints || showPlugins || showDatabase || showScripts || showPbs || propsMapId !== null || createMapParentId !== null || loading || saving)}
+          shortcutsDisabled={Boolean(mobileLayout && !mobileEditEnabled || editingEvent || walking || making || showWorld || showSavePoints || showPlugins || showGameText || showDatabase || showScripts || showPbs || propsMapId !== null || createMapParentId !== null || loading || saving)}
           onWalkTest={(x, y) => { if (currentMapId !== null) setWalking({ mapId: currentMapId, x, y }); }}
           onMapDirty={handleMapDirty}
           onOpenEvent={mobileLayout && !mobileEditEnabled ? undefined : handleOpenEvent}
@@ -1634,6 +1642,15 @@ function AppContent() {
             onGo={(target) => void goTo(target)}
             onClose={() => setToolsTab(null)}
           />
+        </ErrorBoundary>
+      )}
+
+      {showGameText && (
+        <ErrorBoundary name="Game text" onClose={() => setShowGameText(false)}>
+          <GameText projectPath={project.path} projectTitle={project.name} mapInfos={project.map_infos}
+            covered={Boolean(editingEvent || showDatabase || showScripts || showPbs)}
+            onGo={(target) => void goTo(target)} onSaved={() => void buildPbsIndex(project.path).then(setPbsIndex, () => {})}
+            onClose={() => setShowGameText(false)} />
         </ErrorBoundary>
       )}
 

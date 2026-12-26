@@ -3,7 +3,7 @@ import { combineSections, readPbsFiles } from "../../services/pbsFiles";
 import { listAssetFiles, loadAllScriptSources } from "../../services/tauriApi";
 import { usesOldScripts, type MakerProject } from "../../services/eventMaker/makers";
 
-export type RecordBase = "items" | "pokemon" | "trainers";
+export type RecordBase = "items" | "pokemon" | "trainers" | "moves";
 export interface MakerRecord { id: string; name: string }
 
 const tidy = (id: string) => id.toLowerCase().replace(/_/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase());

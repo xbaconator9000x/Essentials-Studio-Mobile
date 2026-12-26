@@ -12,6 +12,8 @@ import { syncMoveRouteRows } from "../../../services/moveRoutes";
 import { hasParamEditor } from "../../EventEditor/CommandParamEditor";
 import { CommandEditingContext } from "../../EventEditor/commandContext";
 import { EventCommandPicker } from "../../EventEditor/EventCommandPicker";
+import { SaveSnippet } from "../../EventEditor/RecipePicker";
+import { placeCommands } from "../../../services/snippets";
 import { CommandRow, MultiLineBlock, isTextEditableCommand } from "../../EventEditor/parts/CommandRow";
 import {
   PARENT_CONT, canMoveCommandBlock, cloneCommandBlock, createEventCommandInsertion,
@@ -34,6 +36,8 @@ export function EventCommandList({ projectPath, commands, onChange, maxHeight = 
   const [selected, setSelected] = useState(-1);
   const [editing, setEditing] = useState<number | null>(null);
   const [showPicker, setShowPicker] = useState(false);
+  const [keeping, setKeeping] = useState<EventCommand[] | null>(null);
+  const [keptNote, setKeptNote] = useState("");
   const [clipboard, setClipboard] = useState<EventCommand[]>([]);
   const commitDraftRef = useRef<(() => void) | null>(null);
   const context = useMemo(() => ({
@@ -105,6 +109,7 @@ export function EventCommandList({ projectPath, commands, onChange, maxHeight = 
     { label: "↓", name: "Move selected command down", run: () => move("down"), enabled: canMoveCommandBlock(commands, selected, "down") },
     { label: "Duplicate", run: duplicate, enabled: range !== null },
     { label: "Copy", run: () => setClipboard(cloneCommandBlock(commands, selected)), enabled: range !== null },
+    { label: "Save for later", run: () => setKeeping(cloneCommandBlock(commands, selected)), enabled: range !== null },
     { label: "Paste", run: paste, enabled: clipboard.length > 0 },
     { label: "Delete", run: remove, enabled: range !== null },
   ];
@@ -128,6 +133,7 @@ export function EventCommandList({ projectPath, commands, onChange, maxHeight = 
         event.preventDefault();
         action();
       }}>
+        {keptNote && <p className="event-command-note" role="status">{keptNote}<button type="button" aria-label="Dismiss" onClick={() => setKeptNote("")}>×</button></p>}
         <div className="event-command-list" tabIndex={0} aria-label="Event commands" style={{ maxHeight }}>
           {toVisualBlocks(commands).map((block) => {
             const index = block.rawIndex;
@@ -157,7 +163,12 @@ export function EventCommandList({ projectPath, commands, onChange, maxHeight = 
               aria-label={name} disabled={!enabled} onClick={run}>{label}</button>
           ))}
         </div>
-        {showPicker && <EventCommandPicker onSelect={insertCommand} onClose={() => setShowPicker(false)} />}
+        {showPicker && <EventCommandPicker onSelect={insertCommand} onClose={() => setShowPicker(false)}
+          piece={{ list: commands, onAdd: (added) => {
+            setShowPicker(false);
+            insert(placeCommands(added, getCommandInsertionIndent(commands, selected)), getCommandInsertionIndex(commands, selected));
+          } }} />}
+        {keeping && <SaveSnippet commands={keeping} onDone={(message) => { setKeeping(null); setKeptNote(message); }} />}
       </div>
     </CommandEditingContext.Provider>
   );

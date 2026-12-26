@@ -339,33 +339,12 @@ pub async fn load_event(
         .ok_or_else(|| format!("Event {} not found on map {}", event_id, map_id))
 }
 
-/// Save a modified event back to its map file.
-///
-/// Receives the full RpgEvent from the frontend and writes it back
-/// into the original .rxdata file, replacing the event in the events hash.
-#[tauri::command]
-pub async fn save_event(
-    project_path: String,
-    map_id: i64,
-    event: RpgEvent,
-) -> Result<(), String> {
-    let path = PathBuf::from(&project_path);
-    let map_file = path
-        .join("Data")
-        .join(format!("Map{:03}.rxdata", map_id));
-
-    if !map_file.exists() {
-        return Err(format!("Map file not found: Map{:03}.rxdata", map_id));
-    }
-
-    // Read the original map data
-    let mut value = marshal::load_file(&map_file)
-        .map_err(|e| format!("Failed to read map: {}", e))?;
-
+/// Put one event into a map's data. False when it was already there unchanged.
+fn replace_event(value: &mut marshal::types::RubyValue, map_id: i64, event: &RpgEvent) -> Result<bool, String> {
     // Find the @events ivar (a Hash of Integer → RPG::Event) and replace the target event
     let mut found_events_hash = false;
     let mut replaced = false;
-    if let marshal::types::RubyValue::Object(ref mut obj) = value {
+    if let marshal::types::RubyValue::Object(ref mut obj) = *value {
         // Duplicate @events ivars make the serialized map ambiguous; do not
         // edit one while silently leaving another conflicting hash intact.
         if obj.instance_vars.iter().filter(|(name, _)| name == "@events").count() != 1 {
@@ -403,15 +382,15 @@ pub async fn save_event(
                         if let Some(existing_typed) = RpgEvent::from_ruby_value(original) {
                             if let (Ok(before), Ok(after)) = (
                                 serde_json::to_value(&existing_typed),
-                                serde_json::to_value(&event),
+                                serde_json::to_value(event),
                             ) {
                                 if before == after {
-                                    return Ok(());
+                                    return Ok(false);
                                 }
                             }
                         }
                         // Finish validation and merging before mutating the hash.
-                        let merged = super::event_merge::preserve_event_fields(original, &event)?;
+                        let merged = super::event_merge::preserve_event_fields(original, event)?;
                         pairs[index].1 = merged;
                         replaced = true;
                     }
@@ -434,6 +413,44 @@ pub async fn save_event(
             "Could not locate @events hash on Map{:03}; save aborted to avoid corrupting the file",
             map_id
         ));
+    }
+
+    Ok(true)
+}
+
+/// Save a modified event back to its map file.
+///
+/// Receives the full RpgEvent from the frontend and writes it back
+/// into the original .rxdata file, replacing the event in the events hash.
+#[tauri::command]
+pub async fn save_event(
+    project_path: String,
+    map_id: i64,
+    event: RpgEvent,
+) -> Result<(), String> {
+    save_events(project_path, map_id, vec![event]).await
+}
+
+/// Save several events of one map in a single write. Either all of them are saved or none.
+#[tauri::command]
+pub async fn save_events(project_path: String, map_id: i64, events: Vec<RpgEvent>) -> Result<(), String> {
+    let map_file = PathBuf::from(&project_path)
+        .join("Data")
+        .join(format!("Map{:03}.rxdata", map_id));
+
+    if !map_file.exists() {
+        return Err(format!("Map file not found: Map{:03}.rxdata", map_id));
+    }
+
+    // Read the original map data
+    let mut value = marshal::load_file(&map_file)
+        .map_err(|e| format!("Failed to read map: {}", e))?;
+    let mut changed = false;
+    for event in &events {
+        changed |= replace_event(&mut value, map_id, event)?;
+    }
+    if !changed {
+        return Ok(());
     }
 
     // Write back to file
@@ -498,6 +515,37 @@ mod event_save_integrity_tests {
             .await.unwrap();
         assert_eq!(std::fs::read(&map_file).unwrap(), original,
             "No-op event save must preserve the original Marshal stream");
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[tokio::test]
+    async fn several_events_are_saved_together_or_not_at_all() {
+        let root = std::env::temp_dir().join(format!("save-events-{}", std::process::id()));
+        std::fs::create_dir_all(root.join("Data")).unwrap();
+        let map_file = root.join("Data/Map001.rxdata");
+        let event = |id: i64| object("RPG::Event", vec![
+            ("id", RubyValue::Integer(id)), ("name", RubyValue::String(RubyString::new(b"EV".to_vec()))),
+            ("x", RubyValue::Integer(0)), ("y", RubyValue::Integer(0)), ("pages", RubyValue::Array(vec![])),
+        ]);
+        let mut map = RpgMap::new_blank(2, 2, 1).to_ruby_value();
+        let RubyValue::Object(ref mut obj) = map else { panic!("map object") };
+        // The third is kept under a number that is not its own.
+        obj.instance_vars.iter_mut().find(|(name, _)| name == "@events").unwrap().1 = RubyValue::Hash(
+            [(1, 1), (2, 2), (3, 9)].map(|(key, id)| (RubyValue::Integer(key), event(id))).to_vec());
+        let original = marshal::dump(&map).unwrap();
+        std::fs::write(&map_file, &original).unwrap();
+        let named = |id: i64| {
+            let mut changed = RpgEvent::from_ruby_value(&event(id)).unwrap();
+            changed.name = format!("New {id}");
+            changed
+        };
+        let project = root.to_string_lossy().into_owned();
+        assert!(save_events(project.clone(), 1, vec![named(1), named(3)]).await.is_err());
+        assert_eq!(std::fs::read(&map_file).unwrap(), original);
+        save_events(project.clone(), 1, vec![named(1), named(2)]).await.unwrap();
+        for id in [1, 2] {
+            assert_eq!(load_event(project.clone(), 1, id).await.unwrap().name, format!("New {id}"));
+        }
         std::fs::remove_dir_all(root).unwrap();
     }
 

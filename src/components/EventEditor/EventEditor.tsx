@@ -17,6 +17,8 @@ import { updateEventCommandParam } from "../../services/eventEditorMutation";
 import { useEditorRegistration, useProjectSave } from "../../context/ProjectSaveContext";
 import { replaceMultiLineBlock } from "../../services/eventMultiLineEdit";
 import { EventCommandPicker } from "./EventCommandPicker";
+import { SaveSnippet } from "./RecipePicker";
+import { placeCommands } from "../../services/snippets";
 import type { PbsIndex } from "../../services/pbsIndex";
 import { PageProperties } from "./parts/PageProperties";
 import { CommandRow, MultiLineBlock, isTextEditableCommand } from "./parts/CommandRow";
@@ -128,6 +130,8 @@ export function EventEditor({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showPicker, setShowPicker] = useState(false);
+  const [keeping, setKeeping] = useState<EventCommand[] | null>(null);
+  const [keptNote, setKeptNote] = useState("");
   const [editingCommand, setEditingCommand] = useState<number | null>(null);
   const [mobilePanel, setMobilePanel] = useState<"commands" | "properties">("commands");
   const [propertiesCollapsed, setPropertiesCollapsed] = useState(
@@ -444,6 +448,26 @@ export function EventEditor({
     },
     [page, selectedCommand, updatePage]
   );
+
+  /** Puts in a recipe or snippet, and the page some recipes come with. */
+  const insertPiece = useCallback((commands: EventCommand[], extraPage?: EventPage) => {
+    if (!page) return;
+    const insertAt = getCommandInsertionIndex(page.list, selectedCommand);
+    const placed = placeCommands(commands, getCommandInsertionIndent(page.list, selectedCommand));
+    if (insertAt < 0 || !placed.length) return;
+    setEvent((prev) => prev && {
+      ...prev,
+      pages: [
+        ...prev.pages.map((one, index) => index === activePage
+          ? { ...one, list: [...one.list.slice(0, insertAt), ...placed, ...one.list.slice(insertAt)] } : one),
+        ...(extraPage ? [extraPage] : []),
+      ],
+    });
+    setDirty(true);
+    setSelectedCommand(insertAt);
+    setEditingCommand(null);
+    setShowPicker(false);
+  }, [page, selectedCommand, activePage, setEvent]);
 
   const handleDeleteCommand = useCallback(
     (index: number) => {
@@ -983,6 +1007,13 @@ export function EventEditor({
                     </button>
                     <button
                       className="event-editor-btn event-command-action"
+                      onClick={() => setKeeping(cloneCommandBlock(page.list, selectedCommand))}
+                      disabled={!selectedRange}
+                    >
+                      Save for later
+                    </button>
+                    <button
+                      className="event-editor-btn event-command-action"
                       onClick={cutSelectedCommand}
                       disabled={!selectedRange}
                       aria-label="Cut selected command block"
@@ -1054,6 +1085,7 @@ export function EventEditor({
                     disabled={!commandMatches.length} aria-label="Find next command"
                     onClick={() => navigateCommandMatch(1)}>Next</button>
                 </div>
+                {keptNote && <p className="event-command-note" role="status">{keptNote}<button type="button" aria-label="Dismiss" onClick={() => setKeptNote("")}>×</button></p>}
                 <div className="event-command-list" ref={commandListRef}>
                   {toVisualBlocks(page.list).map((block) => {
                     if (block.kind === "multi") {
@@ -1148,8 +1180,10 @@ export function EventEditor({
         <EventCommandPicker
           onSelect={handleInsertCommand}
           onClose={() => setShowPicker(false)}
+          piece={page && event ? { onAdd: insertPiece, list: page.list, pages: event.pages } : undefined}
         />
       )}
+      {keeping && <SaveSnippet commands={keeping} onDone={(message) => { setKeeping(null); setKeptNote(message); }} />}
     </div>
     </CommandEditingContext.Provider>
   );

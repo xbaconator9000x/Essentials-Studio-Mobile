@@ -32,6 +32,15 @@ export function when(source: string, body: (indent: number) => EventCommand[], i
   return [command(111, [12, source], indent), ...body(indent + 1), command(0, [], indent + 1), command(412, [], indent)];
 }
 
+/** Runs one list or the other. `test` is what a Conditional Branch keeps. */
+export function either(test: unknown[], yes: (indent: number) => EventCommand[], no: (indent: number) => EventCommand[], indent = 0): EventCommand[] {
+  return [
+    command(111, test, indent), ...yes(indent + 1), command(0, [], indent + 1),
+    command(411, [], indent), ...no(indent + 1), command(0, [], indent + 1),
+    command(412, [], indent),
+  ];
+}
+
 export function ask(yes: (indent: number) => EventCommand[], no: (indent: number) => EventCommand[], indent = 0): EventCommand[] {
   return [
     command(102, [["Yes", "No"], 2], indent),

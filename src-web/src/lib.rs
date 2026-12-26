@@ -70,6 +70,7 @@ fn run(command: &str, mut args: Value) -> Result<Value, String> {
         list_asset_files(project_path, asset_type);
         load_event(project_path, map_id, event_id);
         save_event(project_path, map_id, event);
+        save_events(project_path, map_id, events);
         create_event(project_path, map_id, x, y);
         delete_event(project_path, map_id, event_id);
         save_map(project_path, map_id, tiles, width, height);

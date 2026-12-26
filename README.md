@@ -50,6 +50,12 @@ Copies of your maps, events, game data, scripts and plugins to go back to. One i
 ### Stamps
 Put down a tree, a house or any piece of a map in one tap, with every layer it uses. The app finds things that repeat on your maps by itself, and you can save your own from any map. Stamps belong to a tileset, so they work on every map drawn with it.
 
+### Game Text
+Every line the player reads, on one screen: messages, choices, words inside scripts, and the names and descriptions in the game data. Search it, change it, find and replace across it, or take it out as a spreadsheet to translate and bring it back. Codes such as `\PN` are checked, nothing is written until you save, and a save point is made first.
+
+### Recipes and Snippets
+In the event editor, Insert also offers ready-made pieces to fill in: someone who wants an item, a trade, a move tutor, a battle the story goes on from, a present given once. Save any part of an event to use again in another, or share it as text.
+
 ### Plugins
 See which Essentials plugins a project has, install more from a ZIP, update them, turn them off or remove them. Before installing, it shows which files are added and which of yours are different, and warns when a plugin is missing something it needs or clashes with another. A save point is made first.
 
@@ -192,7 +198,8 @@ src-tauri/src/
 [x] Ready-made events, world view and save points
 [x] Stamps, and plugins from a ZIP
 [ ] Playtest launcher — run the real game
-[ ] Script snippet library
+[x] Game text screen with find and replace, and spreadsheet translation
+[x] Recipes, and a snippet library
 ```
 
 ---

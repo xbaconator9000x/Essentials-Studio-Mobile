@@ -473,7 +473,7 @@ describe("rendered event editor Save All integration", () => {
     });
 
     fireEvent.click(screen.getByRole("button", { name: "+ Insert" }));
-    expect(await screen.findByRole("dialog", { name: "Insert Command" })).toBeTruthy();
+    expect(await screen.findByRole("dialog", { name: "Insert" })).toBeTruthy();
     expect(screen.queryByRole("textbox", { name: "Show Text dialogue lines" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Close command picker" }));
     fireEvent.click(screen.getByRole("button", { name: "Save All" }));
@@ -838,7 +838,7 @@ describe("rendered event editor Save All integration", () => {
       target: { value: "Show Text" },
     });
     fireEvent.click(screen.getByRole("button", { name: /Show Text/ }));
-    expect(screen.queryByRole("dialog", { name: "Insert Command" })).toBeNull();
+    expect(screen.queryByRole("dialog", { name: "Insert" })).toBeNull();
 
     // The new command opens for typing straight away.
     const dialogueEditor = await screen.findByRole("textbox", { name: "Show Text dialogue lines" });
