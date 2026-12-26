@@ -1,0 +1,29 @@
+=== 1798292592 1 9 7 EventScriptError
+Script error in event 3 (coords 7,6), map 1 (Intro)
+Exception: NoMethodError
+Message: undefined method `pbReceiveItm' for #<Interpreter @event_id: 3>
+
+***Full script:
+pbReceiveItm(:POTION)
+
+Backtrace:
+(eval):1:in `execute_script'
+003_Interpreter.rb:138:in `eval'
+003_Interpreter.rb:138:in `execute_script'
+004_Interpreter_Commands.rb:1177:in `command_355'
+004_Interpreter_Commands.rb:116:in `execute_command'
+003_Interpreter.rb:130:in `block in update'
+003_Interpreter.rb:86:in `loop'
+003_Interpreter.rb:86:in `update'
+002_Scene_Map.rb:167:in `block in update'
+002_Scene_Map.rb:166:in `loop'
+
+--- 
+003_Interpreter.rb:177:in `rescue in execute_script'
+003_Interpreter.rb:136:in `execute_script'
+004_Interpreter_Commands.rb:1177:in `command_355'
+004_Interpreter_Commands.rb:116:in `execute_command'
+003_Interpreter.rb:130:in `block in update'
+003_Interpreter.rb:86:in `loop'
+003_Interpreter.rb:86:in `update'
+002_Scene_Map.rb:167:in `block in update'

@@ -3,6 +3,7 @@
 //! Original archives are never modified. Editor features use the existing XP backend.
 
 use base64::{engine::general_purpose::STANDARD, Engine as _};
+use std::collections::BTreeMap;
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Read, Seek, SeekFrom, Write};
 use std::path::{Component, Path, PathBuf};
@@ -696,6 +697,13 @@ fn archive_member_compression(path: &Path) -> zip::CompressionMethod {
 }
 
 fn export_zip(project_dir: &Path, target: &Path) -> Result<u64, String> {
+    export_zip_with(project_dir, target, &BTreeMap::new(), &[])
+}
+
+/// `extras` take the place of the project's own files of the same name, or are added.
+fn export_zip_with(
+    project_dir: &Path, target: &Path, extras: &BTreeMap<String, Vec<u8>>, left_out: &[&str],
+) -> Result<u64, String> {
     let file = OpenOptions::new()
         .write(true)
         .create_new(true)
@@ -756,11 +764,19 @@ fn export_zip(project_dir: &Path, target: &Path) -> Result<u64, String> {
                 .ok_or("Cannot export non-Unicode project filename")?
                 .replace('\\', "/");
             clean_zip_path(&zip_name)?;
+            if extras.contains_key(&zip_name) || left_out.contains(&zip_name.as_str()) {
+                continue;
+            }
             let member_options = options.compression_method(archive_member_compression(&path));
             writer.start_file(zip_name, member_options).map_err(|e| e.to_string())?;
             let mut source = File::open(path).map_err(|e| e.to_string())?;
             io::copy(&mut source, &mut writer).map_err(|e| e.to_string())?;
         }
+    }
+    for (name, bytes) in extras {
+        clean_zip_path(name)?;
+        writer.start_file(name.as_str(), options).map_err(|e| e.to_string())?;
+        writer.write_all(bytes).map_err(|e| e.to_string())?;
     }
     let file = writer.finish().map_err(|e| e.to_string())?.into_inner();
     let size = file.metadata().map_err(|e| e.to_string())?.len();
@@ -841,6 +857,12 @@ pub async fn begin_project_archive_export(
     app: AppHandle,
     project_path: String,
 ) -> Result<ProjectArchiveExport, String> {
+    begin_export_with(app, project_path, BTreeMap::new(), &[]).await
+}
+
+pub(crate) async fn begin_export_with(
+    app: AppHandle, project_path: String, extras: BTreeMap<String, Vec<u8>>, left_out: &'static [&'static str],
+) -> Result<ProjectArchiveExport, String> {
     let root = canonicalize(projects_root(&app)?).map_err(|e| e.to_string())?;
     let project = canonicalize(PathBuf::from(project_path)).map_err(|e| e.to_string())?;
     if !project.starts_with(&root) || project == root || !project.join("Game.rxproj").is_file() {
@@ -849,7 +871,7 @@ pub async fn begin_project_archive_export(
     let id = unique_id()?.replacen("import-", "export-", 1);
     let target = exports_root(&app)?.join(format!("{id}.zip"));
     let target_copy = target.clone();
-    let result = tauri::async_runtime::spawn_blocking(move || export_zip(&project, &target_copy))
+    let result = tauri::async_runtime::spawn_blocking(move || export_zip_with(&project, &target_copy, &extras, left_out))
         .await
         .map_err(|e| format!("Export worker failed: {e}"))?;
     match result {

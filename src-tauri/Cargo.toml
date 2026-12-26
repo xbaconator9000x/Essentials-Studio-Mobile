@@ -3,6 +3,8 @@ name = "essentials-studio"
 version = "0.1.0"
 edition = "2021"
 description = "A modern RPG Maker XP editor for Pokémon Essentials"
+# The app itself, not one of the test tools in src/bin.
+default-run = "essentials-studio"
 
 [dependencies]
 tauri = { version = "2", features = ["protocol-asset"] }

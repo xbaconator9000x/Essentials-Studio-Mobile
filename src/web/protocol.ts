@@ -5,7 +5,7 @@ export type WebRequest = { id: number } & (
   | { kind: "start" }
   | { kind: "invoke"; command: string; args: unknown }
   | { kind: "import"; zip: Blob }
-  | { kind: "export"; projectPath: string }
+  | { kind: "export"; projectPath: string; playtest?: unknown }
 );
 
 export type WebReply = { id: number } & ({ value: unknown } | { error: string } | { progress: number });

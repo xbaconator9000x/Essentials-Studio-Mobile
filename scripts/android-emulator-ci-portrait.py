@@ -496,6 +496,27 @@ def native_map_edit_and_save(package: str) -> dict[str, object]:
     }
 
 
+def test_copy_in_downloads() -> list[str]:
+    """Make the copy that JoiPlay plays, in a folder that other apps can see.
+
+    There is no JoiPlay here, so the app has to say so once the copy is made.
+    """
+    tap_button(ui_nodes("play-start"), "Play the game")
+    play = wait_ui("Title screen", "play-open", timeout=35)
+    screenshot("play-open")
+    tap_button(play, "Play in JoiPlay")
+    wait_ui("JoiPlay is not on this device", "play-made", timeout=60)
+    screenshot("play-made")
+    listed = adb("shell", "find '/storage/emulated/0/Download/Essentials Studio' -type f").stdout.decode()
+    files = [line.split("/Essentials Studio/", 1)[1] for line in listed.splitlines() if "/Essentials Studio/" in line]
+    for wanted in ("Data/Map001.rxdata", "Data/Scripts.rxdata", "Playtest/errors.txt", "Plugins/Essentials Studio playtest/helper.rb"):
+        if not any(name.endswith("/" + wanted) for name in files):
+            raise AssertionError(f"The test copy has no {wanted}: {files}")
+    adb("shell", "input", "keyevent", "KEYCODE_BACK")
+    wait_ui("Game data", "play-closed", timeout=35)
+    return files
+
+
 def synthetic_project_ui(package: str, source: Path) -> dict[str, object]:
     """Exercise actual Android ZIP selection and editor workspace in BOTH modes."""
     expected_sha = "60c78b3171a0b4fc1dc96260cd8d8240374dc214dd282779f8ff49ade2c000bb"
@@ -653,6 +674,8 @@ def synthetic_project_ui(package: str, source: Path) -> dict[str, object]:
     tap_button([node for node in portrait_settings if label(node).strip() == "Projects"], "Projects")
     home = wait_ui("Game data", "portrait-projects", timeout=35)
     assert_visible_controls(home, ("Game data", "Database", "Scripts", "Find", "Check"), screenshot("portrait-projects"))
+    test_copy = test_copy_in_downloads()
+    home = ui_nodes("portrait-projects-again")
     tap(locate(home, "Switch project or import ZIP"))
     stored = wait_ui("Projects on this phone", "portrait-stored-projects", timeout=35)
     screenshot("portrait-stored-projects")
@@ -683,7 +706,9 @@ def synthetic_project_ui(package: str, source: Path) -> dict[str, object]:
         "fixture_sha256": digest,
         "portrait_map_return_mode": navigation_mode,
         "native_map_edit": native_edit,
+        "test_copy_files": test_copy,
         "ui_checks": [
+            "test copy of the game written to Downloads",
             "real synthetic RMXP ZIP selected with Android DocumentsUI",
             "project opened from original source ZIP", "portrait map canvas and tile drawer",
             "landscape map canvas and tile drawer", "settings in both orientations",

@@ -11,7 +11,7 @@ mod platform;
 
 pub mod commands;
 
-use commands::{database::*, pbs::*, project::*, project_archive::*, plugins::*, references::*, save_points::*, scripts::*};
+use commands::{database::*, pbs::*, project::*, project_archive::*, playtest::*, plugins::*, references::*, save_points::*, scripts::*};
 use serde::de::DeserializeOwned;
 use serde_json::{json, Value};
 use std::future::Future;
@@ -120,6 +120,7 @@ fn run(command: &str, mut args: Value) -> Result<Value, String> {
         restore_save_point(project_path, id);
         delete_save_point(project_path, id);
         begin_project_archive_export(project_path);
+        begin_playtest_export(project_path, start);
         discard_project_archive_export(export_id);
         read_private_project_image(project_path, asset_type, asset_name);
         save_private_project_sprite(project_path, source_name, target_name, mode, image_data);

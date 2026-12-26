@@ -35,6 +35,9 @@ The original RPG Maker XP editor is a 32-bit Windows app from 2004. Essentials S
 ### Map Editor
 Tile painting across 3 layers, full autotile support (all 48 patterns), pencil / rectangle / fill / eraser tools, undo/redo, zoom, pan, grid overlay. Events layer shows inline sprite previews. Right-click context menu for copying events and setting the starting position.
 
+### Play the Game
+Runs the real game from its title screen, or from any tile with the party, items, badges and switches you choose. It plays a test copy that follows your project a changed file at a time, so nothing in the game can touch your work, and test saves stay apart from real ones. When something goes wrong in the game, the error shows up in the editor with a button to the event it came from. On Windows it starts `Game.exe`, on Android it hands over to [JoiPlay](https://joiplay.cyou), and anywhere else you get the copy as a ZIP. For Essentials v19 and later.
+
 ### Walk Test
 Walk around your maps as the player without leaving the app. Doors, map edges, ledges, water, messages, choices, switches and trainers all work, and it tells you about problems it runs into, like a door to a map that does not exist. It asks you how battles went, and skips scripts it does not know. Wild Pokémon appear by your encounter tables, and music plays. Battles and menus are not part of it, and it never changes your project.
 
@@ -197,7 +200,7 @@ src-tauri/src/
 [x] Walk test — walk the maps as the player, with events, doors and trainers
 [x] Ready-made events, world view and save points
 [x] Stamps, and plugins from a ZIP
-[ ] Playtest launcher — run the real game
+[x] Play the real game from any tile, with its errors brought back to the editor
 [x] Game text screen with find and replace, and spreadsheet translation
 [x] Recipes, and a snippet library
 ```

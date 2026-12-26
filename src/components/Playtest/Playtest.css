@@ -1,0 +1,18 @@
+.event-maker.playtest { position: fixed; inset: 0; z-index: 900; width: 100%; height: auto; padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px); border-radius: 0; box-shadow: none; }
+html.platform-android .event-maker.playtest { padding-top: max(env(safe-area-inset-top, 0px), 28px); }
+.playtest[aria-hidden] { visibility: hidden; }
+.playtest .event-maker-body, .playtest footer { box-sizing: border-box; width: min(640px, 100%); margin: 0 auto; }
+.event-maker footer .playtest-note { margin: 0; padding: 11px 14px; border-radius: 12px; background: var(--color-surface0); color: var(--color-text); font-size: 15px; line-height: 1.45; overflow-wrap: anywhere; }
+.event-maker footer .playtest-note.is-problem { background: var(--color-red-bg); color: var(--color-red); }
+.playtest .event-maker-options button { min-width: 0; padding: 0 2px; }
+.playtest-switch { display: flex; align-items: center; justify-content: space-between; min-height: 44px; border-bottom: 1px solid var(--color-surface0); font-size: 16px; overflow-wrap: anywhere; }
+.playtest-switch button { flex: 0 0 44px; height: 44px; border: 0; background: transparent; color: var(--color-subtext0); font-size: 22px; }
+.playtest-more summary, .playtest-errors summary { min-height: 44px; color: var(--color-subtext0); cursor: pointer; font-size: 15px; line-height: 44px; }
+.playtest-more p { margin: 0 0 10px; color: var(--color-subtext0); font-size: 15px; line-height: 1.45; overflow-wrap: anywhere; }
+.playtest-more button { display: block; width: 100%; min-height: 46px; margin-top: 8px; border: 1px solid var(--color-surface1); border-radius: 12px; background: var(--color-card); color: var(--color-text); font-size: 15px; font-weight: 600; }
+.playtest-errors { display: flex; flex-direction: column; gap: 8px; }
+.playtest-errors h3 { margin: 0; font-size: 16px; }
+.playtest-errors article { padding: 12px 14px 4px; border-radius: 12px; background: var(--color-card); box-shadow: inset 3px 0 0 var(--color-red); font-size: 15px; line-height: 1.45; }
+.playtest-errors article > p { margin: 2px 0 8px; overflow-wrap: anywhere; }
+.playtest-errors pre { margin: 0 0 8px; padding: 9px 12px; border-radius: 9px; background: var(--color-surface0); font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; white-space: pre-wrap; }
+.playtest-errors article > div > button { width: 100%; min-height: 44px; border: 0; border-radius: 10px; background: var(--color-surface0); color: var(--color-accent); font-size: 15px; font-weight: 600; }

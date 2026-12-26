@@ -77,6 +77,19 @@ fn compress_zlib(source: &str) -> Result<Vec<u8>, String> {
         .map_err(|e| format!("Zlib compression finish failed: {}", e))
 }
 
+pub(crate) const SCRIPTS_FILE: &str = "Data/Scripts.rxdata";
+
+/// The project's scripts with one more before all the others, as the bytes of a file. Nothing is saved.
+pub(crate) fn with_first_script(project: &std::path::Path, title: &str, source: &str) -> Result<Vec<u8>, String> {
+    let mut scripts = load_scripts_raw(&project.to_string_lossy())?;
+    scripts.insert(0, RubyValue::Array(vec![
+        RubyValue::Integer(next_script_id(&scripts)?),
+        RubyValue::String(RubyString::new(title.as_bytes().to_vec())),
+        RubyValue::String(RubyString::new(compress_zlib(source)?)),
+    ]));
+    marshal::dump(&RubyValue::Array(scripts)).map_err(|e| format!("Could not write the scripts: {e}"))
+}
+
 /// Extract (id, title) from a script entry RubyValue (a 3-element array).
 fn parse_script_entry(entry: &RubyValue) -> Option<(i64, String, &[u8])> {
     let arr = entry.as_array()?;

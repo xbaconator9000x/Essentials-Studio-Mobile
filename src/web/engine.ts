@@ -99,8 +99,10 @@ export class Engine {
     }
   }
 
-  exportZip(projectPath: string): Blob {
-    const { export_id: exportId } = this.call<{ export_id: string }>("begin_project_archive_export", { projectPath });
+  exportZip(projectPath: string, playtest?: unknown): Blob {
+    const { export_id: exportId } = playtest === undefined
+      ? this.call<{ export_id: string }>("begin_project_archive_export", { projectPath })
+      : this.call<{ export_id: string }>("begin_playtest_export", { projectPath, start: playtest });
     try {
       return this.readFile(`/exports/${exportId}.zip`, "application/zip");
     } finally {
