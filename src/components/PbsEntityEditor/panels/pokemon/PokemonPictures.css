@@ -11,7 +11,7 @@
 .pokemon-picture-icon { width: 64px; height: 64px; animation: pokemon-icon 0.5s steps(2) infinite; background-size: 128px 64px; image-rendering: pixelated; }
 @keyframes pokemon-icon { to { background-position: -128px 0; } }
 @media (prefers-reduced-motion: reduce) { .pokemon-picture-icon { animation: none; } }
-.pokemon-picture small { color: var(--color-subtext0); font-size: 12px; }
+.pokemon-picture small { display: block; color: var(--color-subtext0); font-size: 12px; }
 .pokemon-picture > button { min-height: 40px; border: 0; background: transparent; color: var(--color-accent); cursor: pointer; font: inherit; font-size: 13px; }
 .pokemon-pictures-hue { display: flex; align-items: center; gap: 12px; max-width: 540px; margin-top: 10px; font-size: 14px; }
 .pokemon-pictures-hue input { flex: 1; height: 44px; accent-color: var(--color-accent); }

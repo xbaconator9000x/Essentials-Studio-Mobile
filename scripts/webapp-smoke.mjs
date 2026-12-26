@@ -230,6 +230,33 @@ try {
   await page.locator(".pbs-pokemon-sprite-header", { hasText: "GLIDEON" }).waitFor();
   await button("Close PBS editor").click();
 
+  // Drawn on in the workshop. Its shiny follows, and unfinished work outlives the app being closed.
+  await button("Sprites").last().click();
+  const workshop = page.getByRole("dialog", { name: "Sprite workshop" });
+  const drawing = workshop.getByRole("application", { name: "Drawing" });
+  const mix = async (colour) => {
+    await workshop.getByRole("button", { name: /^Colours, now/ }).click();
+    await page.getByRole("textbox", { name: "Code" }).fill(colour);
+    await page.keyboard.press("Escape");
+  };
+  await workshop.getByRole("button", { name: /^Pokémon, front/ }).click();
+  await workshop.getByRole("button", { name: "GLIDEON", exact: true }).click();
+  await workshop.getByRole("slider", { name: "Brush size" }).fill("8");
+  await mix("#12ab34");
+  await drawing.click();
+  await workshop.getByText("Not saved").waitFor();
+  await shot("workshop");
+  await workshop.getByRole("button", { name: "Save", exact: true }).click();
+  await workshop.getByText("Saved into the game, with its shiny.").waitFor();
+  await mix("#ab1234");
+  await drawing.click();
+  await workshop.getByRole("button", { name: "Leave this picture" }).click();
+  await button("Finish it later").click();
+  await button("Back to all pictures").click();
+  await workshop.locator(".workshop-recent button", { hasText: "Not saved" }).waitFor();
+  await button("Close the sprite workshop").click();
+  await workshop.waitFor({ state: "detached" });
+
   // A copy that plays from a chosen tile. The project must not learn of it, which the export below shows.
   await page.locator(".project-home-real").click();
   await button("A place I choose").click();
@@ -242,6 +269,25 @@ try {
   const start = execFileSync("python3", ["-I", "-c", "import sys,zipfile;z=zipfile.ZipFile(sys.argv[1]);n=z.namelist();assert len(n)==len(set(n)),n;print(z.read([x for x in n if x.endswith('Playtest/start.txt')][0]).decode())", played], { encoding: "utf8" });
   assert.equal(start.trim(), "start 1 0 0 2\nbadges 3");
   execFileSync("python3", ["-I", "-c", "import sys,zipfile;z=zipfile.ZipFile(sys.argv[1]);n=z.namelist();[next(x for x in n if x.endswith(e)) for e in ('Pokemon/Front/GLIDEON.png','Pokemon/Back shiny/GLIDEON.png','Pokemon/Icons/GLIDEON.png','Items/MOONGEM.png')];assert b'[GLIDEON]' in z.read(next(x for x in n if x.endswith('PBS/pokemon.txt')))", played]);
+  // The colour that was drawn is in both, and the unfinished one in neither.
+  execFileSync("python3", ["-I", "-c", `import sys,zipfile,zlib,struct
+z=zipfile.ZipFile(sys.argv[1])
+def rows(end):
+    d=z.read(next(x for x in z.namelist() if x.endswith(end)));at=8;idat=b''
+    while at<len(d):
+        n=struct.unpack('>I',d[at:at+4])[0];kind=d[at+4:at+8];body=d[at+8:at+8+n];at+=12+n
+        if kind==b'IHDR':w,h,depth,colour=struct.unpack('>IIBB',body[:10])
+        if kind==b'IDAT':idat+=body
+    assert (depth,colour)==(8,6);raw=zlib.decompress(idat);out=[];before=bytearray(w*4)
+    for y in range(h):
+        f=raw[y*(w*4+1)];line=bytearray(raw[y*(w*4+1)+1:(y+1)*(w*4+1)])
+        for i in range(len(line)):
+            a=line[i-4] if i>3 else 0;b=before[i];c=before[i-4] if i>3 else 0;p=a+b-c
+            line[i]=(line[i]+[0,a,b,(a+b)//2,a if abs(p-a)<=abs(p-b) and abs(p-a)<=abs(p-c) else b if abs(p-b)<=abs(p-c) else c][f])&255
+        out.append(bytes(line));before=line
+    return {row[i:i+4] for row in out for i in range(0,len(row),4)}
+for end in ('Pokemon/Front/GLIDEON.png','Pokemon/Front shiny/GLIDEON.png'):
+    found=rows(end);assert bytes([0x12,0xab,0x34,255]) in found,end;assert bytes([0xab,0x12,0x34,255]) not in found,end`, played]);
   await page.goBack();
 
   const [download] = await Promise.all([page.waitForEvent("download"), button("Export project ZIP").click()]);
@@ -265,8 +311,11 @@ try {
   await page.locator(".stored-project-open").first().click();
   await page.getByText("Game data").first().waitFor({ timeout: 30_000 });
   await shot("offline");
+  await button("Sprites").last().click();
+  await workshop.locator(".workshop-recent button", { hasText: "Not saved" }).click();
+  await workshop.getByRole("button", { name: "Draw with #ab1234" }).waitFor();
   assert.deepEqual(errors, [], "The web app must not raise uncaught errors");
-  console.log(JSON.stringify({ status: "web app import, paint, save, walk test, game text, recipe, stamp, plugin, ready-made event, world view, save point, art, new Pokémon, test copy, export, second tab and offline reopen passed", difference }));
+  console.log(JSON.stringify({ status: "web app import, paint, save, walk test, game text, recipe, stamp, plugin, ready-made event, world view, save point, art, new Pokémon, sprite workshop, test copy, export, second tab and offline reopen passed", difference }));
 } finally {
   await context?.close();
   server.kill();

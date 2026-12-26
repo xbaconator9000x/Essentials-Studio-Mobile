@@ -2,7 +2,7 @@
 //! Reuses the editor's native Rust project/PBS/Marshal commands; no alternate serializer.
 //! A selected, extracted project root is the ONLY accessible project directory.
 use base64::{engine::general_purpose::STANDARD, Engine as _};
-use essentials_studio_lib::commands::{database, pbs, project, project_archive, references, scripts};
+use essentials_studio_lib::commands::{assets, database, pbs, project, project_archive, references, scripts};
 use serde::{de::DeserializeOwned, Serialize};
 use serde_json::{json, Value};
 use std::{
@@ -319,6 +319,8 @@ async fn dispatch(command: &str, args: &Value, root: &Path) -> Result<Value, Str
             }
             serial(project::list_asset_files(path, asset_type).await)
         }
+        "list_assets" => serial(assets::list_assets(path).await),
+        "write_asset" => serial(assets::write_asset(path, required(args, "path")?, required(args, "data")?, required(args, "replace")?).await),
         "read_project_graphic" => serial(project_archive::read_project_graphic(path, required(args, "path")?).await),
         "read_private_project_image" => {
             let kind: String = required(args, "assetType")?;

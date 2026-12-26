@@ -169,17 +169,18 @@ export function battlePositions(front: Pixels | null, back: Pixels | null): { fr
 
 const MOST = 4096;
 /** Any picture the browser can read. */
-export async function readPixels(source: string): Promise<Pixels> {
+export async function readPixels(source: string, most = MOST): Promise<Pixels> {
   const image = new Image();
   image.src = source;
   await image.decode().catch(() => { throw new Error("That is not a picture this app can read."); });
-  if (image.naturalWidth > MOST || image.naturalHeight > MOST) throw new Error("That picture is too big. Use one up to 4096 pixels a side.");
+  if (image.naturalWidth > most || image.naturalHeight > most) throw new Error(`That picture is too big. Use one up to ${most} pixels a side.`);
   const canvas = document.createElement("canvas");
   canvas.width = image.naturalWidth;
   canvas.height = image.naturalHeight;
   const context = canvas.getContext("2d", { willReadFrequently: true })!;
   context.drawImage(image, 0, 0);
-  return context.getImageData(0, 0, canvas.width, canvas.height);
+  const { width, height, data } = context.getImageData(0, 0, canvas.width, canvas.height);
+  return { width, height, data };
 }
 
 /** As a PNG in a data URL. */
