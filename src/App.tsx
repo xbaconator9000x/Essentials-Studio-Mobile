@@ -303,7 +303,7 @@ function AppContent() {
   }, [activeProjectPath, mobileLayout]);
 
   useEffect(() => {
-    if (!activeProjectPath || !mobileLayout) return;
+    if (!activeProjectPath || (!mobileLayout && !isWebApp)) return;
     const sentinel = { essentialsStudioBack: true };
     const hasBackLayer = () => {
       const state = mobileBackState.current;
@@ -311,8 +311,7 @@ function AppContent() {
         state.editingEvent || state.showDatabase || state.showScripts || state.showPbs ||
         state.showSprites || state.propsMapId !== null || state.createMapParentId !== null ||
         state.toolsTab !== null || state.renamingMap !== null ||
-        (state.mobileSection === "maps" && state.showTilesetPalette) ||
-        state.mobileSection !== "projects"
+        (state.mobileLayout && ((state.mobileSection === "maps" && state.showTilesetPalette) || state.mobileSection !== "projects"))
       );
     };
     const handleBack = () => {
@@ -340,7 +339,7 @@ function AppContent() {
   }, [activeProjectPath, mobileLayout]);
 
   useEffect(() => {
-    if (!activeProjectPath || mobileLayout || !editingEvent) return;
+    if (!activeProjectPath || mobileLayout || isWebApp || !editingEvent) return;
     return installEditorBackHandler(window);
   }, [activeProjectPath, editingEvent, mobileLayout]);
 
