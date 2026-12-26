@@ -1,0 +1,192 @@
+/**
+ * Complete events for the things nearly every map needs. Each follows what
+ * Pokémon Essentials' own maps and compiler write, so the game treats them as
+ * its own, and they stay ordinary events that can be edited afterwards.
+ */
+import type { EventCommand, RpgEvent } from "../../types";
+import { ask, command, event, move, page, say, script, selfSwitch, step, tone, when, type PageOptions } from "./commands";
+
+export interface Place { mapId: number; x: number; y: number }
+
+/** What the open project offers. */
+export interface MakerProject {
+  /** Essentials v19 and earlier start battles and heal in another way. */
+  oldScripts: boolean;
+  characters: readonly string[];
+  sounds: readonly string[];
+}
+
+export type Movement = NonNullable<PageOptions["movement"]>;
+
+export type MakerPlan =
+  | { kind: "person"; sprite: string; facing: number; movement: Movement; text: string; item: string; quantity: number; after: string }
+  | { kind: "trainer"; sprite: string; facing: number; trainer: string; sight: number; before: string; after: string }
+  | { kind: "door"; sprite: string; to: Place }
+  | { kind: "stairs"; to: Place; facing: number }
+  | { kind: "item"; item: string; quantity: number; hidden: boolean }
+  | { kind: "sign"; text: string }
+  | { kind: "shop"; sprite: string; facing: number; items: readonly string[] }
+  | { kind: "nurse"; sprite: string; facing: number }
+  | { kind: "pokemon"; sprite: string; facing: number; species: string; level: number; text: string }
+  | { kind: "gift"; sprite: string; facing: number; species: string; level: number; text: string; after: string }
+  | { kind: "pc" }
+  | { kind: "berry" }
+  | { kind: "tree"; sprite: string }
+  | { kind: "rock"; sprite: string }
+  | { kind: "boulder"; sprite: string };
+
+export type MakerKind = MakerPlan["kind"];
+
+const quote = (text: string) => `"${text.replace(/["\\#]/g, (char) => `\\${char}`)}"`;
+
+/** `CAMPER,Liam,1` in trainers.txt as the game's scripts name it. */
+function trainerCall(header: string): { type: string; call: string } {
+  const [type = "", name = "", version = ""] = header.split(",").map((part) => part.trim());
+  return { type, call: [`:${type}`, quote(name), ...(Number(version) > 0 ? [version] : [])].join(", ") };
+}
+export const trainerType = (header: string) => header.split(",")[0]?.trim() ?? "";
+
+const PLAYER = -1, SELF = 0;
+const TURN_DOWN = 16, TURN_LEFT = 17, TURN_RIGHT = 18, TURN_UP = 19, WAIT = 15, UP = 4, THROUGH_ON = 37, THROUGH_OFF = 38, PLAY_SE = 44;
+
+const go = (to: Place, facing: number, fade: 0 | 1): EventCommand => command(201, [0, to.mapId, to.x, to.y, facing, fade]);
+const count = (item: string, quantity: number) => quantity > 1 ? `:${item}, ${quantity}` : `:${item}`;
+const once = (list: EventCommand[], options: PageOptions, after: EventCommand[] | null) => [
+  page(list, options),
+  // With nothing left to say or show, the event is gone for good.
+  after ? page(after, { ...options, trigger: 0, selfSwitch: "A" }) : page([], { selfSwitch: "A" }),
+];
+
+/** A reason the plan cannot be made yet, or null. */
+export function whyNot(plan: MakerPlan): string | null {
+  switch (plan.kind) {
+    case "person": return !plan.text.trim() && !plan.item ? "Write what they say" : null;
+    case "trainer": return !plan.trainer ? "Choose the trainer" : !plan.before.trim() ? "Write what they say before the battle" : null;
+    case "door": case "stairs": return plan.to.mapId > 0 ? null : "Choose where it leads";
+    case "item": return plan.item ? null : "Choose the item";
+    case "sign": return plan.text.trim() ? null : "Write what it says";
+    case "shop": return plan.items.length ? null : "Add something to sell";
+    case "pokemon": case "gift": return plan.species ? null : "Choose the Pokémon";
+    default: return null;
+  }
+}
+
+export function makeEvent(plan: MakerPlan, project: MakerProject): RpgEvent {
+  switch (plan.kind) {
+    case "person": {
+      const options = { sprite: plan.sprite, facing: plan.facing, movement: plan.movement };
+      if (!plan.item) return event("Person", [page(say(plan.text), options)]);
+      const give = when(`pbReceiveItem(${count(plan.item, plan.quantity)})`, (indent) => [selfSwitch("A", indent)]);
+      return event("Person", once([...say(plan.text), ...give], options, say(plan.after.trim() || plan.text)));
+    }
+    case "trainer": {
+      const { type, call } = trainerCall(plan.trainer);
+      const options = { sprite: plan.sprite, facing: plan.facing, trigger: plan.sight > 0 ? 2 : 0 };
+      const battle = `${project.oldScripts ? "pbTrainerBattle" : "TrainerBattle.start"}(${call})`;
+      return event(plan.sight > 0 ? `Trainer(${plan.sight})` : "Trainer", once([
+        ...script(`pbTrainerIntro(:${type})`),
+        ...script("pbNoticePlayer(get_self)"),
+        ...say(plan.before),
+        ...when(battle, (indent) => [selfSwitch("A", indent)]),
+        ...script("pbTrainerEnd"),
+      ], options, say(plan.after.trim() || "...")));
+    }
+    case "door": {
+      const sound = project.sounds.find((name) => name.toLowerCase() === "door enter");
+      const swing = (...turns: number[]) => turns.flatMap((turn) => [step(turn), step(WAIT, 2)]);
+      return event("Door", [page([
+        // A door's picture shows it opening as it turns left, right, then up.
+        ...(plan.sprite || sound ? move(SELF, [
+          ...(sound ? [step(PLAY_SE, { __class: "RPG::AudioFile", name: sound, volume: 80, pitch: 100 })] : []),
+          ...(plan.sprite ? swing(TURN_LEFT, TURN_RIGHT, TURN_UP) : []),
+        ]) : []),
+        ...move(PLAYER, [step(THROUGH_ON), step(UP), step(THROUGH_OFF)]),
+        tone(-255, 6), command(106, [8]),
+        ...(plan.sprite ? move(SELF, [step(TURN_DOWN)]) : []),
+        go(plan.to, 8, 1),
+        tone(0, 6),
+      ], { sprite: plan.sprite, trigger: 1 })]);
+    }
+    case "stairs": return event("Exit", [page([go(plan.to, plan.facing, 0)], { trigger: 1 })]);
+    case "item": return event(plan.hidden ? "HiddenItem" : "Item", once(
+      when(`pbItemBall(${count(plan.item, plan.quantity)})`, (indent) => [selfSwitch("A", indent)]),
+      { sprite: plan.hidden ? "" : findCharacter(project.characters, "ball") }, null));
+    case "sign": return event("Sign", [page(say(plan.text))]);
+    case "shop": return event("Shop", [page(
+      script(["pbPokemonMart([", ...plan.items.map((item, index) => `  :${item}${index < plan.items.length - 1 ? "," : ""}`), "])"].join("\n")),
+      { sprite: plan.sprite, facing: plan.facing })]);
+    case "nurse": return event("Nurse", [page([
+      ...say("Hello, and welcome to the Pokémon Center.\nWe restore your tired Pokémon to full health.\nWould you like to rest your Pokémon?"),
+      ...ask((indent) => [
+        ...say("OK, I'll take your Pokémon for a few seconds.", indent),
+        ...script(project.oldScripts ? "$Trainer.heal_party" : "$player.heal_party", indent),
+        ...script("pbSetPokemonCenter", indent),
+        ...say("Thank you for waiting.\nWe've restored your Pokémon to full health.", indent),
+      ], () => []),
+      ...say("We hope to see you again!"),
+    ], { sprite: plan.sprite, facing: plan.facing })]);
+    case "pokemon": return event("Pokemon", once([
+      ...say(plan.text),
+      ...when(`${project.oldScripts ? "pbWildBattle" : "WildBattle.start"}(:${plan.species}, ${plan.level})`, (indent) => [selfSwitch("A", indent)]),
+    ], { sprite: plan.sprite, facing: plan.facing }, null));
+    case "gift": return event("Gift", once([
+      ...say(plan.text),
+      ...ask((indent) => when(`pbAddPokemon(:${plan.species}, ${plan.level})`, (inner) => [selfSwitch("A", inner)], indent), () => []),
+    ], { sprite: plan.sprite, facing: plan.facing }, plan.after.trim() ? say(plan.after) : null));
+    case "pc": return event("PC", [page(script("pbPokeCenterPC"))]);
+    case "berry": return event("BerryPlant", [page(script("pbBerryPlant"))]);
+    case "tree": return event("CutTree", [page(when("pbCut", (indent) => script("pbSmashThisEvent", indent)), { sprite: plan.sprite })]);
+    case "rock": return event("SmashRock", [page(when("pbRockSmash", (indent) =>
+      [...script("pbSmashThisEvent", indent), ...script("pbRockSmashRandomEncounter", indent)]), { sprite: plan.sprite })]);
+    case "boulder": return event("StrengthBoulder", [page(script("pbPushThisBoulder"), { sprite: plan.sprite, trigger: 1 })]);
+  }
+}
+
+/** The event that brings the player back out, to the tile below a door or onto an exit. */
+export function makeWayBack(plan: Extract<MakerPlan, { kind: "door" | "stairs" }>, from: Place): RpgEvent {
+  const to = plan.kind === "door" ? { ...from, y: from.y + 1 } : from;
+  return event("Exit", [page([go(to, plan.kind === "door" ? 2 : opposite(plan.facing), 0)], { trigger: 1 })]);
+}
+const opposite = (facing: number) => facing ? 10 - facing : 0;
+
+const PICTURES = {
+  ball: [/^object ball$/i, /item ?ball/i, /pok[eé] ?ball/i, /ball/i],
+  door: [/^doors?[ _]?0*1$/i, /^doors?/i, /door/i],
+  tree: [/^object tree/i, /cut ?tree/i, /tree/i],
+  rock: [/^object rock/i, /smash/i, /rock/i],
+  boulder: [/^object boulder/i, /boulder/i, /strength/i],
+  nurse: [/nurse/i, /^npc 16$/i],
+  clerk: [/clerk|mart|shop/i, /^npc 1[78]$/i],
+  person: [/^npc/i, /^trainer_(?!pokemontrainer)/i, /^trainer/i],
+} as const;
+
+/** The project's own picture for something, by the names Essentials games use. */
+export function findCharacter(characters: readonly string[], what: keyof typeof PICTURES): string {
+  for (const pattern of PICTURES[what]) {
+    const found = characters.find((name) => pattern.test(name));
+    if (found) return found;
+  }
+  return "";
+}
+
+/** A trainer type's walking picture. */
+export function trainerCharacter(characters: readonly string[], type: string): string {
+  const wanted = `trainer_${type}`.toLowerCase();
+  return characters.find((name) => name.toLowerCase() === wanted) ?? "";
+}
+
+/** Whether a Pokémon has a walking picture of its own, in the folders the game uses. */
+export const speciesCharacter = (characters: readonly string[], species: string) => {
+  const wanted = species.toLowerCase();
+  return characters.find((name) => name.toLowerCase().split("/").pop() === wanted) ?? "";
+};
+
+/** Essentials v20 brought TrainerBattle and WildBattle. Newer games may keep their scripts outside the project file. */
+export function usesOldScripts(sources: Iterable<string>): boolean {
+  let old = false;
+  for (const source of sources) {
+    if (/^\s*(class|module)\s+TrainerBattle\b/m.test(source)) return false;
+    old ||= /^\s*def\s+pbTrainerBattle\b/m.test(source);
+  }
+  return old;
+}

@@ -36,7 +36,16 @@ The original RPG Maker XP editor is a 32-bit Windows app from 2004. Essentials S
 Tile painting across 3 layers, full autotile support (all 48 patterns), pencil / rectangle / fill / eraser tools, undo/redo, zoom, pan, grid overlay. Events layer shows inline sprite previews. Right-click context menu for copying events and setting the starting position.
 
 ### Walk Test
-Walk around your maps as the player without leaving the app. Doors, map edges, ledges, water, messages, choices, switches and trainers all work, and it tells you about problems it runs into, like a door to a map that does not exist. It asks you how battles went and skips scripts it does not know. Music, battles and menus are not part of it, and it never changes your project.
+Walk around your maps as the player without leaving the app. Doors, map edges, ledges, water, messages, choices, switches and trainers all work, and it tells you about problems it runs into, like a door to a map that does not exist. It asks you how battles went, and skips scripts it does not know. Wild Pokémon appear by your encounter tables, and music plays. Battles and menus are not part of it, and it never changes your project.
+
+### Ready-Made Events
+Tap a tile and choose a person, trainer, door, item, shop, nurse, sign, gift Pokémon and more. Fill in a short form and the whole event is written for you, the way Essentials writes its own. Doors can make their way back on the other map too. They are ordinary events, so you can change anything afterwards.
+
+### World View
+Every connected map in its place on one screen. Drag a map until its edge meets another and the connection is written for you, with an undo. It points out connections that do not line up or lead to maps that are gone.
+
+### Save Points
+Copies of your maps, events, game data and scripts to go back to. One is made by itself when you open a project you have changed. You can see what would change before going back, and going back can be undone too.
 
 ### Event Editor
 Every RMXP command type, organised into searchable categories. Multi-line commands (Show Text, Comment, Script) fold their continuation lines into a single editable block — just like RMXP itself presents them. A dedicated **Pokémon Essentials** category provides one-click inserts for wild battles, trainer battles, item/Pokémon gifts, badge checks, screen fades, fly destinations, and more — each pre-filled with the correct PE API call. Complex commands get rich parameter editors (conditional branches, variable control, move routes, audio, transfers). Full copy/paste/duplicate, undo/redo.
@@ -174,6 +183,7 @@ src-tauri/src/
 [x] Pokémon Forms (per-form types, stats, abilities, Mega Stone)
 [x] Encounter editor — visual encounter table per map zone
 [x] Walk test — walk the maps as the player, with events, doors and trainers
+[x] Ready-made events, world view and save points
 [ ] Playtest launcher — run the real game
 [ ] Plugin / script snippet library
 ```

@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import type { WalkUi } from "../../services/walkTest/world";
+import { ProjectGraphic } from "../shared/ProjectGraphic";
 
 /** What an event is saying or asking. */
-export function WalkTalk({ ui, picked, onAnswer }: { ui: WalkUi; picked: number; onAnswer: (answer: number) => void }) {
+export function WalkTalk({ projectPath, ui, picked, onAnswer }: { projectPath: string; ui: WalkUi; picked: number; onAnswer: (answer: number) => void }) {
   const choices = useRef<HTMLDivElement>(null);
   useEffect(() => { choices.current?.children[picked]?.scrollIntoView?.({ block: "nearest" }); }, [picked]);
   const [number, setNumber] = useState(ui.kind === "number" ? String(ui.value) : "");
   if (ui.kind === "message") {
     return (
       <button type="button" className="walk-talk" aria-label={`${ui.text} (continue)`} onClick={() => onAnswer(0)}>
+        {ui.picture && <ProjectGraphic projectPath={projectPath} path={`${ui.picture}.png`} className="walk-talk-picture" />}
         <span>{ui.text}</span><span className="walk-talk-more" aria-hidden="true">▼</span>
       </button>
     );

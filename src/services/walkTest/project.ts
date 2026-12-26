@@ -2,7 +2,10 @@
 import type { MapInfo, MapRenderData } from "../../types";
 import { loadAllTilesetImages, loadCharacterImage } from "../imageLoader";
 import { parseConnections } from "../mapConnections";
-import { listPbsFiles, loadDatabase, loadMap, loadMapEvents, loadPbsFile, loadSystemData, loadTileset, readRawPbsFile } from "../tauriApi";
+import { filesFor } from "../pbsFiles";
+import { combineEncounters } from "../pbsEncounters";
+import { WalkMusic } from "./music";
+import { getMapProperties, invoke, listPbsFiles, loadDatabase, loadMap, loadMapEvents, loadPbsFile, loadSystemData, loadTileset, readRawPbsFile } from "../tauriApi";
 import type { CommonEvent, WalkMap, WalkSetup } from "./world";
 
 export interface MapImages { tileset: HTMLImageElement | null; autotiles: (HTMLImageElement | null)[] }
@@ -13,6 +16,7 @@ export interface WalkProject {
   images: Map<number, MapImages>;
   character(name: string): HTMLImageElement | null;
   start: { mapId: number; x: number; y: number };
+  music: WalkMusic;
   switchNames: string[];
   variableNames: string[];
 }
@@ -25,6 +29,7 @@ export async function openWalkProject(
   /** The map being edited, with tiles that may not be saved yet. */
   edited: MapRenderData | null,
   onPicture: () => void,
+  sounds: { on: boolean; onSilent: (message: string) => void },
 ): Promise<WalkProject> {
   const [system, common, files] = await Promise.all([
     loadSystemData(projectPath),
@@ -33,8 +38,13 @@ export async function openWalkProject(
   ]);
   const file = (name: string) => files.find((candidate) => candidate.toLowerCase() === `${name}.txt`);
 
-  const connections = file("map_connections")
-    ? parseConnections(await readRawPbsFile(projectPath, file("map_connections")!).catch(() => "")) : [];
+  const connections = (await Promise.all((file("map_connections") ? filesFor("map_connections", files) : [])
+    .map((name) => readRawPbsFile(projectPath, name).catch(() => "")))).flatMap(parseConnections);
+
+  const encounterFiles = await Promise.all((file("encounters") ? filesFor("encounters", files) : []).map(async (filename) =>
+    ({ filename, text: await readRawPbsFile(projectPath, filename).catch(() => "") })));
+  const encounters = new Map(combineEncounters(encounterFiles).filter((entry) => !entry.mapVersion).map((entry) => [entry.mapId, entry.tables]));
+  const music = new WalkMusic((assetType, assetName) => invoke("read_project_audio", { projectPath, assetType, assetName }), sounds.on, sounds.onSilent);
 
   // The first player character's walking and running pictures.
   let walk = "", run = "";
@@ -62,6 +72,7 @@ export async function openWalkProject(
   const images = new Map<number, MapImages>();
   return {
     images,
+    music,
     character(name) {
       if (!name) return null;
       if (!pictures.has(name)) void fetchPicture(name);
@@ -71,21 +82,24 @@ export async function openWalkProject(
     switchNames: system.switches,
     variableNames: system.variables,
     setup: {
-      connections,
+      connections, encounters, music,
       commonEvents: common as unknown as (CommonEvent | null)[],
       switchNames: system.switches,
       variableNames: system.variables,
       playerSprite, playerRunSprite,
       async loadMap(id): Promise<WalkMap | null> {
         if (!mapInfos[id]) return null;
-        const [data, { events }] = await Promise.all([
+        const [data, { events }, properties] = await Promise.all([
           edited?.id === id ? edited : loadMap(projectPath, id), loadMapEvents(projectPath, id),
+          getMapProperties(projectPath, id).catch(() => null),
         ]);
         const tileset = await loadTileset(projectPath, data.tileset_id);
         images.set(id, await loadAllTilesetImages(projectPath, tileset.tileset_name, tileset.autotile_names));
         return {
           id, name: mapInfos[id].name, width: data.width, height: data.height, tiles: data.tiles, events,
           passages: tileset.passages, priorities: tileset.priorities, terrainTags: tileset.terrain_tags,
+          bgm: properties?.autoplay_bgm ? { name: properties.bgm_name, volume: properties.bgm_volume, pitch: properties.bgm_pitch } : null,
+          bgs: properties?.autoplay_bgs ? { name: properties.bgs_name, volume: properties.bgs_volume, pitch: properties.bgs_pitch } : null,
         };
       },
     },

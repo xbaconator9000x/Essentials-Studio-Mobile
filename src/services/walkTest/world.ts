@@ -3,6 +3,9 @@
  * way, what starts an event, and what its commands do. It has no screen of its own and never
  * writes to the project. `update` moves time on; `ui` says what the player has to answer.
  */
+import type { EncounterTable } from "../../types/pbsEntityTypes";
+import { WildSteps } from "./encounters";
+import type { Sound, SoundKind } from "./music";
 import type { EventCommand, EventPage, MoveCommand, MoveRoute, RpgEvent } from "../../types";
 import type { MapConnection } from "../mapConnections";
 import { NeedsPlayer, plainText, readCondition, runStatement, splitScript, UnknownScript, type ScriptHost } from "./script";
@@ -17,6 +20,9 @@ export interface WalkMap {
   priorities: number[];
   terrainTags: number[];
   events: RpgEvent[];
+  /** Starts when the player arrives. Null leaves what is playing alone. */
+  bgm?: Sound | null;
+  bgs?: Sound | null;
 }
 
 export interface CommonEvent { id: number; name: string; trigger: number; switch_id: number; list: EventCommand[] }
@@ -30,13 +36,24 @@ export interface WalkSetup {
   variableNames?: readonly string[];
   playerSprite?: string;
   playerRunSprite?: string;
+  encounters?: ReadonlyMap<number, readonly EncounterTable[]>;
+  music?: WalkSound;
+  /** The hour of the day, for encounters that depend on it. */
+  hour?: () => number;
   /** From 0 up to 1, as Math.random. */
   random?: () => number;
 }
 
+/** Where the game's music and sounds go. */
+export interface WalkSound {
+  play(kind: SoundKind, sound: Sound | null): unknown;
+  fade(kind: "bgm" | "bgs", seconds: number): void;
+  playing(kind: "bgm" | "bgs"): Sound | null;
+}
+
 export type Direction = 2 | 4 | 6 | 8;
 export type WalkUi =
-  | { kind: "message"; text: string }
+  | { kind: "message"; text: string; /** Under Graphics, without its ending. */ picture?: string }
   | { kind: "choice"; text: string; options: string[]; cancel: number | null }
   | { kind: "number"; text: string; digits: number; value: number };
 
@@ -53,6 +70,10 @@ const DX: Record<number, number> = { 2: 0, 4: -1, 6: 1, 8: 0 };
 const DY: Record<number, number> = { 2: 1, 4: 0, 6: 0, 8: -1 };
 const LEDGE = 1, ICE = 12, NEUTRAL = 13, BRIDGE = 15, WATERFALL = 8;
 const WATER = new Set([5, 6, 7, 8, 9, 18, 19, 20, 21]);
+const asSound = (file: unknown): Sound | null => {
+  const { name, volume, pitch } = (file ?? {}) as Partial<Sound>;
+  return typeof name === "string" && name ? { name, volume: Number(volume ?? 100), pitch: Number(pitch ?? 100) } : null;
+};
 const opposite = (direction: number) => (10 - direction) as Direction;
 /** Seconds to cross one tile at each move speed. */
 const stepTime = (speed: number) => speed >= 6 ? 0.05 : speed === 5 ? 0.1 : 2 / 2 ** Math.max(1, speed);
@@ -350,6 +371,14 @@ class Interpreter {
       }
       case 210: this.waitForMoves = true; return true;
       case 355: return this.script();
+      case 241: world.sound("bgm", p[0]); return true;
+      case 242: world.fade("bgm", Number(p[0])); return true;
+      case 245: world.sound("bgs", p[0]); return true;
+      case 246: world.fade("bgs", Number(p[0])); return true;
+      case 247: world.keepMusic(); return true;
+      case 248: world.returnMusic(); return true;
+      case 249: world.sound("me", p[0]); return true;
+      case 250: world.sound("se", p[0]); return true;
       case 301: case 302: case 303: case 351: case 352: case 353: case 354:
         world.note(`Skipped a command the walk test does not have (${SKIPPED[command.code]}).`, false, this.eventId);
         return true;
@@ -530,6 +559,8 @@ export class WalkWorld {
   surfing = false;
   /** Walk through anything, as Ctrl does in the game's debug mode. */
   ghost = false;
+  /** Meet wild Pokémon in grass, caves and water. */
+  wild = true;
   notes: WalkNote[] = [];
   /** Goes up whenever something visible changed. */
   version = 0;
@@ -554,6 +585,8 @@ export class WalkWorld {
   private readonly loaded = new Map<number, Promise<WalkMap | null>>();
   private stuckOn = { key: "", count: 0 };
   private visit = 0;
+  private readonly wildSteps = new WildSteps();
+  private kept: { bgm: Sound | null; bgs: Sound | null } | null = null;
 
   constructor(setup: WalkSetup) {
     this.setup = setup;
@@ -623,6 +656,20 @@ export class WalkWorld {
     if (value) this.selfSwitches.add(key); else this.selfSwitches.delete(key);
     this.needRefresh = true;
     this.version++;
+  }
+
+  // Music and sounds
+
+  sound(kind: SoundKind, file: unknown) { this.setup.music?.play(kind, asSound(file)); }
+  fade(kind: "bgm" | "bgs", seconds: number) { this.setup.music?.fade(kind, seconds || 0); }
+  keepMusic() {
+    const { music } = this.setup;
+    if (music) this.kept = { bgm: music.playing("bgm"), bgs: music.playing("bgs") };
+  }
+  returnMusic() {
+    if (!this.kept) return;
+    this.setup.music?.play("bgm", this.kept.bgm);
+    this.setup.music?.play("bgs", this.kept.bgs);
   }
 
   commonEvent(id: number) { return this.setup.commonEvents?.[id] ?? null; }
@@ -708,6 +755,9 @@ export class WalkWorld {
     this.events = map.events.map((event) => new EventActor(event));
     this.player.place(x, y);
     this.sliding = false;
+    this.wildSteps.reset();
+    if (map.bgm) this.setup.music?.play("bgm", map.bgm);
+    if (map.bgs) this.setup.music?.play("bgs", map.bgs);
     if (this.surfing && !WATER.has(this.terrainAt(x, y))) this.surfing = false;
     this.events.forEach((event) => this.refreshEvent(event));
     void this.joinNeighbours(map);
@@ -1248,6 +1298,7 @@ export class WalkWorld {
         actor.pattern = actor.basePattern = Number(p[3]) || 0;
         break;
       case 42: actor.opacity = Number(p[0]); break;
+      case 44: this.sound("se", p[0]); break;
       case 45: {
         const id = actor instanceof EventActor ? actor.event.id : 0;
         for (const statement of splitScript(String(p[0] ?? ""))) {
@@ -1289,6 +1340,7 @@ export class WalkWorld {
         started ||= event.starting;
       }
       if (this.startHere([1, 2]) || started) { this.sliding = false; return; }
+      if (this.meetWild()) return;
     }
     if (player.wait > 0) { player.wait -= seconds; return; }
     if (player.moving) return;
@@ -1312,6 +1364,20 @@ export class WalkWorld {
     const sprite = this.running && this.setup.playerRunSprite ? this.setup.playerRunSprite : this.setup.playerSprite ?? "";
     if (player.sprite === (this.setup.playerSprite ?? "") || player.sprite === this.setup.playerRunSprite) player.sprite = sprite;
     this.walk(this.held);
+  }
+
+  private meetWild(): boolean {
+    const { player, map } = this;
+    const tables = this.setup.encounters?.get(map.id);
+    const terrain = this.terrainAt(player.x, player.y);
+    if (!tables || !this.wild || this.ghost || terrain === ICE) return false;
+    const met = this.wildSteps.take(tables, terrain, this.surfing, this.setup.hour?.() ?? new Date().getHours(), this.random);
+    if (!met) return false;
+    const [species] = met.species.split("_");
+    const name = species.charAt(0) + species.slice(1).toLowerCase();
+    this.sliding = false;
+    this.ask({ kind: "message", text: `A wild ${name} appeared! Level ${met.level}.`, picture: `Pokemon/Front/${met.species}` }, () => {});
+    return true;
   }
 
   private walk(direction: Direction) {

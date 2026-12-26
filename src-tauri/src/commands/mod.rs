@@ -11,6 +11,7 @@ pub mod playtest;
 pub mod project;
 pub mod project_archive;
 pub mod references;
+pub mod save_points;
 pub mod scripts;
 pub mod util;
 
@@ -22,4 +23,5 @@ pub use playtest::*;
 pub use project::*;
 pub use project_archive::*;
 pub use references::*;
+pub use save_points::*;
 pub use scripts::*;

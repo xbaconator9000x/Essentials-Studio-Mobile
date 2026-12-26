@@ -69,6 +69,10 @@ import { MapPropertiesDialog } from "./components/MapProperties/MapPropertiesDia
 import { CreateMapDialog } from "./components/MapProperties/CreateMapDialog";
 import { ScriptEditor } from "./components/ScriptEditor/ScriptEditor";
 import { DatabaseEditor } from "./components/DatabaseEditor/DatabaseEditor";
+import { EventMaker, type MadeEvents } from "./components/EventMaker/EventMaker";
+import { SavePoints } from "./components/SavePoints/SavePoints";
+import { canKeepSavePoints, keepSavePoint, restoreSavePoint, type SavePoint } from "./services/savePoints";
+import { WorldView } from "./components/WorldView/WorldView";
 import { WalkTest, type WalkStart } from "./components/WalkTest/WalkTest";
 import { PbsEntityEditor } from "./components/PbsEntityEditor/PbsEntityEditor";
 import { SpriteEditor } from "./components/SpriteEditor/SpriteEditor";
@@ -212,7 +216,7 @@ function AppContent() {
   const projectPath = project?.path ?? null;
   const [thumbnails, setThumbnails] = useState<MapThumbnailStore | null>(null);
   useEffect(() => {
-    if (!projectPath || !mobileLayout) return;
+    if (!projectPath) return;
     const store = new MapThumbnailStore(projectPath, {
       loadMap, loadTileset, loadImages: loadAllTilesetImages,
     });
@@ -221,7 +225,7 @@ function AppContent() {
       store.dispose();
       setThumbnails(null);
     };
-  }, [projectPath, mobileLayout]);
+  }, [projectPath]);
   // Redraw a map's preview once its painted tiles have reached the disk.
   const paintedMapRef = useRef<number | null>(null);
   useEffect(() => {
@@ -886,7 +890,36 @@ function AppContent() {
     setEditingEvent({ eventId, eventName });
   }, []);
 
+  const [showWorld, setShowWorld] = useState(false);
+  const [showSavePoints, setShowSavePoints] = useState(false);
+  // Goes up when the project's files were replaced under the open editors.
+  const [replaced, setReplaced] = useState(0);
+  // Keep the project as it was found, once it has finished opening.
+  useEffect(() => {
+    if (!activeProjectPath || !canKeepSavePoints()) return;
+    const timer = setTimeout(() => {
+      keepSavePoint(activeProjectPath).catch((cause) => console.warn("No automatic save point:", cause));
+    }, 3000);
+    return () => clearTimeout(timer);
+  }, [activeProjectPath]);
+  const handleGoBack = useCallback(async (point: SavePoint) => {
+    const path = projectRef.current?.path;
+    if (!path) return;
+    if (editorOperationRef.current) throw new Error("Wait for the project to finish saving, then try again.");
+    editorOperationRef.current = true;
+    try {
+      await restoreSavePoint(path, point.id);
+    } finally {
+      editorOperationRef.current = false;
+    }
+    setShowSavePoints(false);
+    await handleOpenProject(path, true);
+    setReplaced((count) => count + 1);
+    thumbnails?.invalidateAll();
+    setArchiveOutcome(`Went back to “${point.name || "Automatic"}”.`);
+  }, [handleOpenProject, thumbnails]);
   const [walking, setWalking] = useState<WalkStart | null>(null);
+  const [making, setMaking] = useState<{ mapId: number; x: number; y: number } | null>(null);
   const openDatabase = () => { setOpenAt({}); setShowDatabase(true); };
   const openScripts = () => { setOpenAt({}); setShowScripts(true); };
   const openPbs = () => { setOpenAt({}); setShowPbs(true); };
@@ -1056,6 +1089,31 @@ function AppContent() {
       setError(`Create event failed: ${err}`);
     }
   }, []);
+
+  /** Put complete events in the project: one here, and perhaps its way back on another map. */
+  const handleMakeEvents = async ({ event, back }: MadeEvents, tryIt: boolean) => {
+    const proj = projectRef.current;
+    if (!proj || !making || currentMapIdRef.current !== making.mapId) throw new Error("This map is no longer open.");
+    const add = async (mapId: number, x: number, y: number, source: RpgEvent) => {
+      const [made, infos] = await pasteClipboardEvent(proj.path, mapId, x, y, source);
+      const live = mapDataRef.current;
+      if (projectRef.current?.path !== proj.path || live?.id !== mapId) return;
+      const [first] = source.pages;
+      const events = infos.map((info) => info.id !== made.id ? info : {
+        ...info, name: source.name, page_count: source.pages.length, graphic_name: first.graphic.character_name,
+        graphic_direction: first.graphic.direction, graphic_pattern: first.graphic.pattern,
+      });
+      mapDataRef.current = { ...live, events };
+      setMapData(mapDataRef.current);
+    };
+    await add(making.mapId, making.x, making.y, event);
+    setMaking(null);
+    if (back) {
+      try { await add(back.place.mapId, back.place.x, back.place.y, back.event); }
+      catch (cause) { setError(`${event.name} was made, but its way back was not: ${cause}`); }
+    }
+    if (tryIt) setWalking({ mapId: making.mapId, x: making.x, y: making.y + 1 });
+  };
 
   const handleDeleteEvent = useCallback(async (eventId: number, eventName: string) => {
     const proj = projectRef.current;
@@ -1303,6 +1361,14 @@ function AppContent() {
           <button className="app-titlebar-btn" onClick={() => setShowSprites(true)} disabled={loading || saving}>
             Sprites
           </button>
+          <button className="app-titlebar-btn" onClick={() => setShowWorld(true)} disabled={loading || saving || !thumbnails}>
+            World
+          </button>
+          {canKeepSavePoints() && (
+            <button className="app-titlebar-btn" onClick={() => setShowSavePoints(true)} disabled={loading || saving}>
+              Save points
+            </button>
+          )}
           <button className="app-titlebar-btn" onClick={() => setToolsTab("find")} disabled={loading || saving}>
             Find
           </button>
@@ -1408,6 +1474,8 @@ function AppContent() {
               busy={loading || saving}
               onContinue={() => setMobileSection("maps")}
               onWalkTest={() => setWalking("beginning")}
+              onWorld={() => setShowWorld(true)}
+              onSavePoints={canKeepSavePoints() ? () => setShowSavePoints(true) : undefined}
               onSave={() => void handleSaveAll()}
               onOpenPbs={() => openPbs()}
               onOpenDatabase={() => openDatabase()}
@@ -1460,7 +1528,7 @@ function AppContent() {
 
         {/* Center: Map editor */}
         <MapEditor
-          key={project.path}
+          key={`${project.path}#${replaced}`}
           mapData={mapData}
           tilesetInfo={tilesetInfo}
           tilesetImage={tilesetImage}
@@ -1481,11 +1549,12 @@ function AppContent() {
             return next;
           })}
           graphicsRevision={graphicsRevision}
-          shortcutsDisabled={Boolean(mobileLayout && !mobileEditEnabled || editingEvent || walking || showDatabase || showScripts || showPbs || propsMapId !== null || createMapParentId !== null || loading || saving)}
+          shortcutsDisabled={Boolean(mobileLayout && !mobileEditEnabled || editingEvent || walking || making || showWorld || showSavePoints || showDatabase || showScripts || showPbs || propsMapId !== null || createMapParentId !== null || loading || saving)}
           onWalkTest={(x, y) => { if (currentMapId !== null) setWalking({ mapId: currentMapId, x, y }); }}
           onMapDirty={handleMapDirty}
           onOpenEvent={mobileLayout && !mobileEditEnabled ? undefined : handleOpenEvent}
-          onCreateEvent={mobileLayout && !mobileEditEnabled ? undefined : handleCreateEvent}
+          onCreateEvent={mobileLayout && !mobileEditEnabled ? undefined
+            : (x, y) => { if (currentMapId !== null) setMaking({ mapId: currentMapId, x, y }); }}
           onDeleteEvent={handleDeleteEvent}
           onSetStartPosition={handleSetStartPosition}
           onCopyEvent={handleCopyEvent}
@@ -1635,6 +1704,29 @@ function AppContent() {
               void goTo({ type: "event", mapId, eventId, eventName, page: 0, command: 0 } as Target);
             }}
           />
+        </ErrorBoundary>
+      )}
+
+      {showSavePoints && (
+        <ErrorBoundary name="Save points" onClose={() => setShowSavePoints(false)}>
+          <SavePoints projectPath={project.path} mapInfos={project.map_infos} unsaved={dirtyCount > 0}
+            onSave={async () => { await saveAllWithLock(); await new Promise((resolve) => setTimeout(resolve, 0)); return !hasUnsavedEdits(); }}
+            onGoBack={handleGoBack} onClose={() => setShowSavePoints(false)} />
+        </ErrorBoundary>
+      )}
+
+      {showWorld && thumbnails && (
+        <ErrorBoundary name="The world view" onClose={() => setShowWorld(false)}>
+          <WorldView projectPath={project.path} mapInfos={project.map_infos} thumbnails={thumbnails} currentMapId={currentMapId}
+            onEditMap={(id) => { setShowWorld(false); void handleSelectMap(id, false, mobileLayout); }}
+            onWalk={(mapId, x, y) => setWalking({ mapId, x, y })} onClose={() => setShowWorld(false)} />
+        </ErrorBoundary>
+      )}
+
+      {making && (
+        <ErrorBoundary name="New event" onClose={() => setMaking(null)}>
+          <EventMaker projectPath={project.path} mapInfos={project.map_infos} at={making} onMake={handleMakeEvents}
+            onBlank={() => { setMaking(null); void handleCreateEvent(making.x, making.y); }} onClose={() => setMaking(null)} />
         </ErrorBoundary>
       )}
 

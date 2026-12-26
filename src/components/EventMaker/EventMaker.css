@@ -1,0 +1,53 @@
+.event-maker-backdrop { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; background: var(--overlay-bg); }
+.event-maker { display: flex; flex-direction: column; box-sizing: border-box; width: min(560px, 100%); height: min(720px, 100%); overflow: hidden; border-radius: 16px; background: var(--color-base); color: var(--color-text); box-shadow: var(--shadow); }
+.event-maker header { display: flex; flex: 0 0 auto; align-items: center; gap: 4px; padding: 6px 12px 6px 4px; }
+.event-maker header button { width: 48px; height: 48px; border: 0; background: transparent; color: var(--color-text); font-size: 28px; }
+.event-maker h2 { margin: 0; font-size: 18px; }
+.event-maker header small { color: var(--color-subtext0); font-size: 13px; }
+.event-maker-body { display: flex; flex: 1; flex-direction: column; gap: 18px; min-height: 0; padding: 8px 16px 20px; overflow-y: auto; overscroll-behavior: contain; }
+.event-maker button { cursor: pointer; font: inherit; touch-action: manipulation; }
+.event-maker button:disabled { cursor: default; opacity: 0.45; }
+.event-maker button:focus-visible, .event-maker input:focus-visible, .event-maker textarea:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
+
+.event-maker-kinds { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.event-maker-kinds button { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 68px; padding: 10px 8px 10px 14px; border: 1px solid var(--color-surface0); border-radius: 14px; background: var(--color-card); color: var(--color-text); text-align: left; }
+.event-maker-kind { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.event-maker-kinds strong { font-size: 16px; }
+.event-maker-kind > span { color: var(--color-subtext0); font-size: 13px; }
+.event-maker-kinds .event-maker-blank { border-style: dashed; border-color: var(--color-surface1); background: transparent; }
+
+.event-maker-row { display: flex; flex-direction: column; gap: 6px; }
+.event-maker-label { font-size: 14px; font-weight: 600; }
+.event-maker-label em { color: var(--color-subtext0); font-style: normal; font-weight: 400; }
+.event-maker-row small, .event-maker-check small { color: var(--color-subtext0); font-size: 13px; }
+.event-maker-picture, .event-maker-choice, .event-maker-add, .event-maker-pair > button { min-height: 48px; border: 1px solid var(--color-surface1); border-radius: 12px; background: var(--color-card); color: var(--color-text); font-size: 16px; }
+.event-maker-picture { display: flex; align-items: center; gap: 12px; padding: 6px 14px; text-align: left; }
+.event-maker-choice { display: flex; flex: 1; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; padding: 0 14px; text-align: left; }
+.event-maker-choice.is-empty { color: var(--color-subtext0); }
+.event-maker-add { border-style: dashed; color: var(--color-accent); }
+.event-maker-pair { display: flex; gap: 8px; }
+.event-maker-pair > button:not(.event-maker-choice) { flex: 0 0 48px; font-size: 22px; }
+.event-maker textarea, .event-maker input[type="number"] { box-sizing: border-box; min-height: 48px; border: 1px solid var(--color-surface1); border-radius: 12px; background: var(--color-crust); color: var(--color-text); font: inherit; font-size: 16px; }
+.event-maker textarea { width: 100%; padding: 11px 14px; line-height: 1.4; resize: vertical; }
+.event-maker input[type="number"] { flex: 0 0 84px; width: 84px; padding: 0 10px; text-align: center; }
+.event-maker-options { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--color-surface0); }
+.event-maker-options button { flex: 1 1 0; min-height: 40px; padding: 0 4px; border: 0; border-radius: 9px; background: transparent; color: var(--color-text); font-size: 14px; }
+.event-maker-options button[aria-pressed="true"] { background: var(--color-card); color: var(--color-accent); font-weight: 600; }
+.event-maker-goods { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.event-maker-goods li { display: flex; align-items: center; justify-content: space-between; min-height: 44px; border-bottom: 1px solid var(--color-surface0); font-size: 16px; }
+.event-maker-goods button { width: 44px; height: 44px; border: 0; background: transparent; color: var(--color-subtext0); font-size: 22px; }
+.event-maker-check { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; font-size: 16px; }
+.event-maker-check small { display: block; }
+.event-maker-check input { flex: 0 0 auto; width: 24px; height: 24px; accent-color: var(--color-accent); }
+.event-maker-about { margin: 0; color: var(--color-subtext0); font-size: 15px; line-height: 1.45; }
+
+.event-maker footer { display: flex; flex: 0 0 auto; flex-wrap: wrap; gap: 8px; padding: 10px 16px 12px; border-top: 1px solid var(--color-surface0); }
+.event-maker footer p { flex: 1 0 100%; margin: 0; color: var(--color-subtext0); font-size: 14px; }
+.event-maker footer .is-problem { color: var(--color-red); }
+.event-maker footer button { flex: 1; min-height: 48px; border: 0; border-radius: 12px; background: var(--color-surface0); color: var(--color-text); font-size: 16px; font-weight: 600; }
+.event-maker footer .is-main { background: var(--color-accent); color: var(--color-on-accent, #fff); }
+
+@media (max-width: 900px) {
+  .event-maker { width: 100%; height: 100%; padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px); border-radius: 0; }
+  html.platform-android .event-maker { padding-top: max(env(safe-area-inset-top, 0px), 28px); }
+}

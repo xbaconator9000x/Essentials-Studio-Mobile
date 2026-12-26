@@ -18,6 +18,7 @@ html.platform-android .walk-test > header { padding-top: calc(4px + env(safe-are
 /* Text sits just above the controls, where the game puts it, and never under a thumb. */
 .walk-talk { position: absolute; right: 10px; bottom: calc(212px + env(safe-area-inset-bottom, 0px)); left: 10px; z-index: 1; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; max-width: 560px; max-height: calc(100% - 232px); margin: 0 auto; padding: 14px 16px; overflow-y: auto; border: 2px solid #5b6b9a; border-radius: 14px; background: #fafaff; color: #1c1c28; font: inherit; font-size: 17px; line-height: 1.4; text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; touch-action: pan-y; user-select: text; }
 .walk-talk-more { align-self: flex-end; margin: -8px 0 -4px; color: #5b6b9a; font-size: 13px; }
+.walk-talk-picture { align-self: center; width: 144px; height: 144px; }
 .walk-talk-choices { display: flex; flex-direction: column; gap: 8px; }
 .walk-talk-choices button, .walk-talk-number button { min-height: 46px; padding: 6px 14px; border: 1px solid #b8bfd8; border-radius: 10px; background: #e9ecf8; color: #1c1c28; font-size: 16px; text-align: left; cursor: pointer; }
 .walk-talk-choices .walk-talk-cancel { background: transparent; color: #555b75; }
