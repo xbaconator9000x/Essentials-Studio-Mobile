@@ -1,0 +1,108 @@
+name: Release
+
+# Builds the preview APK from main and publishes it. The version comes from
+# src-tauri/tauri.conf.json and the notes from docs/releases/<tag>.md.
+# There is no signing key here on purpose: see docs/ANDROID_PORT_PLAN.md.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build and publish
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      CI: 'true'
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the version and its notes
+        run: |
+          set -euo pipefail
+          tag="v$(jq -r .version src-tauri/tauri.conf.json)"
+          test -s "docs/releases/$tag.md" || { echo "::error::Write docs/releases/$tag.md first."; exit 1; }
+          if gh release view "$tag" >/dev/null 2>&1; then echo "::error::$tag is out already. Raise the version."; exit 1; fi
+          echo "TAG=$tag" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install Android SDK
+        uses: android-actions/setup-android@v4
+      - name: Install Android NDK
+        id: ndk
+        uses: nttld/setup-ndk@v1
+        with:
+          ndk-version: r26d
+          link-to-sdk: true
+      - name: Install Rust toolchain and Android target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - name: Cache Rust builds
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - name: Install JS dependencies
+        run: npm ci
+      - name: Initialise Android app (CI mode)
+        env:
+          NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
+          ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
+        run: npm run tauri android init -- --ci
+      - name: Cache Gradle wrapper distribution and build state
+        uses: gradle/actions/setup-gradle@v6.1.0
+        with:
+          cache-provider: basic
+      - name: Compile Android ARM64 debug APK
+        env:
+          NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
+          ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
+        run: |
+          set -euo pipefail
+          # Gradle distribution and Maven mirrors can transiently return 429 or
+          # 5xx responses. Retry only those network failures; do not mask
+          # compiler, source or Android packaging errors.
+          for attempt in 1 2 3; do
+            log="${RUNNER_TEMP}/android-arm64-build-${attempt}.log"
+            if npm run tauri android build -- --ci --apk --debug --target aarch64 2>&1 | tee "$log"; then
+              exit 0
+            fi
+            if [[ "$attempt" == 3 ]] || ! grep -Eiq \
+              'Received status code (429|502|503|504)|Too Many Requests|HTTP (429|502|503|504)|Server returned HTTP response code: (429|502|503|504)|Downloading from https://services\.gradle\.org/distributions/[^[:space:]]+ failed: timeout|SocketTimeoutException: Read timed out' \
+              "$log"; then
+              echo "::error::Android ARM64 build failed for a non-retryable reason (or exhausted retries)."
+              exit 1
+            fi
+            echo "::warning::Gradle download failed with a transient network error; waiting before bounded retry ${attempt}/3"
+            sleep $((attempt * 60))
+          done
+      - name: Name it, check it and publish it
+        run: |
+          set -euo pipefail
+          mapfile -t apks < <(find src-tauri/gen/android/app/build/outputs/apk -name '*.apk')
+          test "${#apks[@]}" -eq 1
+          apk="Essentials-Studio-Mobile-$TAG.apk"
+          cp "${apks[0]}" "$apk"
+          tools="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          "$tools/apksigner" verify "$apk"
+          info="$("$tools/aapt2" dump badging "$apk")"
+          grep -q "name='com.xbaconator.essentialsstudiomobile'" <<<"$info"
+          grep -q "versionName='${TAG#v}'" <<<"$info"
+          grep -q "arm64-v8a" <<<"$info"
+          sha256sum "$apk" | tee "$apk.sha256"
+          gh release create "$TAG" "$apk" "$apk.sha256" --target "$GITHUB_SHA" --prerelease \
+            --title "Essentials Studio Mobile $TAG (preview)" --notes-file "docs/releases/$TAG.md"

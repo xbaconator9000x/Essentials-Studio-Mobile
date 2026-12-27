@@ -10,7 +10,7 @@
 - Preserve the upstream React map, event, database, PBS and script editors wherever possible.
 - Android ARM64 first. Web/iOS and built-in game playback are postponed.
 - Do not modify PokéBacon Studio, Pokémon Shattered, or the upstream repo.
-- Do not ship public releases until upstream redistribution/licence terms are verified. Upstream README says MIT, but there is no separately detected LICENSE file.
+- Do not ship public releases until upstream redistribution/licence terms are verified. Upstream README says MIT, but there is no separately detected LICENSE file. Checked again December 2026: still MIT in the README's badge and footer, still no file seen. Wade authorised preview releases on that basis, with credit in the README.
 - Never mark a feature completed merely because a UI exists; require actual data round-trip and test evidence.
 
 ## Architecture decision
