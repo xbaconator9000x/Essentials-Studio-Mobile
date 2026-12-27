@@ -79,7 +79,7 @@ import { canKeepSavePoints, keepSavePoint, restoreSavePoint, type SavePoint } fr
 import { WorldView } from "./components/WorldView/WorldView";
 import { WalkTest, type WalkStart } from "./components/WalkTest/WalkTest";
 import { PbsEntityEditor } from "./components/PbsEntityEditor/PbsEntityEditor";
-import { SpriteEditor } from "./components/SpriteEditor/SpriteEditor";
+import { SpriteWorkshop } from "./components/SpriteWorkshop/SpriteWorkshop";
 import { buildPbsIndex, type PbsIndex } from "./services/pbsIndex";
 import { supportsDirectProjectFolderOpen } from "./services/projectOpenMode";
 import {
@@ -1581,7 +1581,7 @@ function AppContent() {
             return next;
           })}
           graphicsRevision={graphicsRevision}
-          shortcutsDisabled={Boolean(mobileLayout && !mobileEditEnabled || editingEvent || walking || making || showWorld || showSavePoints || showPlugins || showGameText || showAssets || playtest !== null || showDatabase || showScripts || showPbs || propsMapId !== null || createMapParentId !== null || loading || saving)}
+          shortcutsDisabled={Boolean(mobileLayout && !mobileEditEnabled || editingEvent || walking || making || showWorld || showSavePoints || showPlugins || showGameText || showAssets || showSprites || playtest !== null || showDatabase || showScripts || showPbs || propsMapId !== null || createMapParentId !== null || loading || saving)}
           onWalkTest={(x, y) => { if (currentMapId !== null) setWalking({ mapId: currentMapId, x, y }); }}
           onMapDirty={handleMapDirty}
           onOpenEvent={mobileLayout && !mobileEditEnabled ? undefined : handleOpenEvent}
@@ -1610,19 +1610,6 @@ function AppContent() {
         )}
 
         <MobileSettings projectName={project.name} appCopy={isAndroid || isWebApp} />
-        {mobileLayout && mobileSection === "sprites" && (
-          <section className="app-mobile-sprite-preview">
-            <h1>Sprite tools</h1>
-            <p>Browse and edit project sprites using touch controls. Saving a sprite writes to the disposable working project, not the imported source ZIP.</p>
-            <div className="app-mobile-safety-note" role="alert">
-              Keep the original ZIP and open the editor only on a disposable project copy.
-            </div>
-            <button onClick={() => {
-              setSpriteReturnSection(currentMapId !== null ? "maps" : "projects");
-              setShowSprites(true);
-            }}>Open Sprite Editor</button>
-          </section>
-        )}
       </div>
 
       {mobileLayout && !showSprites && (
@@ -1671,7 +1658,7 @@ function AppContent() {
 
       {showAssets && (
         <ErrorBoundary name="Art and sound" onClose={() => setShowAssets(false)}>
-          <Assets projectPath={project.path} onClose={() => setShowAssets(false)} />
+          <Assets projectPath={project.path} onDrawn={() => setGraphicsRevision((revision) => revision + 1)} onClose={() => setShowAssets(false)} />
         </ErrorBoundary>
       )}
 
@@ -1727,8 +1714,8 @@ function AppContent() {
       )}
 
       {showSprites && (
-        <ErrorBoundary name="The sprite editor" onClose={() => setShowSprites(false)}>
-<SpriteEditor
+        <ErrorBoundary name="The sprite workshop" onClose={() => setShowSprites(false)}>
+<SpriteWorkshop
           key={project.path}
           projectPath={project.path}
           onClose={() => {

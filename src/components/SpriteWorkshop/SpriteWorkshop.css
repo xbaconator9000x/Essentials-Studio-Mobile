@@ -1,0 +1,171 @@
+.sprite-workshop { --paper-a: #fff; --paper-b: #e3e5ea; position: fixed; inset: 0; z-index: 1400; display: flex; flex-direction: column; padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); background: var(--color-base); color: var(--color-text); }
+:root[data-theme="dark"] .sprite-workshop { --paper-a: #6a6d80; --paper-b: #5c5f72; }
+html.platform-android .sprite-workshop { padding-top: max(env(safe-area-inset-top, 0px), 28px); }
+.sprite-workshop button { color: inherit; cursor: pointer; font: inherit; touch-action: manipulation; }
+.sprite-workshop button:disabled { opacity: 0.4; cursor: default; }
+.sprite-workshop :is(button, input, select):focus-visible, .workshop-file:focus-within { outline: 2px solid var(--color-accent); outline-offset: 1px; }
+.sprite-workshop .is-main { background: var(--color-accent); color: #fff; font-weight: 600; }
+.sprite-workshop .is-danger { color: var(--color-red); }
+.sprite-workshop i { display: inline-block; width: 16px; height: 16px; border: 1px solid var(--color-surface2); border-radius: 4px; vertical-align: -3px; }
+
+/* Choosing what to draw. */
+.sprite-workshop > header, .workshop-editor > header { display: flex; flex: 0 0 auto; align-items: center; gap: 4px; padding: 4px 10px 4px 2px; }
+.sprite-workshop header h2 { flex: 1; margin: 0; overflow: hidden; font-size: 18px; text-overflow: ellipsis; white-space: nowrap; }
+.workshop-close { width: 46px; height: 46px; border: 0; background: transparent; font-size: 28px !important; }
+.sprite-workshop > header .is-main, .workshop-editor > header .is-main { min-width: 72px; min-height: 42px; padding: 0 16px; border: 0; border-radius: 12px; }
+.workshop-home { box-sizing: border-box; flex: 1; width: min(900px, 100%); min-height: 0; margin: 0 auto; padding: 4px 12px 32px; overflow-y: auto; overscroll-behavior: contain; }
+.workshop-home > input { box-sizing: border-box; width: 100%; min-height: 46px; padding: 0 14px; border: 1px solid var(--color-surface1); border-radius: 12px; background: var(--color-crust); color: var(--color-text); font: inherit; font-size: 16px; }
+.workshop-home h3 { margin: 16px 0 8px; color: var(--color-subtext0); font-size: 14px; }
+.workshop-folders { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; }
+.workshop-folders button { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; min-height: 52px; padding: 8px 14px; border: 0; border-radius: 12px; background: var(--color-card); text-align: left; }
+.workshop-folders strong { min-width: 0; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.workshop-folders span { color: var(--color-subtext0); font-size: 13px; }
+.workshop-files, .workshop-recent { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin-top: 10px; }
+.workshop-recent { margin-top: 0; }
+.workshop-recent button:nth-child(n+7) { display: none; }
+.workshop-files button, .workshop-recent button { min-width: 0; padding: 8px; border: 0; border-radius: 12px; background: var(--color-card); }
+.workshop-file-picture { display: flex; align-items: center; justify-content: center; width: 100%; height: 72px; overflow: hidden; color: var(--color-subtext0); font-size: 26px; }
+.workshop-files button > span:last-of-type, .workshop-recent button > span:last-of-type { display: block; margin-top: 6px; overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.workshop-recent small { color: var(--color-peach); font-size: 12px; font-weight: 600; }
+.workshop-more { width: 100%; min-height: 48px; border: 0; background: transparent; color: var(--color-accent) !important; }
+.workshop-status { margin: 40px 12px; color: var(--color-subtext0); font-size: 16px; text-align: center; }
+.workshop-message { margin: 10px 0 0; padding: 11px 14px; border-radius: 12px; background: var(--color-surface0); font-size: 14px; }
+.workshop-message.is-problem { background: var(--color-red-bg); color: var(--color-red); }
+
+/* Drawing. */
+.workshop-editor { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.workshop-editor svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.workshop-editor > header > button:not(.is-main):not(.workshop-name) { flex: 0 0 auto; width: 44px; height: 44px; border: 0; background: transparent; }
+.workshop-name { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 44px; padding: 3px 6px; border: 0; background: transparent; text-align: left; justify-content: center; }
+.workshop-name strong, .workshop-name small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.workshop-name strong { font-size: 16px; }
+.workshop-name small { color: var(--color-subtext0); font-size: 12px; }
+.workshop-stage { position: relative; flex: 1; min-height: 0; background: var(--color-surface0); }
+.workshop-canvas { position: absolute; inset: 0; overflow: hidden; }
+.workshop-canvas canvas { display: block; width: 100%; height: 100%; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: crosshair; }
+.workshop-over { position: absolute; inset: 0 0 auto; display: flex; align-items: flex-start; gap: 8px; padding: 8px; pointer-events: none; }
+.workshop-over > * { flex: 0 0 auto; pointer-events: auto; }
+.workshop-little { display: flex; margin-left: auto; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 6px; border: 1px solid var(--color-surface1); border-radius: 10px; background: var(--color-card); }
+.workshop-pixels, .workshop-thumb { image-rendering: pixelated; }
+.workshop-badge { margin-top: 8px; padding: 4px 10px; border-radius: 99px; background: var(--color-peach); color: #1e1e2e; font-size: 13px; font-weight: 600; pointer-events: none; }
+.workshop-zoom { display: flex; overflow: hidden; border: 1px solid var(--color-surface1); border-radius: 12px; background: var(--color-card); }
+.workshop-zoom button { min-width: 42px; height: 40px; border: 0; background: transparent; font-size: 15px; }
+.workshop-note { position: absolute; bottom: 8px; left: 8px; max-width: calc(100% - 44px); margin: 0; padding: 8px 12px; border-radius: 10px; background: var(--color-card); box-shadow: var(--shadow); font-size: 14px; line-height: 1.35; pointer-events: none; overflow-wrap: anywhere; }
+.workshop-canvas:has(.workshop-press) ~ .workshop-note { max-width: calc(100% - 220px); }
+.workshop-note.is-problem { background: var(--color-red-bg); color: var(--color-red); }
+.workshop-press { position: absolute; right: 8px; bottom: 8px; display: flex; gap: 8px; align-items: flex-end; }
+.workshop-press button { min-width: 72px; height: 44px; padding: 0 12px; border: 1px solid var(--color-surface1); border-radius: 14px; background: var(--color-card); touch-action: none; user-select: none; -webkit-user-select: none; }
+.workshop-press .is-main { width: 92px; height: 76px; border: 0; border-radius: 22px; background: var(--color-accent); font-size: 17px; }
+
+.workshop-controls { flex: 0 0 auto; padding-bottom: 4px; }
+.workshop-controls button { flex: 0 0 auto; }
+.workshop-frames { display: flex; gap: 6px; padding: 6px 8px 0; overflow-x: auto; scrollbar-width: none; }
+.workshop-frames button { display: flex; align-items: center; justify-content: center; width: 46px; height: 46px; padding: 2px; border: 2px solid transparent; border-radius: 10px; background: var(--color-card); font-size: 14px; }
+.workshop-frames button[aria-pressed="true"] { border-color: var(--color-accent); }
+.workshop-frames canvas { max-width: 100%; max-height: 100%; width: 100%; height: 100%; object-fit: contain; }
+.workshop-choices { display: flex; align-items: center; gap: 6px; box-sizing: border-box; min-height: 48px; padding: 6px 8px 0; overflow-x: auto; scrollbar-width: none; }
+.workshop-choices > span { padding: 0 6px; color: var(--color-subtext0); font-size: 14px; }
+.workshop-choices button { min-height: 40px; padding: 0 13px; border: 1px solid var(--color-surface1); border-radius: 11px; background: var(--color-card); font-size: 14px; }
+.workshop-choices button[aria-pressed="true"], .workshop-actions button[aria-pressed="true"] { border-color: var(--color-accent); background: var(--color-blue-bg); }
+.workshop-choices .is-main { border: 0; background: var(--color-accent); }
+.workshop-size { display: flex; flex: 1; align-items: center; gap: 10px; min-width: 120px; min-height: 40px; padding: 0 6px; font-size: 14px; }
+.workshop-size span { flex: 0 0 44px; }
+.workshop-size input { flex: 1; min-width: 0; height: 32px; accent-color: var(--color-accent); }
+.workshop-colours { display: flex; align-items: center; gap: 8px; padding: 6px 8px 0; }
+.workshop-colours > div { display: flex; flex: 1; gap: 5px; min-width: 0; padding: 3px; overflow-x: auto; scrollbar-width: none; }
+.workshop-colours > div button { width: 34px; height: 38px; padding: 0; border: 1px solid var(--color-surface2); border-radius: 9px; }
+.workshop-colours button[aria-pressed="true"], .workshop-swatches button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--color-base), 0 0 0 4px var(--color-accent); }
+.workshop-colours > div span { align-self: center; color: var(--color-subtext0); font-size: 13px; line-height: 1.3; }
+.workshop-now { position: relative; width: 50px; height: 46px; padding: 0; border: 2px solid var(--color-text); border-radius: 13px; }
+.workshop-now b { position: absolute; top: -7px; right: -7px; min-width: 20px; padding: 2px 5px; box-sizing: border-box; border-radius: 99px; background: var(--color-red); color: #fff; font-size: 12px; }
+.workshop-tools { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; padding: 6px 8px 0; }
+.workshop-tools button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-width: 0; height: 50px; padding: 0; border: 0; border-radius: 12px; background: transparent; font-size: 12px; }
+.workshop-tools button[aria-pressed="true"] { background: var(--color-accent); color: #fff; }
+.workshop-actions { display: flex; gap: 6px; padding: 6px 8px 0; }
+.workshop-actions button { display: flex; flex: 1 1 0; align-items: center; justify-content: center; gap: 5px; min-width: 0; min-height: 42px; padding: 0 4px; border: 1px solid var(--color-surface1); border-radius: 11px; background: var(--color-card); font-size: 14px; }
+.workshop-actions svg { width: 18px; }
+
+/* What slides up. */
+.workshop-about { margin: 8px 0; color: var(--color-subtext0); font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
+.workshop-swatches { display: flex; flex-wrap: wrap; gap: 8px; max-height: 148px; padding: 4px; overflow-y: auto; }
+.workshop-swatches button { width: 40px; height: 40px; padding: 0; border: 1px solid var(--color-surface2); border-radius: 10px; }
+.workshop-swatches p { margin: 4px 0; color: var(--color-subtext0); font-size: 14px; }
+.workshop-bars { margin: 10px 0 4px; }
+.workshop-bars label, .workshop-slider { display: flex; align-items: center; gap: 12px; min-height: 42px; font-size: 14px; }
+.workshop-bars label > span, .workshop-slider > span { flex: 0 0 84px; }
+.workshop-slider > span { flex-basis: 108px; }
+.workshop-slider input { flex: 1; min-width: 0; height: 36px; accent-color: var(--color-accent); }
+.workshop-bars input[type="range"] { flex: 1; min-width: 0; height: 26px; margin: 0; border: 1px solid var(--color-surface2); border-radius: 13px; appearance: none; -webkit-appearance: none; }
+.workshop-bars input[type="range"]::-webkit-slider-thumb { width: 28px; height: 34px; border: 3px solid #fff; border-radius: 10px; background: transparent; box-shadow: 0 0 0 1.5px #222, inset 0 0 0 1.5px #222; appearance: none; -webkit-appearance: none; }
+.workshop-bars input[type="range"]::-moz-range-thumb { width: 22px; height: 28px; border: 3px solid #fff; border-radius: 10px; background: transparent; box-shadow: 0 0 0 1.5px #222; }
+.workshop-code input { width: 110px; min-height: 40px; padding: 0 10px; border: 1px solid var(--color-surface1); border-radius: 10px; background: var(--color-crust); color: var(--color-text); font-family: ui-monospace, monospace; font-size: 16px; }
+.workshop-code i { flex: 1; height: 38px !important; border-radius: 10px !important; }
+.workshop-pair, .workshop-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0; }
+.workshop-stack { display: grid; gap: 8px; margin-top: 12px; }
+:is(.workshop-pair, .workshop-grid, .workshop-stack) > button, .workshop-wide, .workshop-file { position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; min-width: 0; min-height: 48px; padding: 4px 10px; overflow: hidden; border: 1px solid var(--color-surface1); border-radius: 12px; background: var(--color-card); font-size: 15px !important; overflow-wrap: anywhere; }
+.workshop-wide, .workshop-home + * .workshop-file { width: 100%; margin-top: 8px; }
+.workshop-file { cursor: pointer; text-align: center; }
+.workshop-file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; font-size: 16px; }
+:is(.workshop-pair, .workshop-grid, .workshop-stack) > .is-main, .workshop-wide.is-main { border: 0; background: var(--color-accent); }
+.workshop-options { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.workshop-options button { min-height: 44px; padding: 0 14px; border: 1px solid var(--color-surface1); border-radius: 12px; background: var(--color-card); font-size: 14px; }
+.workshop-options button[aria-pressed="true"] { border-color: var(--color-accent); background: var(--color-blue-bg); font-weight: 600; }
+.workshop-count { margin: 8px 0; font-size: 14px; }
+.workshop-count.is-over { color: var(--color-red); font-weight: 600; }
+.workshop-palette { display: flex; align-items: stretch; gap: 6px; margin-bottom: 8px; }
+.workshop-palette button { min-height: 52px; border: 0; border-radius: 12px; background: var(--color-card); }
+.workshop-palette button:first-child { flex: 1; min-width: 0; padding: 8px 12px; text-align: left; }
+.workshop-palette button:last-child { width: 48px; font-size: 20px; }
+.workshop-palette span { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 4px; }
+.workshop-layers > div { display: flex; gap: 6px; margin-bottom: 6px; border: 2px solid transparent; border-radius: 14px; background: var(--color-card); }
+.workshop-layers > .is-active { border-color: var(--color-accent); }
+.workshop-layers button { border: 0; background: transparent; }
+.workshop-layers button:first-child { display: flex; flex: 1; align-items: center; gap: 12px; min-width: 0; min-height: 56px; padding: 6px 10px; text-align: left; }
+.workshop-layers button:first-child span { min-width: 0; overflow-wrap: anywhere; }
+.workshop-layers button:last-child { width: 52px; }
+.workshop-layers button[aria-pressed="false"]:last-child { opacity: 0.55; }
+.workshop-layers canvas { flex: 0 0 auto; width: 46px; height: 46px; border-radius: 8px; background: var(--color-surface0); object-fit: contain; }
+.workshop-switch { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 48px; padding: 4px 0; font-size: 15px; }
+.workshop-switch small { display: block; margin-top: 2px; color: var(--color-subtext0); font-size: 13px; line-height: 1.4; }
+.workshop-switch input { flex: 0 0 auto; width: 24px; height: 24px; accent-color: var(--color-accent); }
+.workshop-nudge { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.workshop-nudge button { min-height: 48px; border: 1px solid var(--color-surface1); border-radius: 12px; background: var(--color-card); font-size: 20px; }
+.workshop-field { display: block; margin: 8px 0; font-size: 14px; }
+.workshop-field > span { display: block; margin-bottom: 4px; color: var(--color-subtext0); }
+.workshop-field :is(input, select) { box-sizing: border-box; width: 100%; min-height: 46px; padding: 0 12px; border: 1px solid var(--color-surface1); border-radius: 12px; background: var(--color-crust); color: var(--color-text); font: inherit; font-size: 16px; }
+
+.workshop-battle { position: relative; width: 100%; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 12px; background: linear-gradient(#a8d8f0, #d8f0e0 55%, #90c878 55%, #b8e098); }
+.workshop-battle-back { position: absolute; inset: 0 0 auto; }
+.workshop-stand { position: absolute; image-rendering: pixelated; }
+.workshop-shadow { display: block; border-radius: 50%; background: rgba(40, 90, 30, 0.35); }
+.workshop-party { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.workshop-party > div { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 80px; padding: 6px 10px; border-radius: 12px; background: #f8f8f0; color: #303038; }
+.workshop-party > .is-dark { background: #2c3a50; color: #f0f0f8; }
+.workshop-party span { min-width: 0; overflow: hidden; font-size: 14px; font-weight: 600; text-overflow: ellipsis; }
+.workshop-party small { display: block; font-weight: 400; }
+.workshop-walk { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-evenly; gap: 8px; padding: 18px 8px 10px; border-radius: 12px; background: #90c878; color: #1c3018; }
+.workshop-walk figure { margin: 0; text-align: center; font-size: 13px; }
+.workshop-walk canvas { display: block; margin: 0 auto 4px; }
+.workshop-plain { max-height: 45vh; padding: 10px; overflow: auto; border-radius: 12px; background: var(--color-surface0); text-align: center; }
+.workshop-plain img { image-rendering: pixelated; max-width: 100%; }
+
+/* Beside the drawing where there is room for it: a phone on its side, a tablet, a computer. */
+@media (orientation: landscape) and (max-height: 560px), (min-width: 901px) {
+  .workshop-editor { display: grid; grid-template: auto 1fr / 1fr min(320px, 44vw); }
+  .workshop-editor > header { grid-column: 1 / -1; }
+  .workshop-controls { box-sizing: border-box; padding: 0 0 8px; overflow-y: auto; }
+  .workshop-frames { flex-wrap: wrap; }
+  .workshop-colours { align-items: flex-start; }
+  .workshop-colours > div { flex-wrap: wrap; max-height: 172px; overflow-y: auto; }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .workshop-editor > header { padding-block: 0; }
+  .workshop-frames { flex-wrap: nowrap; }
+  .workshop-colours > div { flex-wrap: nowrap; }
+}
+@media (min-width: 901px) {
+  .workshop-tools { grid-template-columns: repeat(3, 1fr); }
+  .workshop-tools button { height: 56px; }
+  .workshop-actions { flex-wrap: wrap; }
+  .workshop-actions button { flex: 1 1 40%; }
+}

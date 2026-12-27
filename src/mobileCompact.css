@@ -58,44 +58,6 @@
 
   /* Sprite tools: compact palettes and frame navigation free the editing
      surface without changing sprite pixel scaling or output PNG dimensions. */
-  .sprite-editor-header { gap: 4px; padding: 4px 6px; }
-  .sprite-editor-header-actions,
-  .sprite-editor-tool-row { gap: 4px; }
-  .sprite-editor-header button { min-height: 32px; padding: 3px 6px; font-size: 11px; }
-  .sprite-editor-walk-frames { gap: 4px; padding: 2px 6px; }
-  .sprite-editor-walk-frames label { gap: 3px; font-size: 11px; }
-  .sprite-editor-walk-frames button,
-  .sprite-editor-walk-frames select {
-    min-height: 30px;
-    min-width: 30px;
-    padding: 2px 5px;
-    font-size: 11px;
-  }
-  .sprite-editor-quick-tools {
-    gap: 4px;
-    padding: 3px 6px;
-  }
-  .sprite-editor-quick-group { gap: 3px; }
-  .sprite-editor-quick-tools button,
-  .sprite-editor-quick-tools select,
-  .sprite-editor-quick-import {
-    min-height: 30px;
-    min-width: 30px;
-    padding: 3px 5px;
-    font-size: 11px;
-  }
-  .sprite-editor-quick-copy-name input { min-height: 30px; font-size: 12px; }
-  .sprite-editor-quick-range input[type="range"],
-  .sprite-editor-quick-size input[type="range"] { min-height: 30px; }
-  .sprite-editor-quick-color input[type="color"] { width: 30px; height: 30px; }
-  .sprite-editor-quick-swatches > button {
-    width: 30px;
-    min-width: 30px;
-    height: 30px;
-  }
-  .sprite-editor-tools { gap: 6px; padding: 6px; }
-  .sprite-editor-tools button,
-  .sprite-editor-tools select { min-height: 32px; }
   .autotile-item { min-height: 32px; padding: 4px 6px; font-size: 11px; }
 }
 @media (max-width: 900px) and (orientation: landscape) {

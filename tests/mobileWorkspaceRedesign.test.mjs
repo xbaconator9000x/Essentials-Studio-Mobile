@@ -44,6 +44,5 @@ test("database and scripts use on-demand record pickers with persistent editing 
   assert.match(css, /\.db-content \.db-list-panel \{ display: none !important; \}/);
   assert.match(css, /\.script-list-panel \{ display: none !important; \}/);
   assert.match(css, /\.script-editor-wrapper\.scripts-open \.script-list-panel \{/);
-  assert.match(css, /\.sprite-editor-quick-tools \{\s*display: flex;\s*flex-flow: row nowrap;/);
   assert.match(css, /\.map-tree-search-label \{ display: none; \}/);
 });

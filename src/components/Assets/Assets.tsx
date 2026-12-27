@@ -6,6 +6,7 @@ import { formatBytes } from "../../services/formatBytes";
 import { previewAudio, stopAudio } from "../../services/tauriApi";
 import { BottomSheet } from "../shared/BottomSheet";
 import { ProjectGraphic } from "../shared/ProjectGraphic";
+import { SpriteWorkshop } from "../SpriteWorkshop/SpriteWorkshop";
 import "./Assets.css";
 
 const STEP = 60;
@@ -14,7 +15,7 @@ const stemOf = (name: string) => name.replace(/\.[^.]+$/, "");
 const plural = (many: number, one: string) => `${many.toLocaleString()} ${many === 1 ? one : `${one}s`}`;
 
 /** Every picture and sound in the game, to look at, add to, replace and delete. */
-export function Assets({ projectPath, onClose }: { projectPath: string; onClose: () => void }) {
+export function Assets({ projectPath, onDrawn, onClose }: { projectPath: string; onDrawn: () => void; onClose: () => void }) {
   const [assets, setAssets] = useState<Asset[] | null>(null);
   const [folder, setFolder] = useState<string | null>(null);
   const [query, setQuery] = useState("");
@@ -23,12 +24,13 @@ export function Assets({ projectPath, onClose }: { projectPath: string; onClose:
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState<{ text: string; bad?: boolean } | null>(null);
   const [version, setVersion] = useState(0);
+  const [drawing, setDrawing] = useState<string | null>(null);
   const adding = useRef<HTMLInputElement>(null);
 
   const load = useCallback(() => listAssets(projectPath).then(setAssets, (cause) => setNote({ text: String(cause), bad: true })), [projectPath]);
   useEffect(() => { void load(); return () => { void stopAudio().catch(() => {}); }; }, [load]);
   const leaveFolder = () => { setFolder(null); setQuery(""); setNote(null); setLimit(STEP); };
-  useBackToClose(() => { if (busy) return; if (folder) leaveFolder(); else onClose(); }, open === null);
+  useBackToClose(() => { if (busy) return; if (folder) leaveFolder(); else onClose(); }, open === null && drawing === null);
 
   const folders = useMemo(() => assetFolders(assets ?? []), [assets]);
   const here = folders.find(({ path }) => path === folder);
@@ -119,12 +121,14 @@ export function Assets({ projectPath, onClose }: { projectPath: string; onClose:
           {isSound(open.path) ? <button type="button" className="assets-play" onClick={() => play(open.path)}>▶ Play</button>
             : <div className="assets-preview"><ProjectGraphic key={version} projectPath={projectPath} path={open.path.replace("Graphics/", "")} /></div>}
           <p className="assets-about">{open.path} · {formatBytes(open.size)}</p>
+          {!isSound(open.path) && <button type="button" className="assets-play" onClick={() => { setDrawing(open.path.replace("Graphics/", "")); setOpen(null); setNote(null); }}>Draw on it</button>}
           <div className="assets-actions">
             <label>Replace<input type="file" accept={isSound(open.path) ? SOUND_FILES : PICTURE_FILES} aria-label="Replace with" onChange={(event) => { const file = event.target.files?.[0]; if (file) void put([file], open); }} /></label>
             <button type="button" className="is-danger" onClick={() => void remove(open)}>Delete</button>
           </div>
         </BottomSheet>
       )}
+      {drawing && <SpriteWorkshop projectPath={projectPath} start={drawing} onSaved={() => { setVersion((now) => now + 1); onDrawn(); }} onClose={() => { setDrawing(null); void load(); }} />}
     </div>
   );
 }

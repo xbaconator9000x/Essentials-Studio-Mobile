@@ -298,41 +298,6 @@
 
   /* A real 34px sprite toolbar, including Draw/Assets/Transform tabs,
      instead of a mandatory extra tab row over the sprite canvas. */
-  .sprite-editor-header {
-    min-height: 36px;
-    max-height: 42px;
-    padding: 3px 5px;
-  }
-  .sprite-editor-quick-tools {
-    display: flex;
-    flex-flow: row nowrap;
-    align-items: center;
-    gap: 4px;
-    height: 40px;
-    min-height: 0;
-    max-height: 42px;
-    padding: 3px 4px;
-    overflow-x: auto;
-    overflow-y: hidden;
-    touch-action: pan-x;
-  }
-  .sprite-editor-mobile-tabs {
-    position: static;
-    flex: 0 0 auto;
-    gap: 3px;
-    width: auto;
-    padding: 0;
-    z-index: auto;
-  }
-  .sprite-editor-mobile-tabs button {
-    flex: 0 0 auto;
-    min-height: 30px;
-    min-width: 40px;
-    padding: 3px 6px;
-    font-size: 10px;
-    border-radius: 5px;
-  }
-  .sprite-editor-quick-tools > [data-mobile-panel] { flex: 0 0 auto; }
 
   /* Map list: remove the redundant 'Find a map' label row and compress the
      heading/search. The map search input remains legible above keyboard. */

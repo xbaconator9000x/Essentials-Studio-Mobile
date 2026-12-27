@@ -340,105 +340,64 @@ try {
   );
   await page.screenshot({ path: join(evidence, "browser-project-reopened.png"), fullPage: true });
 
-  // Exercise the real portrait SpriteEditor through touch input and the native
-  // private-project save command. This closes the missing UI-to-ZIP sprite path.
+  // Draw in the sprite workshop by touch, all the way to the PNG on disk.
   await page.setViewportSize({ width: 390, height: 844 });
   const mobileNavigation = page.getByRole("navigation", { name: "Main navigation" });
   await mobileNavigation.getByRole("button", { name: "Sprites", exact: true }).click();
-  // The primary Sprites tab opens the real workspace, not a second welcome
-  // screen requiring another tap before the canvas becomes available.
-  const spriteEditor = page.getByRole("dialog", { name: "Sprite editor" });
-  await spriteEditor.waitFor({ timeout: 15_000 });
-  await spriteEditor.getByRole("button", { name: "Tools ▸" }).click();
-  await spriteEditor.getByRole("button", { name: "Select #e64553" }).click();
-  const spriteCanvas = spriteEditor.getByRole("application", { name: "Sprite canvas" });
-  const spriteBounds = await spriteCanvas.boundingBox();
-  assert.ok(spriteBounds && spriteBounds.width > 0 && spriteBounds.height > 0,
-    "Portrait sprite canvas must have a usable touch target");
-  await spriteCanvas.tap({
-    position: { x: spriteBounds.width / 2, y: spriteBounds.height / 2 },
-  });
-  await spriteEditor.getByText("Unsaved pixel edits").waitFor({ timeout: 10_000 });
-  await spriteEditor.getByRole("button", { name: "Save sprite" }).click();
-  await spriteEditor.getByRole("combobox", { name: "Select project character sprite" })
-    .waitFor({ timeout: 15_000 });
-  await page.waitForFunction(() => {
-    const picker = document.querySelector('[aria-label="Select project character sprite"]');
-    return picker?.value === "SyntheticGuide_copy";
-  }, null, { timeout: 15_000 });
-  await spriteEditor.getByText("Unsaved pixel edits").waitFor({ state: "hidden", timeout: 15_000 });
+  const workshop = page.getByRole("dialog", { name: "Sprite workshop" });
+  await workshop.getByRole("button", { name: /^Characters/ }).first().click({ timeout: 15_000 });
+  await workshop.getByRole("searchbox", { name: "Search pictures" }).fill("nonexistent sprite");
+  await workshop.getByText("Nothing matches.").waitFor();
+  await workshop.getByRole("searchbox", { name: "Search pictures" }).fill("syntheticguide");
+  await workshop.getByRole("button", { name: "SyntheticGuide", exact: true }).click();
+  const spriteCanvas = workshop.getByRole("application", { name: "Drawing" });
+  await spriteCanvas.waitFor({ timeout: 15_000 });
+  const saveSprite = workshop.getByRole("button", { name: "Save", exact: true });
+  const mixRed = async () => {
+    await workshop.getByRole("button", { name: /^Colours, now/ }).click();
+    const colours = page.getByRole("dialog", { name: "Colours" });
+    await colours.getByRole("textbox", { name: "Code" }).fill("#e64553");
+    await page.keyboard.press("Escape");
+    await colours.waitFor({ state: "hidden" });
+    assert.ok(await spriteCanvas.isVisible(), "Escape must close the colours, not the drawing behind them");
+  };
+  const tapDrawing = async () => {
+    const bounds = await spriteCanvas.boundingBox();
+    assert.ok(bounds && bounds.width > 0 && bounds.height >= 390, "The drawing must have most of a phone screen: " + JSON.stringify(bounds));
+    // Its middle, below the strip of buttons that is kept clear above it.
+    await spriteCanvas.tap({ position: { x: bounds.width / 2 + 2, y: (68 + bounds.height - 12) / 2 + 2 } });
+  };
+  await mixRed();
+  await tapDrawing();
+  await workshop.getByText("Not saved").waitFor({ timeout: 10_000 });
+  await workshop.getByRole("button", { name: "SyntheticGuide, options" }).click();
+  await page.getByRole("button", { name: "Save a copy" }).click();
+  await page.getByRole("dialog", { name: "Save a copy" }).getByRole("button", { name: "Save", exact: true }).click();
+  await workshop.getByRole("button", { name: "SyntheticGuide_copy, options" }).waitFor({ timeout: 15_000 });
   const copiedSpritePath = join(root, "Graphics/Characters/SyntheticGuide_copy.png");
-  assert.equal(sha(sourceSpritePath), sourceSpriteHash,
-    "Saving a sprite copy through the mobile editor must not change its source PNG");
+  assert.equal(sha(sourceSpritePath), sourceSpriteHash, "Saving a copy must not change the picture it came from");
   let copiedSpriteInfo = inspectSpritePng(copiedSpritePath, sourceSpritePath);
-  assert.deepEqual(
-    { width: copiedSpriteInfo.width, height: copiedSpriteInfo.height },
-    { width: sourceSpriteInfo.width, height: sourceSpriteInfo.height },
-    "Sprite copy must preserve the source PNG dimensions",
-  );
-  assert.ok(copiedSpriteInfo.newColorPixels > 0,
-    "Touch painting must add the selected palette color to the saved copy");
-  // The extended palette was deliberately opened for the color-select test.
-  // Return to the intended canvas-first mobile workspace before measuring
-  // and capturing: a permanently expanded palette is not the default UX.
-  await spriteEditor.getByRole("button", { name: "Tools ▾" }).click();
-  const spriteCompactMetrics = await spriteEditor.evaluate(element => ({
-    toolbarHeight: element.querySelector(".sprite-editor-quick-tools")?.getBoundingClientRect().height ?? 0,
-    canvasHeight: element.querySelector(".sprite-editor-canvas-wrap")?.getBoundingClientRect().height ?? 0,
-    paletteVisible: element.querySelector(".sprite-editor-tools")
-      ? getComputedStyle(element.querySelector(".sprite-editor-tools")).display : "absent",
-  }));
-  // The dock holds every drawing control, so it may be tall, but never at the
-  // expense of the canvas.
-  assert.ok(spriteCompactMetrics.toolbarHeight <= 280 &&
-      spriteCompactMetrics.canvasHeight >= 390 &&
-      spriteCompactMetrics.paletteVisible === "none",
-    "The compact sprite workspace must give the canvas priority: " + JSON.stringify(spriteCompactMetrics));
+  assert.deepEqual({ width: copiedSpriteInfo.width, height: copiedSpriteInfo.height },
+    { width: sourceSpriteInfo.width, height: sourceSpriteInfo.height }, "A copy keeps the size of its picture");
+  assert.ok(copiedSpriteInfo.newColorPixels > 0, "The copy must hold the colour that was drawn");
   await page.screenshot({ path: join(evidence, "browser-sprite-copy-saved.png"), fullPage: true });
-  // Validate the actual compact asset search and source-pixel walking preview.
-  await spriteEditor.getByRole("button", { name: "Sprites & trace" }).click();
-  await spriteEditor.getByRole("button", { name: "Choose sprite: SyntheticGuide_copy" }).click();
-  const spriteGallery = page.getByRole("dialog", { name: "Choose a sprite" });
-  await spriteGallery.locator(".asset-sheet-picture img").first().waitFor({ state: "visible" });
-  await spriteGallery.getByRole("searchbox", { name: "Search" }).fill("nonexistent sprite");
-  await spriteGallery.getByText("Nothing matches").waitFor({ state: "visible" });
-  await page.keyboard.press("Escape");
-  await spriteGallery.waitFor({ state: "hidden" });
-  assert.ok(await spriteEditor.isVisible(), "Escape must close the sprite gallery, not the editor behind it");
-  await spriteEditor.getByRole("button", { name: "Draw", exact: true }).click();
-  await spriteEditor.getByRole("checkbox", { name: "Navigate 4 by 4 walking sprite frames" }).check();
-  await spriteEditor.getByRole("button", { name: "Walk preview" }).click();
-  const walkPreview = spriteEditor.getByRole("img", { name: "Walking frame preview" });
-  await walkPreview.waitFor({ state: "visible" });
-  await page.waitForFunction(() => {
-    const canvas = document.querySelector('[aria-label="Walking frame preview"]');
-    if (!(canvas instanceof HTMLCanvasElement) || canvas.width !== 32 || canvas.height !== 32) return false;
-    return canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data.some((value, index) => index % 4 === 3 && value !== 0);
-  });
-  await spriteEditor.getByRole("button", { name: "Play preview" }).click();
-  assert.equal(await spriteEditor.getByRole("combobox", { name: "Select walking sprite frame" }).inputValue(), "0",
-    "Preview playback must not change the editing frame");
+
+  await workshop.getByRole("button", { name: "Preview", exact: true }).click();
+  await page.getByRole("dialog", { name: "Preview" }).getByText("Left", { exact: true }).waitFor();
   await page.screenshot({ path: join(evidence, "browser-mobile-sprite-walk-preview.png"), fullPage: true });
-  await spriteEditor.getByRole("button", { name: "Pause preview" }).click();
-  assert.equal(await spriteEditor.getByRole("button", { name: "Save sprite" }).isEnabled(), false,
-    "Preview must never mark a saved sprite dirty");
-  // Edit a non-first frame on the saved copy using the real mobile thumbnail picker.
+  await page.keyboard.press("Escape");
+  assert.equal(await saveSprite.isEnabled(), false, "Looking at a preview must never count as a change");
+
+  // One step of the walk: nothing outside it may change.
   const beforeFocusedEdit = join(temp, "before-focused-sprite.png");
   writeFileSync(beforeFocusedEdit, readFileSync(copiedSpritePath));
-  await spriteEditor.getByRole("button", { name: "Focus frame" }).click();
-  await spriteEditor.getByRole("button", { name: "Choose walking frame" }).click();
-  await spriteEditor.getByRole("region", { name: "Walking frame picker" }).waitFor({ state: "visible" });
-  await page.screenshot({ path: join(evidence, "browser-mobile-sprite-frame-picker.png"), fullPage: true });
-  await spriteEditor.getByRole("button", { name: "Choose Left frame 2 of 4" }).click();
-  await spriteEditor.getByRole("button", { name: "Select #e64553" }).click();
-  const focusedBounds = await spriteCanvas.boundingBox();
-  assert.ok(focusedBounds && focusedBounds.width > 0 && focusedBounds.height > 0);
-  await spriteCanvas.tap({ position: { x: focusedBounds.width / 2, y: focusedBounds.height / 2 } });
-  await spriteEditor.getByText("Unsaved pixel edits").waitFor({ timeout: 10_000 });
+  await workshop.getByRole("button", { name: "Left 2", exact: true }).click();
+  await mixRed();
+  await tapDrawing();
+  await workshop.getByText("Not saved").waitFor({ timeout: 10_000 });
   await page.screenshot({ path: join(evidence, "browser-mobile-sprite-focused-frame.png"), fullPage: true });
-  page.once("dialog", dialog => dialog.accept());
-  await spriteEditor.getByRole("button", { name: "Save sprite" }).click();
-  await spriteEditor.getByText("Unsaved pixel edits").waitFor({ state: "hidden", timeout: 15_000 });
+  await saveSprite.click();
+  await workshop.getByText("Saved into the game.").waitFor({ timeout: 15_000 });
   const changedPixels = JSON.parse(execFileSync("python3", ["-c", [
     "import importlib.util, json, sys",
     "from pathlib import Path",
@@ -455,9 +414,10 @@ try {
   assert.ok(changedPixels.length > 0, "A focused edit must modify only the intended frame on disk");
   copiedSpriteInfo = inspectSpritePng(copiedSpritePath, sourceSpritePath);
   assert.equal(sha(sourceSpritePath), sourceSpriteHash, "Focused writeback must preserve the original asset");
-  await spriteEditor.getByRole("button", { name: "Whole sheet" }).click();
-  await spriteEditor.getByRole("checkbox", { name: "Navigate 4 by 4 walking sprite frames" }).uncheck();
-  await spriteEditor.getByRole("button", { name: "Close" }).click();
+  await workshop.getByRole("button", { name: "Leave this picture" }).click();
+  await workshop.getByRole("button", { name: "Back to all pictures" }).click();
+  await workshop.getByRole("button", { name: "Close the sprite workshop" }).click();
+  await workshop.waitFor({ state: "hidden" });
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.getByRole("button", { name: "Export ZIP..." }).waitFor({ timeout: 15_000 });
 

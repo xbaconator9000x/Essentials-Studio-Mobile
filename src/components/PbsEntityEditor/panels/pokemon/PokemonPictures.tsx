@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { clearBackground, battleSprite, iconSheet, mirror, readPixels, recolour, SLOT_PATHS, toPng, type Pixels, type Slot } from "../../../../services/pokemonArt";
+import { clearBackground, battleSprite, contents, iconSheet, mirror, readPixels, recolour, SLOT_PATHS, toPng, type Pixels, type Slot } from "../../../../services/pokemonArt";
 import { PICTURE_FILES, SOUND_FILES } from "../../../../services/assets";
 import { noArt, saveArt, type Picked, type PokemonArt } from "../../../../services/pokemonArtFiles";
+import { learnSwaps, swapColours } from "../../../../services/workshop/colours";
+import { readGraphic } from "../../../../services/workshop/files";
 import { loadGraphic } from "../../../../services/projectGraphics";
 import { ProjectGraphic } from "../../../shared/ProjectGraphic";
+import { SpriteWorkshop } from "../../../SpriteWorkshop/SpriteWorkshop";
 import "./PokemonPictures.css";
 
 const SLOTS: readonly [Slot, string][] = [["front", "Front"], ["back", "Back"], ["frontShiny", "Shiny front"], ["backShiny", "Shiny back"], ["icon", "Icon"]];
@@ -17,7 +20,9 @@ function fillIn(pictures: PokemonArt["pictures"], hue: number, complete: boolean
   };
   make("back", next.front, mirror, complete);
   make("frontShiny", next.front, (pixels) => recolour(pixels, hue), complete);
-  make("backShiny", next.back, (pixels) => recolour(pixels, hue), complete);
+  // A shiny drawn for the front says what the back's colours turn into as well.
+  const drawn = next.front && next.frontShiny && !next.frontShiny.made ? learnSwaps(next.front.pixels, next.frontShiny.pixels) : null;
+  make("backShiny", next.back, (pixels) => drawn && !drawn.odd ? swapColours(pixels, drawn.swaps) : recolour(pixels, hue), complete);
   make("icon", next.front, (pixels) => iconSheet(pixels), complete);
   return next;
 }
@@ -33,6 +38,7 @@ export function PokemonPictures({ projectPath, id, art, complete, onChange }: {
 }) {
   const [hue, setHue] = useState(150);
   const [problem, setProblem] = useState<string | null>(null);
+  const [drawing, setDrawing] = useState<{ slot: Slot; image: Pixels | null; shiny: Pixels | null } | null>(null);
   const { pictures, cry } = art;
   const set = (next: PokemonArt["pictures"], turn = hue) => onChange({ ...art, pictures: fillIn(next, turn, complete) });
 
@@ -61,6 +67,20 @@ export function PokemonPictures({ projectPath, id, art, complete, onChange }: {
       setProblem("There is no picture to make it from yet.");
     }
   };
+  const draw = async (slot: Slot) => {
+    setProblem(null);
+    const there = pictures[slot]?.pixels ?? (id ? await readGraphic(projectPath, `${SLOT_PATHS[slot]}/${id}.png`).catch(() => null) : null);
+    const other = slot === "front" ? "frontShiny" : slot === "back" ? "backShiny" : null;
+    const shiny = other && (pictures[other]?.pixels ?? (id && !pictures[slot] ? await readGraphic(projectPath, `${SLOT_PATHS[other]}/${id}.png`).catch(() => null) : null));
+    setDrawing({ slot, image: there, shiny });
+  };
+  /** Drawn at the size it was left at. Its shiny comes with it when that was drawn too. */
+  const take = (slot: Slot, image: Pixels, shiny: Pixels | null) => {
+    setDrawing(null);
+    if (!contents(image)) { setProblem("There is nothing in that drawing yet."); return; }
+    const other = slot === "front" ? "frontShiny" : slot === "back" ? "backShiny" : null;
+    set({ ...pictures, [slot]: picked(image), ...(shiny && other ? { [other]: picked(shiny) } : {}) });
+  };
   const shinyMade = pictures.frontShiny?.made || pictures.backShiny?.made;
 
   return (
@@ -82,6 +102,7 @@ export function PokemonPictures({ projectPath, id, art, complete, onChange }: {
                   if (file) void choose(slot, file);
                 }} />
               </label>
+              <button type="button" aria-label={`Draw the ${name.toLowerCase()}`} onClick={() => void draw(slot)}>Draw</button>
               {chosen?.made ? <small>Made for you</small>
                 : id && !chosen && slot !== "front" && !complete ? <button type="button" onClick={() => void makeFrom(slot)}>Remake</button> : null}
             </div>
@@ -104,6 +125,8 @@ export function PokemonPictures({ projectPath, id, art, complete, onChange }: {
           <input type="range" min={10} max={350} step={5} value={hue} onChange={(event) => { const next = Number(event.target.value); setHue(next); set(pictures, next); }} /></label>
       )}
       {problem && <p role="alert">{problem}</p>}
+      {drawing && <SpriteWorkshop projectPath={projectPath} start={`${SLOT_PATHS[drawing.slot]}/${id ?? "New Pokémon"}.png`} onSaved={() => {}} onClose={() => setDrawing(null)}
+        taking={{ image: drawing.image, shiny: drawing.shiny, onUse: (image, shiny) => take(drawing.slot, image, shiny) }} />}
     </div>
   );
 }
@@ -123,7 +146,7 @@ export function PicturesTab({ projectPath, id, onSaved }: { projectPath: string;
   const many = Object.keys(art.pictures).length + (art.cry ? 1 : 0);
   return (
     <div className="pokemon-pictures-tab">
-      <p>Choose any picture. A plain background is taken away, and it is sized to fit.</p>
+      <p>Tap a picture to choose your own, or draw it here. A plain background is taken away, and it is sized to fit.</p>
       <PokemonPictures projectPath={projectPath} id={id} art={art} complete={false} onChange={(next) => { setArt(next); setNote(null); }} />
       {note && <p role={note.bad ? "alert" : "status"}>{note.text}</p>}
       {many > 0 && (

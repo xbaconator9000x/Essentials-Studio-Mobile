@@ -14,10 +14,8 @@ test("compact phone UI stylesheet loads after the existing responsive app styles
 test("map toolbar, nav and Save/Export use genuinely shorter rows, not just smaller text", () => {
   assert.match(compact, /--mobile-compact-control:\s*30px/);
   assert.match(compact, /\.app-mobile-nav\s*\{\s*min-height:\s*38px/);
-  assert.match(compact, /\.sprite-editor-quick-tools button,[\s\S]*?min-height:\s*30px/);
 });
 
 test("narrow phones, cutouts, scrolling map tools and paint palette stay functional", () => {
-  assert.match(compact, /\.sprite-editor-quick-swatches > button\s*\{/);
   assert.match(compact, /@media \(max-width: 900px\) and \(orientation: landscape\)/);
 });

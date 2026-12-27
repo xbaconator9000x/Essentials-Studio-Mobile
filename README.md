@@ -65,6 +65,9 @@ Every picture and sound in the game, by folder. Look, listen, add your own, repl
 ### New Pokémon
 A Pokémon of your own from one picture: the plain background is taken away, it is sized for battle, and the back, shinies and icon are made from it until you choose your own. It starts with another Pokémon's stats and moves, and joins its evolutions and Pokédexes. Any Pokémon's pictures and cry can be changed later.
 
+### Sprite Workshop
+Draw any picture in the game, or start a new one: Pokémon fronts, backs and icons, trainers, items, walking sprites, followers, tilesets, autotiles and pictures. Pencil, eraser, fill, shapes, shading along the drawing's own colours, and select, with layers, mirrored drawing, and a picture to trace. Walking sprites and icons open one step at a time, with the step before showing faintly. Colour limits for Heart & Soul (GBA) and HeartGold (DS) count what you use, bring a drawing down to 15 colours and tidy strays. The shiny is drawn along with the normal one as a change of colours. Preview shows a Pokémon in battle, an icon in the party and a person walking. One finger draws, two move and zoom, holding still picks up a colour, and a pointer can keep your finger out of the way. Unfinished drawings and their layers are kept on the device.
+
 ### Plugins
 See which Essentials plugins a project has, install more from a ZIP, update them, turn them off or remove them. Before installing, it shows which files are added and which of yours are different, and warns when a plugin is missing something it needs or clashes with another. A save point is made first.
 
