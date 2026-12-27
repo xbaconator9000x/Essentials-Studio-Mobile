@@ -1,36 +1,41 @@
 <div align="center">
 
-# Essentials Studio
+# Essentials Studio Mobile
 
-**A modern, cross-platform editor for Pokémon Essentials v21.1 projects**
+**Make a Pokémon Essentials game on your phone.**
 
-[![Tauri](https://img.shields.io/badge/Tauri-v2-FFC131?style=flat-square&logo=tauri)](https://v2.tauri.app/)
-[![React](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react)](https://react.dev/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?style=flat-square&logo=typescript)](https://www.typescriptlang.org/)
-[![Rust](https://img.shields.io/badge/Rust-stable-CE422B?style=flat-square&logo=rust)](https://www.rust-lang.org/)
-[![License](https://img.shields.io/badge/License-MIT-10B981?style=flat-square)](LICENSE)
-
-![Title screen](docs/title_screen.png)
-
-The original RPG Maker XP editor is a 32-bit Windows app from 2004. Essentials Studio replaces it with a native, cross-platform desktop application that reads and writes both `.rxdata` binary files and the full Pokémon Essentials PBS text format — no Ruby runtime, no Wine, no compromises.
+[![Release](https://img.shields.io/github/v/release/xbaconator9000x/Essentials-Studio-Mobile?include_prereleases&style=flat-square&label=release)](https://github.com/xbaconator9000x/Essentials-Studio-Mobile/releases)
+[![Android](https://img.shields.io/badge/Android-8.0+-3DDC84?style=flat-square&logo=android&logoColor=white)](#download)
+[![Essentials](https://img.shields.io/badge/Pokémon_Essentials-v21.1-1E66F5?style=flat-square)](#which-versions-of-essentials)
+[![Licence](https://img.shields.io/badge/licence-MIT-10B981?style=flat-square)](#licence-and-credits)
 
 </div>
 
----
+RPG Maker XP is a Windows program from 2004. Essentials Studio Mobile opens the same projects on an Android phone and edits them there: maps, events, scripts, Pokémon, trainers, items, text, art and sound. It reads and writes the original files, so you can go back to RPG Maker XP whenever you like.
 
-## Screenshots
+It also runs on a computer and in a web browser.
 
-| PBS Editor — Pokémon | PBS Editor — Items |
-|---|---|
-| ![Pokémon panel](docs/pbs_editor_pokemon.png) | ![Items panel](docs/pbs_editor_items.png) |
+| Home | Map | Sprite workshop | New Pokémon |
+|---|---|---|---|
+| ![Home screen on a phone](docs/phone_home.png) | ![A map on a phone](docs/phone_map.png) | ![Drawing a sprite on a phone](docs/phone_sprite_workshop.png) | ![Making a new Pokémon on a phone](docs/phone_new_pokemon.png) |
 
-| Event Editor — PE Commands | |
-|---|---|
-| ![Event editor with Pokémon Essentials command picker](docs/event_editor_pe.png) | |
+## Download
 
----
+Get the APK from the [releases page](https://github.com/xbaconator9000x/Essentials-Studio-Mobile/releases). You need Android 8.0 or newer on a 64-bit ARM phone, which is nearly all of them.
 
-## What's inside
+1. Zip your project folder, the one with `Game.rxproj` in it, and put the ZIP on your phone.
+2. Install the APK and open the app.
+3. Import the ZIP, edit away, then export a new ZIP when you are done.
+
+Your original ZIP is never changed.
+
+> **This is a preview.** Keep a backup of your project. Preview builds are not signed with a permanent key yet, so Android may refuse to install a new one over an old one. Export your project before you uninstall, because uninstalling deletes the projects inside the app.
+
+### Which versions of Essentials
+
+v21.1 is the one it is built for. v20.1 and v22 projects work in testing too. For v19 you can edit maps and events and play the game, but the game data editors will not open. Older than v19 is not supported.
+
+## What's in it
 
 ### Map Editor
 Tile painting across 3 layers, full autotile support (all 48 patterns), pencil / rectangle / fill / eraser tools, undo/redo, zoom, pan, grid overlay. Events layer shows inline sprite previews. Right-click context menu for copying events and setting the starting position.
@@ -72,7 +77,7 @@ Draw any picture in the game, or start a new one: Pokémon fronts, backs and ico
 See which Essentials plugins a project has, install more from a ZIP, update them, turn them off or remove them. Before installing, it shows which files are added and which of yours are different, and warns when a plugin is missing something it needs or clashes with another. A save point is made first.
 
 ### Event Editor
-Every RMXP command type, organised into searchable categories. Multi-line commands (Show Text, Comment, Script) fold their continuation lines into a single editable block — just like RMXP itself presents them. A dedicated **Pokémon Essentials** category provides one-click inserts for wild battles, trainer battles, item/Pokémon gifts, badge checks, screen fades, fly destinations, and more — each pre-filled with the correct PE API call. Complex commands get rich parameter editors (conditional branches, variable control, move routes, audio, transfers). Full copy/paste/duplicate, undo/redo.
+Every RMXP command type, sorted into searchable categories. Multi-line commands (Show Text, Comment, Script) fold their continuation lines into a single editable block, just like RMXP itself presents them. A dedicated **Pokémon Essentials** category provides one-click inserts for wild battles, trainer battles, item/Pokémon gifts, badge checks, screen fades, fly destinations, and more, each pre-filled with the correct PE API call. Bigger commands get rich parameter editors (conditional branches, variable control, move routes, audio, transfers). Full copy/paste/duplicate, undo/redo.
 
 ### PBS Data Editor
 A purpose-built editor for every PBS file in a PE v21.1 project:
@@ -81,7 +86,7 @@ A purpose-built editor for every PBS file in a PE v21.1 project:
 |---|---|
 | **Pokémon** | Base stats · Types · Abilities · Level-up / TM / tutor / egg moves · Evolutions · EV yield · Category · Pokédex entry · Wild held items · Incense · Egg groups · Metrics · **Forms** (per-form types, stats, abilities, Mega Stone) |
 | **Moves** | Power · Accuracy · PP · Category · Type · Function code (autocomplete across ~200 PE effect functions) · Flags · Priority · Effect chance · Description |
-| **Items** | Price · Pocket · Field use · Battle use · BP price · Move (TM/HM/TR) · Consumable · Flags · Description — with icon thumbnails in the list |
+| **Items** | Price · Pocket · Field use · Battle use · BP price · Move (TM/HM/TR) · Consumable · Flags · Description, with icon thumbnails in the list |
 | **Types** | Damage relations · Icon position · Pseudo-type · Flags |
 | **Trainers** | Trainer types with sprite previews and BGM fields · Full party builder per trainer (moves, item, ability, nature, IVs, EVs, nickname, Poké Ball, shadow flag) |
 | **World** | Per-map flags · Environment · Weather · Healing spot · Battle backgrounds · Fly destination · Parent map · **Map connections** (table editor + visual canvas diagram) · **Region map** (drag pins directly onto the map image) |
@@ -93,43 +98,39 @@ CodeMirror 6 with Ruby syntax highlighting, per-script dirty tracking, and **glo
 ### Database Editor
 All 13 standard RMXP database tabs (Actors, Classes, Skills, Items, Weapons, Armors, Enemies, Troops, States, Animations, Tilesets, Common Events, System). Common Events and Troop battle events use the same full event command editor as the map editor.
 
----
+## On a computer
 
-## Stack
+![The map editor on a computer](docs/desktop.png)
 
-| Layer | Technology |
+| PBS editor | Event editor |
 |---|---|
-| Frontend | React 19 · TypeScript · Vite |
-| Desktop shell | Tauri v2 (Rust) |
-| Binary parser | Custom Ruby Marshal v4.8 reader/writer (pure Rust) |
-| PBS parser | Custom section-based text reader/writer (pure Rust) |
-| Map rendering | HTML5 Canvas 2D · `requestAnimationFrame` |
-| Code editor | CodeMirror 6 |
-| Audio preview | rodio (Rust) |
-| Theme | Catppuccin Latte |
+| ![Pokémon panel](docs/pbs_editor_pokemon.png) | ![Event editor with the Pokémon Essentials commands](docs/event_editor_pe.png) |
 
----
+There is no desktop download yet, so you build it yourself.
 
-## Getting started
-
-**Prerequisites:** [Node.js](https://nodejs.org/) v18+, [Rust](https://www.rust-lang.org/tools/install) stable, [Tauri v2 system deps](https://v2.tauri.app/start/prerequisites/)
+You need [Node.js](https://nodejs.org/) 22, stable [Rust](https://www.rust-lang.org/tools/install), and the [Tauri v2 system packages](https://v2.tauri.app/start/prerequisites/).
 
 ```bash
-npm install          # install frontend dependencies
-npm run tauri dev    # development (hot reload)
-npm run tauri build  # production bundle → src-tauri/target/release/bundle/
+npm install
+npm run tauri dev      # run it while you work on it
+npm run tauri build    # makes an installer in src-tauri/target/release/bundle/
 ```
 
----
+For an Android build, set up the Android SDK and NDK as well, then:
+
+```bash
+npm run tauri android init
+npm run tauri android build -- --apk --debug --target aarch64
+```
 
 ### Web app
 
-The same editor also runs in a browser, with nothing to install. Import a project ZIP, edit it, then export a ZIP. Projects stay in the browser's own storage and are never uploaded, and it keeps working offline.
+The same editor in a browser. Import a project ZIP, edit it, export a ZIP. Projects stay in the browser and are never uploaded, and it keeps working offline. It is not hosted anywhere yet.
 
-```sh
+```bash
 rustup target add wasm32-wasip1
 npm run build:webapp    # builds the site into dist-web
-npm run preview:webapp  # tries it at http://localhost:5173
+npm run preview:webapp  # opens it at http://localhost:5173
 ```
 
 `dist-web` can go on any static host. For a site in a subfolder, set `WEB_BASE=/folder/` when building.
@@ -149,74 +150,46 @@ npm run preview:webapp  # tries it at http://localhost:5173
 | `Insert` / `Delete` | Event command list | Add / remove command |
 | `Ctrl+C` / `V` / `D` | Event command list | Copy / Paste / Duplicate |
 
----
+## How it works
 
-## Architecture
+React and TypeScript for the screens, Rust for the files, [Tauri v2](https://v2.tauri.app/) to hold them together. The web app runs the same Rust code, compiled to WebAssembly.
 
 ```
-src/
-├── App.tsx                        # Root — project state, unified save context
-├── components/
-│   ├── MapEditor/                 # Canvas tile editor
-│   ├── EventEditor/               # Page editor, command picker, move route editor
-│   │   └── CommandParamEditor     # Rich editors for complex command parameters
-│   ├── ScriptEditor/              # CodeMirror panel + global search
-│   ├── DatabaseEditor/            # 13 RMXP data tabs + shared controls
-│   └── PbsEntityEditor/           # PBS file editor shell
-│       ├── panels/                # One panel per PBS file
-│       └── shared/                # ChipListEditor, EntityListPanel, TypeChip…
-└── services/
-    ├── pbsUnified.ts              # PBS loaders (all entity types)
-    ├── pbsDistributor.ts          # PBS serializers
-    ├── pbsIndex.ts                # Cross-file section index (autocomplete)
-    ├── eventCommands.ts           # Command catalog + PE command library
-    └── mapRenderer.ts             # Tile/autotile/event canvas renderer
-
+src/                 screens and editors
+  components/        one folder per editor
+  services/          everything that is not a screen, with most of the tests
 src-tauri/src/
-├── commands/                      # Tauri IPC handlers
-│   ├── pbs.rs                     # PBS read / write / section parse
-│   ├── map.rs                     # Map load / save
-│   ├── database.rs                # All rxdata database files
-│   ├── scripts.rs                 # Scripts.rxdata (zlib + Marshal)
-│   └── audio.rs                   # Audio preview
-└── marshal/                       # Ruby Marshal v4.8 reader + writer
+  commands/          reading and writing maps, events, PBS, scripts, plugins, art, save points
+  marshal/           reader and writer for Ruby's Marshal format
+src-web/             the same commands, built for the browser
+tests/               unit, screen and browser tests
 ```
 
 ### Data formats
 
-**`.rxdata`** — Ruby's binary Marshal v4.8 format. The Rust backend includes a complete reader/writer for every RMXP object type (`RPG::Map`, `RPG::Event`, `RPG::Tileset`, `RPG::System`, `Table`, `Color`, `Tone`, `RPG::AudioFile`, …). `Scripts.rxdata` is zlib-compressed and handled transparently.
+**`.rxdata`**, Ruby's binary Marshal v4.8 format. The Rust backend includes a complete reader/writer for every RMXP object type (`RPG::Map`, `RPG::Event`, `RPG::Tileset`, `RPG::System`, `Table`, `Color`, `Tone`, `RPG::AudioFile`, …). `Scripts.rxdata` is zlib-compressed and handled transparently.
 
-**PBS `.txt`** — Section-based plain text (`[SECTION_ID]` / `Key = Value`). The Rust parser handles inline comments on section headers, optional fields, multi-value lists, and all PE v21.1 field names. Edits round-trip cleanly without disturbing unrecognised fields.
+**PBS `.txt`**, Section-based plain text (`[SECTION_ID]` / `Key = Value`). The Rust parser handles inline comments on section headers, optional fields, multi-value lists, and all PE v21.1 field names. Edits round-trip cleanly without disturbing unrecognised fields.
 
----
+## What's been tested, and what hasn't
 
-## Roadmap
+Every change is tested automatically: importing a project, editing it, saving, exporting, and checking that files nobody touched come out exactly the same. The main screens are also run on an Android emulator. Ready-made events, recipes, game data edits and new Pokémon have been run in the real game engine, mostly on v20.1, v21.1 and v22.
 
-```
-[x] Ruby Marshal v4.8 parser / serializer
-[x] Map editor — layers, autotiles, drawing tools, undo/redo, zoom/pan
-[x] Event editor — full command set, move routes, character sprites
-[x] Multi-line command folding (Show Text / Comment / Script)
-[x] Pokémon Essentials command library
-[x] Database editor — all 13 RMXP tabs
-[x] Script editor — CodeMirror 6, Ruby highlighting, global search
-[x] PBS editor — Pokémon, Moves, Items, Types, Trainers
-[x] PBS editor — Map Metadata, Global Metadata (Settings)
-[x] Region map pin editor (drag on real map image)
-[x] Map connections — table + visual canvas diagram
-[x] Pokémon Forms (per-form types, stats, abilities, Mega Stone)
-[x] Encounter editor — visual encounter table per map zone
-[x] Walk test — walk the maps as the player, with events, doors and trainers
-[x] Ready-made events, world view and save points
-[x] Stamps, and plugins from a ZIP
-[x] Play the real game from any tile, with its errors brought back to the editor
-[x] Game text screen with find and replace, and spreadsheet translation
-[x] Recipes, and a snippet library
-[x] Your own art and sound, and new Pokémon from one picture
-```
+Not tested yet: handing over to JoiPlay on a real phone, `Game.exe` on Windows, Safari and Firefox, and big projects with a lot of plugins. If you try any of those, [let me know how it goes](https://github.com/xbaconator9000x/Essentials-Studio-Mobile/issues).
 
----
+## What's next
 
-<div align="center">
-  <sub>Not affiliated with Enterbrain, Maruno, or the Pokémon Essentials team · MIT License</sub>
-</div>
+- New trainers: your own trainer types, their sprites, and a team builder
+- A permanent signing key, so updates install over the top
+- Desktop downloads
+- The web app, hosted somewhere
+
+What changed in each version is on the [releases page](https://github.com/xbaconator9000x/Essentials-Studio-Mobile/releases).
+
+## Licence and credits
+
+I'm Wade ([xbaconator9000x](https://github.com/xbaconator9000x)). This is built on [Essentials Studio](https://github.com/doranteseduardo/rmxp-editor) by [doranteseduardo](https://github.com/doranteseduardo), who made the original desktop editor and lists it under the MIT licence. My changes are under MIT too.
+
+Pokémon Essentials is by Maruno and its contributors. No game files or Pokémon art come with this app.
+
+<sub>Not affiliated with Nintendo, The Pokémon Company, Enterbrain, Maruno, or the Pokémon Essentials team.</sub>
