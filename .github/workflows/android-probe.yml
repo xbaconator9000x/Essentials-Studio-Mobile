@@ -62,6 +62,9 @@ jobs:
     timeout-minutes: 90
     env:
       CI: 'true'
+      # As the release does: no debugging data, which is over 200 MB.
+      CARGO_PROFILE_DEV_STRIP: symbols
+      CARGO_PROFILE_DEV_OPT_LEVEL: '2'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

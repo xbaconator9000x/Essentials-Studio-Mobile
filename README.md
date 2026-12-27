@@ -70,6 +70,9 @@ Every picture and sound in the game, by folder. Look, listen, add your own, repl
 ### New Pokémon
 A Pokémon of your own from one picture: the plain background is taken away, it is sized for battle, and the back, shinies and icon are made from it until you choose your own. It starts with another Pokémon's stats and moves, and joins its evolutions and Pokédexes. Any Pokémon's pictures and cry can be changed later.
 
+### New Trainers
+Somebody to battle, start to finish: their name, their kind (or a new kind of your own), how they look in battle and on the map, and their team. The team builder shows the moves each Pokémon would really know, every move it can learn, what the team is weak to, and what winning pays. Start it from Game data, or straight from the map while placing a trainer.
+
 ### Sprite Workshop
 Draw any picture in the game, or start a new one: Pokémon fronts, backs and icons, trainers, items, walking sprites, followers, tilesets, autotiles and pictures. Pencil, eraser, fill, shapes, shading along the drawing's own colours, and select, with layers, mirrored drawing, and a picture to trace. Walking sprites and icons open one step at a time, with the step before showing faintly. Colour limits for Heart & Soul (GBA) and HeartGold (DS) count what you use, bring a drawing down to 15 colours and tidy strays. The shiny is drawn along with the normal one as a change of colours. Preview shows a Pokémon in battle, an icon in the party and a person walking. One finger draws, two move and zoom, holding still picks up a colour, and a pointer can keep your finger out of the way. Unfinished drawings and their layers are kept on the device.
 
@@ -88,7 +91,7 @@ A purpose-built editor for every PBS file in a PE v21.1 project:
 | **Moves** | Power · Accuracy · PP · Category · Type · Function code (autocomplete across ~200 PE effect functions) · Flags · Priority · Effect chance · Description |
 | **Items** | Price · Pocket · Field use · Battle use · BP price · Move (TM/HM/TR) · Consumable · Flags · Description, with icon thumbnails in the list |
 | **Types** | Damage relations · Icon position · Pseudo-type · Flags |
-| **Trainers** | Trainer types with sprite previews and BGM fields · Full party builder per trainer (moves, item, ability, nature, IVs, EVs, nickname, Poké Ball, shadow flag) |
+| **Trainers** | Trainer types with sprite previews and BGM fields · Pictures · Team builder (moves, item, ability, nature, IVs, EVs, nickname, Poké Ball, shadow flag) |
 | **World** | Per-map flags · Environment · Weather · Healing spot · Battle backgrounds · Fly destination · Parent map · **Map connections** (table editor + visual canvas diagram) · **Region map** (drag pins directly onto the map image) |
 | **Settings** | Starting map/position · Start money · Start item storage · Wild/trainer battle BGMs · Surf/Bicycle BGMs · Player character list with all charset fields |
 
@@ -173,13 +176,12 @@ tests/               unit, screen and browser tests
 
 ## What's been tested, and what hasn't
 
-Every change is tested automatically: importing a project, editing it, saving, exporting, and checking that files nobody touched come out exactly the same. The main screens are also run on an Android emulator. Ready-made events, recipes, game data edits and new Pokémon have been run in the real game engine, mostly on v20.1, v21.1 and v22.
+Every change is tested automatically: importing a project, editing it, saving, exporting, and checking that files nobody touched come out exactly the same. The main screens are also run on an Android emulator. Ready-made events, recipes, game data edits, new Pokémon and new trainers have been run in the real game engine, mostly on v20.1, v21.1 and v22.
 
 Not tested yet: handing over to JoiPlay on a real phone, `Game.exe` on Windows, Safari and Firefox, and big projects with a lot of plugins. If you try any of those, [let me know how it goes](https://github.com/xbaconator9000x/Essentials-Studio-Mobile/issues).
 
 ## What's next
 
-- New trainers: your own trainer types, their sprites, and a team builder
 - A permanent signing key, so updates install over the top
 - Desktop downloads
 - The web app, hosted somewhere

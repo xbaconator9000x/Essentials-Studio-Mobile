@@ -6,10 +6,11 @@ import {
   findCharacter, makeEvent, makeWayBack, speciesCharacter, trainerCharacter, trainerType, whyNot,
   type MakerKind, type MakerPlan, type MakerProject, type Movement, type Place,
 } from "../../services/eventMaker/makers";
-import { loadMapEvents } from "../../services/tauriApi";
+import { listAssetFiles, loadMapEvents } from "../../services/tauriApi";
 import { MapPositionSheet } from "../EventEditor/MapPositionSheet";
 import { AssetSheet } from "../shared/AssetSheet";
 import { CharacterFrame } from "../shared/CharacterFrame";
+import { NewTrainerScreen } from "../Trainers/NewTrainerScreen";
 import { Amount, Check, Choice, Options, RecordSheet, Row, Words } from "./fields";
 import { useMakerProject, type RecordBase } from "./useMakerProject";
 import "./EventMaker.css";
@@ -75,8 +76,9 @@ function cardPicture(kind: MakerKind, project: MakerProject): string {
 
 /** Makes a complete, working event from a short form. */
 export function EventMaker({ projectPath, mapInfos, at, onMake, onBlank, onClose }: Props) {
-  const { project, records, need } = useMakerProject(projectPath);
+  const { project, records, need, lookAgain } = useMakerProject(projectPath);
   const [plan, setPlan] = useState<MakerPlan | null>(null);
+  const [newTrainer, setNewTrainer] = useState(false);
   const [picking, setPicking] = useState<"sprite" | "to" | "back" | RecordBase | null>(null);
   const [wayBack, setWayBack] = useState(true);
   const [back, setBack] = useState<Place | null>(null);
@@ -179,8 +181,9 @@ export function EventMaker({ projectPath, mapInfos, at, onMake, onBlank, onClose
                 </Row>
               )}
               {plan.kind === "trainer" && (
-                <Row label="Trainer" hint="Add trainers and their teams in Game data.">
+                <Row label="Trainer" >
                   <Choice value={plan.trainer && nameOf(plan.trainer)} empty="Choose a trainer" onClick={() => setPicking("trainers")} />
+                  <button type="button" className="event-maker-add" onClick={() => setNewTrainer(true)}>+ New trainer</button>
                 </Row>
               )}
               {(plan.kind === "pokemon" || plan.kind === "gift") && (
@@ -287,6 +290,15 @@ export function EventMaker({ projectPath, mapInfos, at, onMake, onBlank, onClose
       {plan && (picking === "items" || picking === "pokemon" || picking === "trainers") && (
         <RecordSheet kind={picking} records={records[picking]} onPick={(id) => pick(picking, id)} onClose={() => setPicking(null)} />
       )}
+      {newTrainer && <NewTrainerScreen projectPath={projectPath} onClose={() => setNewTrainer(false)} onDone={(id) => {
+        setNewTrainer(false);
+        void lookAgain("trainers");
+        // Their own walking picture, if they have one, is not in the list until it is read again.
+        void listAssetFiles(projectPath, "character").catch(() => [] as string[]).then((characters) => {
+          const sprite = trainerCharacter(characters, trainerType(id));
+          change({ trainer: id, ...(sprite ? { sprite } : {}) });
+        });
+      }} />}
       {travels && picking === "to" && (
         <MapPositionSheet projectPath={projectPath} mapInfos={mapInfos} start={plan.to.mapId ? plan.to : { ...at }}
           onPick={(spot) => { change({ to: spot }); setPicking(null); }} onClose={() => setPicking(null)} />

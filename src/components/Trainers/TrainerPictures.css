@@ -1,0 +1,4 @@
+.trainer-pictures .pokemon-pictures-grid { grid-template-columns: repeat(2, minmax(0, 150px)); }
+/* One step, facing the player, out of a sheet of sixteen. */
+.trainer-pictures .is-walking .pokemon-picture-frame { position: relative; }
+.trainer-pictures .is-walking .pokemon-picture-frame img { position: absolute; top: 0; left: 50%; width: auto; height: 400%; max-width: none; max-height: none; clip-path: inset(0 75% 75% 0); transform: translateX(-12.5%); }
