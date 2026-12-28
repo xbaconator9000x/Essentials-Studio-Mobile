@@ -232,10 +232,6 @@
   padding: 4px 10px; border: 1px dashed var(--color-surface2); border-radius: 4px;
   background: none; color: var(--color-subtext1); font-size: 11px; cursor: pointer;
 }
-.pbs-team-more { margin-top: 6px; font-size: 11px; color: var(--color-text); }
-.pbs-team-more > summary { padding: 4px 0; font-weight: 600; cursor: pointer; }
-.pbs-stat-spread { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-bottom: 4px; }
-.pbs-stat-spread span { display: block; font-size: 10px; color: var(--color-subtext1); }
 
 .pbs-record-id { display: flex; align-items: center; gap: 8px; min-height: 26px; }
 .pbs-record-id code { overflow: hidden; font-size: 13px; font-weight: 600; text-overflow: ellipsis; }
@@ -313,13 +309,6 @@
   .pbs-form-list { width: auto !important; }
   .pbs-form-item { min-height: 46px; font-size: 15px !important; }
 
-  .pbs-team { flex-direction: column; overflow-x: visible !important; }
-  .pbs-team-card { max-width: none !important; padding: 12px !important; border-radius: 12px !important; }
-  .pbs-team-fields, .pbs-team-moves { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .pbs-team-card div { font-size: 13px !important; }
-  .pbs-team-more > summary { min-height: 44px; display: flex; align-items: center; font-size: 15px; }
-  .pbs-team-remove { min-width: 44px; min-height: 40px; font-size: 22px !important; }
-  .pbs-team-add { min-height: 52px; border-radius: 12px !important; }
 
   .pbs-mobile-category-picker, .pbs-mobile-records-toggle { min-height: 40px !important; max-width: none !important; border-radius: 9px !important; font-size: 15px !important; }
   .pbs-entity-header { max-height: none !important; min-height: 44px !important; padding-block: 2px !important; }

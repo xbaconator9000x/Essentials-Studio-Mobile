@@ -24,6 +24,7 @@ async function loadRecords(projectPath: string, base: RecordBase): Promise<Maker
 export function useMakerProject(projectPath: string) {
   const [project, setProject] = useState<MakerProject | null>(null);
   const [records, setRecords] = useState<Partial<Record<RecordBase, MakerRecord[]>>>({});
+  const [looks, setLooks] = useState(0);
   const asked = useRef(new Set<RecordBase>());
 
   useEffect(() => {
@@ -36,8 +37,13 @@ export function useMakerProject(projectPath: string) {
       if (current) setProject({ characters: [...new Set(characters)].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })), sounds, oldScripts });
     });
     return () => { current = false; };
-  }, [projectPath]);
+  }, [projectPath, looks]);
 
+  /** Look again after something was added. */
+  const lookAgain = useCallback((base: RecordBase) => {
+    setLooks((count) => count + 1);
+    return loadRecords(projectPath, base).then((found) => setRecords((before) => ({ ...before, [base]: found })), () => {});
+  }, [projectPath]);
   const need = useCallback((base: RecordBase) => {
     if (asked.current.has(base)) return;
     asked.current.add(base);
@@ -45,5 +51,5 @@ export function useMakerProject(projectPath: string) {
     loadRecords(projectPath, base).catch(() => []).then((found) => setRecords((before) => ({ ...before, [base]: found })));
   }, [projectPath]);
 
-  return { project, records, need };
+  return { project, records, need, lookAgain };
 }

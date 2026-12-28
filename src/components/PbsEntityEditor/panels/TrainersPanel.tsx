@@ -2,7 +2,7 @@
  * Trainers panel
  * - Left: tree view: TrainerType nodes → individual trainers
  * - Right (type selected): type detail (name, gender, money, skill, BGM)
- * - Right (trainer selected): loseText, items, team cards
+ * - Right (trainer selected): loseText, items, team
  */
 import { useCallback, useState } from "react";
 import { useEntityEditor } from "../../../hooks/useEntityEditor";
@@ -10,12 +10,14 @@ import { loadTrainers } from "../../../services/pbsUnified";
 import { saveTrainerTypes, saveTrainers } from "../../../services/pbsDistributor";
 import { usePbsEntityContext } from "../PbsEntityContext";
 import { peekPendingSelection } from "../../../services/pbsTargets";
-import { NATURES } from "../../../services/pbsOptions";
 import { confirmEditor } from "../../../services/editorDialog";
 import { RecordIdField } from "../shared/RecordIdField";
 import { ChipListEditor } from "../shared/ChipListEditor";
-import { CheckField, Field, IdInput, OptionSelect, inp } from "../shared/form";
-import type { BaseStats, TrainerEntry, TrainerTypeEntry, TrainerPokemon } from "../../../types/pbsEntityTypes";
+import { Field, OptionSelect, inp } from "../shared/form";
+import type { TrainerEntry, TrainerTypeEntry } from "../../../types/pbsEntityTypes";
+import { TeamBuilder } from "../../Trainers/TeamBuilder";
+import { SavedTrainerPictures } from "../../Trainers/TrainerPictures";
+import { useBattleData } from "../../Trainers/useBattleData";
 import { AssetPicker } from "../../shared/AssetPicker";
 import { ProjectGraphic } from "../../shared/ProjectGraphic";
 
@@ -27,148 +29,12 @@ function TrainerTypeSprite({ projectPath, id }: { projectPath: string; id: strin
   return <ProjectGraphic projectPath={projectPath} path={`Trainers/${id}.png`} size={32} />;
 }
 
-const STATS = [["hp", "HP"], ["atk", "Atk"], ["def", "Def"], ["spa", "Sp. Atk"], ["spd", "Sp. Def"], ["spe", "Speed"]] as const;
-
-function StatSpread({ label, max, value, onChange }: {
-  label: string; max: number; value?: BaseStats; onChange: (value: BaseStats | undefined) => void;
-}) {
-  if (!value) {
-    return (
-      <button type="button" className="pbs-quiet-button" onClick={() => onChange({ hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 })}>
-        Set {label}
-      </button>
-    );
-  }
-  return (
-    <CardField label={label}>
-      <div className="pbs-stat-spread">
-        {STATS.map(([key, name]) => (
-          <label key={key}>
-            <span>{name}</span>
-            <input type="number" min={0} max={max} value={value[key]} style={cardInp}
-              onChange={(e) => onChange({ ...value, [key]: Math.min(max, Math.max(0, parseInt(e.target.value, 10) || 0)) })} />
-          </label>
-        ))}
-      </div>
-      <button type="button" className="pbs-quiet-button" onClick={() => onChange(undefined)}>Use usual {label}</button>
-    </CardField>
-  );
-}
-
-function PokemonCard({
-  poke, idx, pokemonNames, moveNames, itemNames, abilityNames, onChange, onRemove,
-}: {
-  poke: TrainerPokemon; idx: number;
-  pokemonNames: string[]; moveNames: string[]; itemNames: string[]; abilityNames: string[];
-  onChange: (p: Partial<TrainerPokemon>) => void;
-  onRemove: () => void;
-}) {
-  const optionalNumber = (value: string) => (value === "" ? undefined : parseInt(value, 10) || 0);
-  return (
-    <div className="pbs-team-card" style={{
-      minWidth: 175, maxWidth: 210, border: "1px solid var(--color-surface0)", borderRadius: 6,
-      background: "var(--color-card)", padding: 10, flexShrink: 0, position: "relative",
-    }}>
-      <button className="pbs-team-remove" aria-label={`Remove ${poke.species || `Pokémon ${idx + 1}`}`} onClick={onRemove} style={{
-        position: "absolute", top: 4, right: 4, background: "none", border: "none",
-        cursor: "pointer", color: "var(--color-peach)", fontSize: 14, lineHeight: 1,
-      }}>×</button>
-
-      <div style={{ fontSize: 10, fontWeight: 700, color: "var(--color-overlay0)", marginBottom: 4 }}>
-        #{idx + 1}
-      </div>
-
-      <div className="pbs-team-fields">
-        <CardField label="Species">
-          <IdInput label="Species" required options={pokemonNames} value={poke.species} onChange={(species) => onChange({ species })} style={cardInp} />
-        </CardField>
-        <CardField label="Level">
-          <input type="number" min={1} value={poke.level} onChange={(e) => onChange({ level: parseInt(e.target.value, 10) || 1 })} style={cardInp} />
-        </CardField>
-        <CardField label="Held Item">
-          <IdInput label="Held item" options={itemNames} value={poke.heldItem} placeholder="None" onChange={(v) => onChange({ heldItem: v || undefined })} style={cardInp} />
-        </CardField>
-        <CardField label="Nickname">
-          <input value={poke.nickname ?? ""} onChange={(e) => onChange({ nickname: e.target.value || undefined })} style={cardInp} placeholder="—" />
-        </CardField>
-      </div>
-      <div style={{ marginTop: 4 }}>
-        <div style={{ fontSize: 10, fontWeight: 600, color: "var(--color-subtext1)", marginBottom: 2 }}>Moves</div>
-        <div className="pbs-team-moves">
-          {[0, 1, 2, 3].map((mi) => (
-            <IdInput
-              key={mi}
-              label={`Move ${mi + 1}`}
-              options={moveNames}
-              value={poke.moves[mi]}
-              placeholder={mi === 0 && !poke.moves.length ? "Usual moves" : "—"}
-              onChange={(value) => {
-                const moves = [...poke.moves];
-                while (moves.length <= mi) moves.push("");
-                moves[mi] = value;
-                onChange({ moves: moves.filter(Boolean) });
-              }}
-              style={{ ...cardInp, marginBottom: 2 }}
-            />
-          ))}
-        </div>
-      </div>
-      <details className="pbs-team-more">
-        <summary>Ability, nature, IVs and more</summary>
-        <div className="pbs-team-fields">
-          <CardField label="Ability">
-            <IdInput label="Ability" options={abilityNames} value={poke.ability} placeholder="Usual" onChange={(v) => onChange({ ability: v || undefined })} style={cardInp} />
-          </CardField>
-          <CardField label="Ability slot">
-            <OptionSelect label="Ability slot" value={poke.abilityIndex?.toString()} blank="Random" style={cardInp}
-              options={[["0", "First"], ["1", "Second"], ["2", "Hidden"]]} onChange={(v) => onChange({ abilityIndex: optionalNumber(v) })} />
-          </CardField>
-          <CardField label="Nature">
-            <OptionSelect label="Nature" value={poke.nature} blank="Usual" options={NATURES} style={cardInp} onChange={(v) => onChange({ nature: v || undefined })} />
-          </CardField>
-          <CardField label="Gender">
-            <OptionSelect label="Gender" value={poke.gender} blank="Usual" options={["male", "female"]} style={cardInp} onChange={(v) => onChange({ gender: v || undefined })} />
-          </CardField>
-          <CardField label="Form">
-            <input type="number" min={0} value={poke.form ?? ""} placeholder="0" onChange={(e) => onChange({ form: optionalNumber(e.target.value) })} style={cardInp} />
-          </CardField>
-          <CardField label="Happiness">
-            <input type="number" min={0} max={255} value={poke.happiness ?? ""} placeholder="Usual" onChange={(e) => onChange({ happiness: optionalNumber(e.target.value) })} style={cardInp} />
-          </CardField>
-          <CardField label="Ball">
-            <IdInput label="Ball" options={itemNames} value={poke.ball} placeholder="Usual" onChange={(v) => onChange({ ball: v || undefined })} style={cardInp} />
-          </CardField>
-        </div>
-        <div className="pbs-check-list" style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "4px 0" }}>
-          <CheckField label="Shiny" checked={!!poke.shiny} onChange={(v) => onChange({ shiny: v || undefined })} />
-          <CheckField label="Super shiny" checked={!!poke.superShiny} onChange={(v) => onChange({ superShiny: v || undefined })} />
-          <CheckField label="Shadow" checked={!!poke.shadow} onChange={(v) => onChange({ shadow: v || undefined })} />
-        </div>
-        <StatSpread label="IVs" max={31} value={poke.ivs} onChange={(ivs) => onChange({ ivs })} />
-        <StatSpread label="EVs" max={252} value={poke.evs} onChange={(evs) => onChange({ evs })} />
-      </details>
-    </div>
-  );
-}
-
-function CardField({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div style={{ marginBottom: 4 }}>
-      <div style={{ fontSize: 10, fontWeight: 600, color: "var(--color-subtext1)", marginBottom: 1 }}>{label}</div>
-      {children}
-    </div>
-  );
-}
-
 const cardInp: React.CSSProperties = { ...inp, fontSize: 11, padding: "2px 5px" };
 
 export function TrainersPanel() {
-  const { projectPath, pbsIndex } = usePbsEntityContext();
-  const pokemonNames = pbsIndex.get("pokemon.txt") ?? [];
-  const moveNames = pbsIndex.get("moves.txt") ?? [];
+  const { projectPath, pbsIndex, onNewTrainer } = usePbsEntityContext();
   const itemNames = pbsIndex.get("items.txt") ?? [];
-
-  const abilityNames = pbsIndex.get("abilities.txt") ?? [];
+  const data = useBattleData(projectPath);
   const [search, setSearch] = useState("");
 
   // Two separate entity editors: one for trainer types, one for trainers
@@ -216,7 +82,7 @@ export function TrainersPanel() {
     const taken = trainersEditor.items.filter((t) => t.trainerType === typeId).map((t) => t.name);
     let name = "Trainer";
     for (let n = 2; taken.includes(name); n++) name = `Trainer ${n}`;
-    trainersEditor.add({ id, trainerType: typeId, name, version: 0, loseText: "...", items: [], team: [{ species: "", level: 5, moves: [] }] });
+    trainersEditor.add({ id, trainerType: typeId, name, version: 0, loseText: "...", items: [], team: [] });
     setSelectedTrainerId(id);
     setSelectedTypeId(null);
   };
@@ -225,25 +91,6 @@ export function TrainersPanel() {
     const users = trainersEditor.items.filter((t) => t.trainerType === type.id).length;
     const warning = users ? ` ${users} trainer${users === 1 ? " uses" : "s use"} it, and the game won't compile until they are changed.` : "";
     if (await confirmEditor(`Delete ${type.name}?${warning}`)) typesEditor.remove(type.id);
-  };
-
-  const updateTrainerTeam = (poke: TrainerPokemon, idx: number, patch: Partial<TrainerPokemon>) => {
-    if (!selectedTrainer) return;
-    const team = [...selectedTrainer.team];
-    team[idx] = { ...poke, ...patch };
-    trainersEditor.update(selectedTrainer.id, { team });
-  };
-
-  const removeTeamMember = (idx: number) => {
-    if (!selectedTrainer) return;
-    const team = selectedTrainer.team.filter((_, i) => i !== idx);
-    trainersEditor.update(selectedTrainer.id, { team });
-  };
-
-  const addTeamMember = () => {
-    if (!selectedTrainer) return;
-    const team = [...selectedTrainer.team, { species: "", level: 5, moves: [] }];
-    trainersEditor.update(selectedTrainer.id, { team });
   };
 
   const typeNames = typesEditor.items.map((type) => type.name);
@@ -261,6 +108,7 @@ export function TrainersPanel() {
         borderRight: "1px solid var(--color-surface0)", background: "var(--color-mantle)", overflow: "hidden",
       }}>
         <div style={{ padding: "6px 8px", borderBottom: "1px solid var(--color-surface0)" }}>
+          <button type="button" className="pbs-entity-add" onClick={onNewTrainer} style={{ width: "100%", padding: "4px 0", marginBottom: 6, fontSize: 11, background: "var(--color-blue)", color: "#fff", border: "none", borderRadius: 3, cursor: "pointer" }}>+ New trainer</button>
           <input type="search" aria-label="Search trainers" placeholder="Search..." value={search}
             onChange={(e) => setSearch(e.target.value)} style={cardInp} />
         </div>
@@ -351,6 +199,8 @@ export function TrainersPanel() {
               <span style={{ fontSize: 15, fontWeight: 700, color: "var(--color-text)" }}>{selectedType.name}</span>
             </div>
 
+            <SavedTrainerPictures key={selectedType.id} projectPath={projectPath} id={selectedType.id} />
+
             <div className="pbs-field-row" style={{ display: "flex", gap: 12 }}>
               <RecordIdField kind="trainerType" id={selectedType.id} taken={typesEditor.items.map(getTypeId)}
                 onChange={(id) => { typesEditor.update(selectedType.id, { id }); setSelectedTypeId(id); }} />
@@ -410,32 +260,10 @@ export function TrainersPanel() {
                 onChange={(items) => trainersEditor.update(selectedTrainer.id, { items })} />
             </Field>
 
-            {/* Team cards */}
-            <div style={{ marginTop: 12 }}>
-              <div style={{ fontSize: 12, fontWeight: 700, color: "var(--color-text)", marginBottom: 8 }}>
-                Team ({selectedTrainer.team.length}/6)
-              </div>
-              <div className="pbs-team" style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 8 }}>
-                {selectedTrainer.team.map((poke, i) => (
-                  <PokemonCard
-                    key={i}
-                    poke={poke}
-                    idx={i}
-                    pokemonNames={pokemonNames}
-                    moveNames={moveNames}
-                    itemNames={itemNames}
-                    abilityNames={abilityNames}
-                    onChange={(patch) => updateTrainerTeam(poke, i, patch)}
-                    onRemove={() => removeTeamMember(i)}
-                  />
-                ))}
-                {selectedTrainer.team.length < 6 && (
-                  <button className="pbs-team-add" aria-label="Add Pokémon" onClick={addTeamMember} style={{
-                    minWidth: 80, border: "2px dashed var(--color-surface0)", borderRadius: 6,
-                    background: "transparent", color: "var(--color-overlay0)", cursor: "pointer", fontSize: 24,
-                  }}>+</button>
-                )}
-              </div>
+            <div style={{ marginTop: 16 }}>
+              <TeamBuilder key={selectedTrainer.id} projectPath={projectPath} data={data} team={selectedTrainer.team}
+                baseMoney={typesEditor.items.find((type) => type.id === selectedTrainer.trainerType)?.baseMoney}
+                onChange={(team) => trainersEditor.update(selectedTrainer.id, { team })} />
             </div>
           </div>
         )}

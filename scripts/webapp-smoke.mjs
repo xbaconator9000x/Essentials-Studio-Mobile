@@ -228,6 +228,21 @@ try {
   await button("Add to the game").click();
   await page.locator(".new-pokemon").waitFor({ state: "detached", timeout: 30_000 });
   await page.locator(".pbs-pokemon-sprite-header", { hasText: "GLIDEON" }).waitFor();
+  // Then somebody to battle with it, of a kind of their own.
+  await page.getByLabel("PBS category").selectOption("trainers");
+  await button("+ New trainer").click();
+  const trainer = page.getByRole("dialog", { name: "New trainer" });
+  await trainer.getByRole("textbox", { name: "Name", exact: true }).fill("Bea");
+  await trainer.getByRole("button", { name: "New kind" }).click();
+  await trainer.getByPlaceholder("Beekeeper").fill("Moth Keeper");
+  await trainer.getByLabel("Choose the picture in battle").setInputFiles({ name: "bea.png", mimeType: "image/png", buffer: picture });
+  await trainer.getByRole("button", { name: "Add Pokémon" }).click();
+  await page.locator(".search-sheet-list button", { hasText: "Glideon" }).click();
+  await trainer.getByLabel("Level bar").fill("24");
+  await shot("new-trainer");
+  await button("Add to the game").click();
+  await trainer.waitFor({ state: "detached", timeout: 30_000 });
+  await page.getByText("MOTHKEEPER — Bea").waitFor();
   await button("Close PBS editor").click();
 
   // Drawn on in the workshop. Its shiny follows, and unfinished work outlives the app being closed.
@@ -268,7 +283,7 @@ try {
   await copy.saveAs(played);
   const start = execFileSync("python3", ["-I", "-c", "import sys,zipfile;z=zipfile.ZipFile(sys.argv[1]);n=z.namelist();assert len(n)==len(set(n)),n;print(z.read([x for x in n if x.endswith('Playtest/start.txt')][0]).decode())", played], { encoding: "utf8" });
   assert.equal(start.trim(), "start 1 0 0 2\nbadges 3");
-  execFileSync("python3", ["-I", "-c", "import sys,zipfile;z=zipfile.ZipFile(sys.argv[1]);n=z.namelist();[next(x for x in n if x.endswith(e)) for e in ('Pokemon/Front/GLIDEON.png','Pokemon/Back shiny/GLIDEON.png','Pokemon/Icons/GLIDEON.png','Items/MOONGEM.png')];assert b'[GLIDEON]' in z.read(next(x for x in n if x.endswith('PBS/pokemon.txt')))", played]);
+  execFileSync("python3", ["-I", "-c", "import sys,zipfile;z=zipfile.ZipFile(sys.argv[1]);n=z.namelist();[next(x for x in n if x.endswith(e)) for e in ('Pokemon/Front/GLIDEON.png','Pokemon/Back shiny/GLIDEON.png','Pokemon/Icons/GLIDEON.png','Items/MOONGEM.png','Trainers/MOTHKEEPER.png')];assert b'[MOTHKEEPER,Bea]' in z.read(next(x for x in n if x.endswith('PBS/trainers.txt')));assert b'[GLIDEON]' in z.read(next(x for x in n if x.endswith('PBS/pokemon.txt')))", played]);
   // The colour that was drawn is in both, and the unfinished one in neither.
   execFileSync("python3", ["-I", "-c", `import sys,zipfile,zlib,struct
 z=zipfile.ZipFile(sys.argv[1])
@@ -296,7 +311,7 @@ for end in ('Pokemon/Front/GLIDEON.png','Pokemon/Front shiny/GLIDEON.png'):
   const difference = JSON.parse(execFileSync("python3", ["-I", "-c", compare, zip, exported], { encoding: "utf8" }));
   assert.deepEqual(difference, {
     changed: ["Data/Map001.rxdata", "PBS/pokemon.txt"], missing: [],
-    added: [...["Back shiny", "Back", "Front shiny", "Front", "Icons"].map((folder) => `Graphics/Pokemon/${folder}/GLIDEON.png`), "Graphics/Items/MOONGEM.png", "PBS/pokemon_metrics.txt"].sort(),
+    added: [...["Back shiny", "Back", "Front shiny", "Front", "Icons"].map((folder) => `Graphics/Pokemon/${folder}/GLIDEON.png`), "Graphics/Items/MOONGEM.png", "Graphics/Trainers/MOTHKEEPER.png", "PBS/pokemon_metrics.txt", "PBS/trainer_types.txt", "PBS/trainers.txt"].sort(),
   },
     "Only the painted map may differ in the exported ZIP");
 
@@ -315,7 +330,7 @@ for end in ('Pokemon/Front/GLIDEON.png','Pokemon/Front shiny/GLIDEON.png'):
   await workshop.locator(".workshop-recent button", { hasText: "Not saved" }).click();
   await workshop.getByRole("button", { name: "Draw with #ab1234" }).waitFor();
   assert.deepEqual(errors, [], "The web app must not raise uncaught errors");
-  console.log(JSON.stringify({ status: "web app import, paint, save, walk test, game text, recipe, stamp, plugin, ready-made event, world view, save point, art, new Pokémon, sprite workshop, test copy, export, second tab and offline reopen passed", difference }));
+  console.log(JSON.stringify({ status: "web app import, paint, save, walk test, game text, recipe, stamp, plugin, ready-made event, world view, save point, art, new Pokémon, new trainer, sprite workshop, test copy, export, second tab and offline reopen passed", difference }));
 } finally {
   await context?.close();
   server.kill();

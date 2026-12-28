@@ -22,6 +22,9 @@ jobs:
     env:
       CI: 'true'
       GH_TOKEN: ${{ github.token }}
+      # The Rust part carries over 200 MB of debugging data otherwise, and runs slowly.
+      CARGO_PROFILE_DEV_STRIP: symbols
+      CARGO_PROFILE_DEV_OPT_LEVEL: '2'
     steps:
       - uses: actions/checkout@v4
       - name: Check the version and its notes
