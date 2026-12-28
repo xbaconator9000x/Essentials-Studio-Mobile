@@ -11,7 +11,7 @@ import { AssetPicker } from "../../shared/AssetPicker";
 import { SpritePreview } from "./SpritePreview";
 import { EditableCondition, NamedIdSelector, NumberInput, ToggleBadge } from "./fields";
 
-export function PageProperties({ page, onUpdatePage, projectPath, switchNames, variableNames }: { page: EventPage; onUpdatePage: (updater: (p: EventPage) => EventPage) => void; projectPath: string; switchNames: string[]; variableNames: string[] }) {
+export function PageProperties({ airborne, onAirborne, page, onUpdatePage, projectPath, switchNames, variableNames }: { /** Left out where the game has no such thing. */ airborne?: boolean; onAirborne?: (on: boolean) => void; page: EventPage; onUpdatePage: (updater: (p: EventPage) => EventPage) => void; projectPath: string; switchNames: string[]; variableNames: string[] }) {
   const [showMoveRoute, setShowMoveRoute] = useState(false);
   const [showCharPicker, setShowCharPicker] = useState(false);
 
@@ -285,6 +285,16 @@ export function PageProperties({ page, onUpdatePage, projectPath, switchNames, v
           </div>
         ))}
       </div>
+
+      {airborne !== undefined && onAirborne && (
+        <div className="prop-section">
+          <div className="prop-section-title">Whole event</div>
+          <div className="prop-row">
+            <span className="prop-label" title="Tall grass will not cover its feet. Works by having “airborne” in the event’s name.">In the air, above tall grass</span>
+            <ToggleBadge label="In the air, above tall grass" on={airborne} onToggle={() => onAirborne(!airborne)} />
+          </div>
+        </div>
+      )}
 
       {/* Trigger */}
       <div className="prop-section">

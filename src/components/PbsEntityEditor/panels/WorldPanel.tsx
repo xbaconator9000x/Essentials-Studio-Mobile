@@ -1,9 +1,9 @@
 /**
  * World panel (Map Metadata)
  * - Left: list of maps
- * - Right: Properties tab + Region Map Pin tab (draggable canvas overlay)
+ * - Right: Properties, where each map is on the Town Map, and Connections
  */
-import { useCallback, useMemo, useState, useRef, useEffect } from "react";
+import { useCallback, useState, useRef, useEffect } from "react";
 import { useEntityEditor } from "../../../hooks/useEntityEditor";
 import { useEditorRegistration } from "../../../context/ProjectSaveContext";
 import { loadMapMeta } from "../../../services/pbsUnified";
@@ -17,145 +17,14 @@ import { CheckField, Field, OptionSelect, inp } from "../shared/form";
 import { EntityListPanel } from "../shared/EntityListPanel";
 import { ChipListEditor } from "../shared/ChipListEditor";
 import { readRawPbsFile, writeRawPbsFile } from "../../../services/tauriApi";
-import { useGraphic } from "../../../hooks/useGraphic";
+import { loadPbsKinds } from "../../../services/pbsFiles";
+import { placeAt, readTownMap, type Pair, type TownRegion } from "../../../services/townMap";
+import { TownMapView } from "./TownMapView";
+import { useTownMapFolder } from "./useTownMapFolder";
 
 const MAP_FLAG_OPTIONS = ["DisableBoxLink", "HideEncountersInPokedex", "MossRock", "IceRock", "Magnetic", "DistortionWorld", "BugContest", "BugContestReception", "ScaleWildEncounterLevels"];
-const SQUARE = 16; // Town map positions count 16 pixel squares.
 
 const getId = (m: MapMetaEntry) => String(m.mapId);
-
-const center = ([x, y]: [number, number]) => [(x + 0.5) * SQUARE, (y + 0.5) * SQUARE];
-const square = (x: number, y: number): [number, number] =>
-  [Math.max(0, Math.floor(x / SQUARE)), Math.max(0, Math.floor(y / SQUARE))];
-
-// ── Region Map Pin Editor (canvas overlay) ────────────────────────────────────
-
-function RegionPinCanvas({
-  projectPath,
-  entries,
-  selectedMapId,
-  regionIndex,
-  onUpdatePin,
-}: {
-  projectPath: string;
-  entries: MapMetaEntry[];
-  selectedMapId?: number;
-  regionIndex: number;
-  onUpdatePin: (mapId: number, pos: [number, number]) => void;
-}) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [imgLoaded, setImgLoaded] = useState(false);
-  const [dragging, setDragging] = useState<number | null>(null);
-  const [imgDims, setImgDims] = useState<[number, number]>([480, 320]);
-  const imgRef = useRef<HTMLImageElement | null>(null);
-
-  const pins = useMemo(
-    () => entries.filter((entry) => entry.mapPosition && (entry.region ?? 0) === regionIndex), [entries, regionIndex],
-  );
-
-  // PE v21 uses mapRegion0.png, mapRegion1.png, etc. inside Town Map folder
-  const townMap = useGraphic(projectPath, `UI/Town Map/mapRegion${regionIndex}.png`);
-
-  useEffect(() => {
-    setImgLoaded(false);
-    imgRef.current = null;
-    if (!townMap) return;
-    let cancelled = false;
-    const img = new Image();
-    img.src = townMap;
-    img.onload = () => {
-      if (cancelled) return;
-      imgRef.current = img;
-      setImgDims([img.naturalWidth || 480, img.naturalHeight || 320]);
-      setImgLoaded(true);
-    };
-    img.onerror = () => { if (!cancelled) { imgRef.current = null; setImgLoaded(false); } };
-    return () => { cancelled = true; img.onload = null; img.onerror = null; };
-  }, [townMap]);
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-    const [w, h] = imgDims;
-    ctx.clearRect(0, 0, w, h);
-    if (imgRef.current && imgLoaded) ctx.drawImage(imgRef.current, 0, 0, w, h);
-    else { ctx.fillStyle = "#2d2d3f"; ctx.fillRect(0, 0, w, h); }
-
-    for (const entry of pins) {
-      const [x, y] = center(entry.mapPosition!);
-      const isSelected = entry.mapId === selectedMapId;
-      ctx.beginPath();
-      ctx.arc(x, y, isSelected ? 7 : 5, 0, Math.PI * 2);
-      ctx.fillStyle = isSelected ? "#1e66f5" : "#fe640b";
-      ctx.fill();
-      ctx.strokeStyle = "#fff";
-      ctx.lineWidth = isSelected ? 2 : 1.5;
-      ctx.stroke();
-      ctx.fillStyle = "#fff";
-      ctx.font = `${isSelected ? "bold " : ""}9px sans-serif`;
-      ctx.fillText(String(entry.mapId), x + 7, y + 4);
-    }
-  }, [pins, imgLoaded, imgDims, selectedMapId]);
-
-  // Convert mouse event position to image-space coordinates
-  const getPos = (e: React.PointerEvent<HTMLCanvasElement>): [number, number] => {
-    const canvas = canvasRef.current!;
-    const rect = canvas.getBoundingClientRect();
-    // Scale from CSS display size back to canvas logical size (image coords)
-    const scaleX = canvas.width / rect.width;
-    const scaleY = canvas.height / rect.height;
-    return [Math.round((e.clientX - rect.left) * scaleX), Math.round((e.clientY - rect.top) * scaleY)];
-  };
-
-  const findPin = (x: number, y: number): number | null => {
-    for (const entry of pins) {
-      const [px, py] = center(entry.mapPosition!);
-      const dx = px - x;
-      const dy = py - y;
-      if (Math.sqrt(dx * dx + dy * dy) < 8) return entry.mapId;
-    }
-    return null;
-  };
-
-  const [canvasW, canvasH] = imgDims;
-
-  return (
-    <div>
-      <div className="pbs-map-hint" style={{ fontSize: 11, color: "var(--color-subtext0)", marginBottom: 6 }}>
-        Drag pins to reposition. Tap an empty spot to place the chosen map.
-        {!imgLoaded && <span style={{ color: "var(--color-peach)", marginLeft: 8 }}>Map image not found — place pins on blank canvas.</span>}
-      </div>
-      <canvas
-        ref={canvasRef}
-        width={canvasW}
-        height={canvasH}
-        style={{
-          border: "1px solid var(--color-surface0)", borderRadius: 4,
-          cursor: dragging != null ? "grabbing" : "crosshair",
-          display: "block", maxWidth: "100%", touchAction: "none",
-        }}
-        onPointerDown={(e) => {
-          e.currentTarget.setPointerCapture(e.pointerId);
-          const [x, y] = getPos(e);
-          const pinId = findPin(x, y);
-          if (pinId != null) { setDragging(pinId); }
-          else if (selectedMapId != null) {
-            onUpdatePin(selectedMapId, square(x, y));
-          }
-        }}
-        onPointerMove={(e) => {
-          if (dragging == null) return;
-          const [x, y] = getPos(e);
-          onUpdatePin(dragging, square(x, y));
-        }}
-        onPointerUp={() => setDragging(null)}
-        onPointerCancel={() => setDragging(null)}
-      />
-    </div>
-  );
-}
 
 // ── Main panel ─────────────────────────────────────────────────────────────────
 
@@ -163,6 +32,16 @@ export function WorldPanel() {
   const { projectPath, mapNames } = usePbsEntityContext();
   const [tab, setTab] = useState<"props" | "pins" | "connections">("props");
   const [regionIndex, setRegionIndex] = useState(0);
+  const { folder } = useTownMapFolder(projectPath);
+  const [regions, setRegions] = useState<TownRegion[]>([]);
+  // Read again on each visit, as the Town map section may have changed them.
+  useEffect(() => {
+    if (tab !== "pins") return;
+    let current = true;
+    loadPbsKinds(projectPath, "town_map").then(([sections]) => { if (current) setRegions(readTownMap(sections)); }, () => { if (current) setRegions([]); });
+    return () => { current = false; };
+  }, [projectPath, tab]);
+  const region = regions.find(({ id }) => Number(id) === regionIndex) ?? { id: String(regionIndex), name: "", filename: `mapRegion${regionIndex}`, places: [] };
 
   const loadFn = useCallback(() => loadMapMeta(projectPath, mapNames), [projectPath, mapNames]);
   const saveFn = useCallback((items: MapMetaEntry[]) => saveMapMeta(projectPath, items), [projectPath]);
@@ -170,6 +49,7 @@ export function WorldPanel() {
   const { items, selectedId, selected, loading, error, select, update, add, remove } =
     useEntityEditor("pbs-world", getId, loadFn, saveFn);
 
+  const pins = items.filter((entry) => entry.mapPosition && (entry.region ?? 0) === regionIndex);
   const [newMap, setNewMap] = useState("");
   const freeMaps = [...mapNames].filter(([id]) => !items.some((entry) => entry.mapId === id)).sort(([a], [b]) => a - b);
   const handleAdd = () => {
@@ -226,22 +106,36 @@ export function WorldPanel() {
             <div>
               <div className="pbs-regions" style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
                 <span style={{ fontSize: 11, color: "var(--color-subtext1)", fontWeight: 600 }}>Region:</span>
-                {[0, 1, 2, 3].map((i) => (
+                {(regions.length ? regions.map(({ id }) => Number(id)) : [0]).map((i) => (
                   <button key={i} aria-label={`Region ${i}`} aria-pressed={regionIndex === i} onClick={() => setRegionIndex(i)} style={{
                     padding: "2px 8px", fontSize: 11, borderRadius: 3, cursor: "pointer",
                     background: regionIndex === i ? "var(--color-blue)" : "var(--color-crust)",
                     color: regionIndex === i ? "#fff" : "var(--color-text)",
                     border: "1px solid", borderColor: regionIndex === i ? "var(--color-blue)" : "var(--color-surface0)",
-                  }}>{i}</button>
+                  }}>{regions.find(({ id }) => Number(id) === i)?.name || i}</button>
                 ))}
               </div>
-              <RegionPinCanvas
-                projectPath={projectPath}
-                entries={items}
-                selectedMapId={selectedId ? parseInt(selectedId, 10) : undefined}
-                regionIndex={regionIndex}
-                onUpdatePin={updatePin}
-              />
+              <p className="pbs-map-hint" style={{ fontSize: 13, color: "var(--color-subtext0)", margin: "0 0 8px" }}>
+                {selected ? `Tap a square to put ${selected.mapName} there. This is where the game shows the player.` : "Choose a map first."}
+              </p>
+              <TownMapView projectPath={projectPath} folder={folder} region={region} label="Town map. Arrow keys move the chosen map."
+                at={selected?.mapPosition && (selected.region ?? 0) === regionIndex ? selected.mapPosition : null}
+                onSquare={(square: Pair) => { if (selected) updatePin(selected.mapId, square); }}>
+                {(box) => (
+                  <>
+                    {pins.map((entry) => (
+                      <span key={entry.mapId} title={`${entry.mapId} — ${entry.mapName}`} style={box(entry.mapPosition!)}
+                        className={entry.mapId === selected?.mapId ? "town-map-at" : "town-map-place"} />
+                    ))}
+                  </>
+                )}
+              </TownMapView>
+              {selected?.mapPosition && (selected.region ?? 0) === regionIndex && (
+                <p style={{ fontSize: 13, margin: "8px 0 0" }}>{selected.mapPosition.join(", ")}{(() => {
+                  const place = region.places[placeAt(region, selected.mapPosition!)];
+                  return place ? `: ${place.name}` : "";
+                })()}</p>
+              )}
             </div>
           )}
 

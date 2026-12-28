@@ -8,6 +8,8 @@ export interface ScannedMap {
   name: string;
   width: number;
   height: number;
+  bgm?: string;
+  bgs?: string;
   events: RpgEvent[];
 }
 

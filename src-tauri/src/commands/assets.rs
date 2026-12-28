@@ -152,6 +152,26 @@ pub async fn delete_asset(project_path: String, path: String) -> Result<(), Stri
     fs::remove_file(file).map_err(|e| format!("Could not delete {name}: {e}"))
 }
 
+/// Change the capitals of a file's name, and nothing else about it. `name` has no extension.
+#[tauri::command]
+pub async fn rename_asset(project_path: String, path: String, name: String) -> Result<(), String> {
+    let project = checked_project(&project_path)?;
+    let (folder, old) = located(&project, &path)?;
+    let (stem, ext) = old.rsplit_once('.').ok_or("That file has no extension")?;
+    if stem.to_lowercase() != name.to_lowercase() { return Err("Only the capitals of a name can be changed here".into()); }
+    let to = folder.join(format!("{name}.{ext}"));
+    if fs::read_dir(&folder).map_err(|e| e.to_string())?.flatten().any(|entry| entry.path() == to) {
+        return Err(format!("There is already a file called {name}.{ext}"));
+    }
+    // Windows sees both names as one file, so it goes by way of a third.
+    let between = folder.join(".essentials-studio.renaming");
+    fs::rename(folder.join(&old), &between).map_err(|e| format!("Could not rename {old}: {e}"))?;
+    fs::rename(&between, &to).map_err(|e| {
+        let _ = fs::rename(&between, folder.join(&old));
+        format!("Could not rename {old}: {e}")
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

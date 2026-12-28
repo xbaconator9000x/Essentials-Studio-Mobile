@@ -6,7 +6,7 @@
 
 [![Release](https://img.shields.io/github/v/release/xbaconator9000x/Essentials-Studio-Mobile?include_prereleases&style=flat-square&label=release)](https://github.com/xbaconator9000x/Essentials-Studio-Mobile/releases)
 [![Android](https://img.shields.io/badge/Android-8.0+-3DDC84?style=flat-square&logo=android&logoColor=white)](#download)
-[![Essentials](https://img.shields.io/badge/Pokémon_Essentials-v21.1-1E66F5?style=flat-square)](#which-versions-of-essentials)
+[![Essentials](https://img.shields.io/badge/Pokémon_Essentials-v21.1_and_v22-1E66F5?style=flat-square)](#which-versions-of-essentials)
 [![Licence](https://img.shields.io/badge/licence-MIT-10B981?style=flat-square)](#licence-and-credits)
 
 </div>
@@ -33,7 +33,7 @@ Your original ZIP is never changed.
 
 ### Which versions of Essentials
 
-v21.1 is the one it is built for. v20.1 and v22 projects work in testing too. For v19 you can edit maps and events and play the game, but the game data editors will not open. Older than v19 is not supported.
+v22 and v21.1 are the ones it is built for. v20.1 projects work in testing too. For v19 you can edit maps and events and play the game, but the game data editors will not open. Older than v19 is not supported.
 
 ## What's in it
 
@@ -79,11 +79,17 @@ Draw any picture in the game, or start a new one: Pokémon fronts, backs and ico
 ### Plugins
 See which Essentials plugins a project has, install more from a ZIP, update them, turn them off or remove them. Before installing, it shows which files are added and which of yours are different, and warns when a plugin is missing something it needs or clashes with another. A save point is made first.
 
+### Town Map
+Tap a square and say what is there: its name, what is worth seeing, where Fly lands, and a switch that keeps it hidden until later. Drag to give a whole route its name. With Essentials v22, region pictures can be any size and squares any shape, and each place can have a picture of its own.
+
+### Battle Animations
+For Essentials v22. Watch any move's animation in the app, from either side, a frame at a time if you like. Copy one for a move of your own, then change its colours, speed, pictures, sizes, timing and sounds. Anything finer can be changed as text, with the preview beside it. It is not a full timeline editor.
+
 ### Event Editor
 Every RMXP command type, sorted into searchable categories. Multi-line commands (Show Text, Comment, Script) fold their continuation lines into a single editable block, just like RMXP itself presents them. A dedicated **Pokémon Essentials** category provides one-click inserts for wild battles, trainer battles, item/Pokémon gifts, badge checks, screen fades, fly destinations, and more, each pre-filled with the correct PE API call. Bigger commands get rich parameter editors (conditional branches, variable control, move routes, audio, transfers). Full copy/paste/duplicate, undo/redo.
 
 ### PBS Data Editor
-A purpose-built editor for every PBS file in a PE v21.1 project:
+A purpose-built editor for the PBS files of a v20.1, v21.1 or v22 project:
 
 | Panel | What you can edit |
 |---|---|
@@ -92,7 +98,9 @@ A purpose-built editor for every PBS file in a PE v21.1 project:
 | **Items** | Price · Pocket · Field use · Battle use · BP price · Move (TM/HM/TR) · Consumable · Flags · Description, with icon thumbnails in the list |
 | **Types** | Damage relations · Icon position · Pseudo-type · Flags |
 | **Trainers** | Trainer types with sprite previews and BGM fields · Pictures · Team builder (moves, item, ability, nature, IVs, EVs, nickname, Poké Ball, shadow flag) |
-| **World** | Per-map flags · Environment · Weather · Healing spot · Battle backgrounds · Fly destination · Parent map · **Map connections** (table editor + visual canvas diagram) · **Region map** (drag pins directly onto the map image) |
+| **World** | Per-map flags · Environment · Weather · Healing spot · Battle backgrounds · Fly destination · Parent map · **Map connections** (table editor + visual canvas diagram) · **Region map** (tap where each map is on the town map) |
+| **Town map** | Regions, their pictures and squares · Place names · Points of interest · Fly destinations · Hidden places |
+| **Animations** | Every battle animation in a v22 project |
 | **Settings** | Starting map/position · Start money · Start item storage · Wild/trainer battle BGMs · Surf/Bicycle BGMs · Player character list with all charset fields |
 
 ### Script Editor
@@ -172,11 +180,11 @@ tests/               unit, screen and browser tests
 
 **`.rxdata`**, Ruby's binary Marshal v4.8 format. The Rust backend includes a complete reader/writer for every RMXP object type (`RPG::Map`, `RPG::Event`, `RPG::Tileset`, `RPG::System`, `Table`, `Color`, `Tone`, `RPG::AudioFile`, …). `Scripts.rxdata` is zlib-compressed and handled transparently.
 
-**PBS `.txt`**, Section-based plain text (`[SECTION_ID]` / `Key = Value`). The Rust parser handles inline comments on section headers, optional fields, multi-value lists, and all PE v21.1 field names. Edits round-trip cleanly without disturbing unrecognised fields.
+**PBS `.txt`**, Section-based plain text (`[SECTION_ID]` / `Key = Value`). The Rust parser handles inline comments on section headers, optional fields, multi-value lists, and the field names of v20.1 to v22. Edits round-trip cleanly without disturbing unrecognised fields.
 
 ## What's been tested, and what hasn't
 
-Every change is tested automatically: importing a project, editing it, saving, exporting, and checking that files nobody touched come out exactly the same. The main screens are also run on an Android emulator. Ready-made events, recipes, game data edits, new Pokémon and new trainers have been run in the real game engine, mostly on v20.1, v21.1 and v22.
+Every change is tested automatically: importing a project, editing it, saving, exporting, and checking that files nobody touched come out exactly the same. The main screens are also run on an Android emulator. Ready-made events, recipes, game data edits, new Pokémon, new trainers, town maps and battle animations have been run in the real game engine, mostly on v20.1, v21.1 and v22.
 
 Not tested yet: handing over to JoiPlay on a real phone, `Game.exe` on Windows, Safari and Firefox, and big projects with a lot of plugins. If you try any of those, [let me know how it goes](https://github.com/xbaconator9000x/Essentials-Studio-Mobile/issues).
 

@@ -20,6 +20,8 @@ import { TypesPanel } from "./panels/TypesPanel";
 import { TrainersPanel } from "./panels/TrainersPanel";
 import { EncountersPanel } from "./panels/EncountersPanel";
 import { WorldPanel } from "./panels/WorldPanel";
+import { TownMapPanel } from "./panels/TownMapPanel";
+import { AnimationsPanel } from "./panels/AnimationsPanel";
 import { SettingsPanel } from "./panels/SettingsPanel";
 import { OtherFilesPanel } from "./panels/OtherFilesPanel";
 import { RenameRecordDialog } from "./RenameRecordDialog";
@@ -57,12 +59,16 @@ const NAV_ITEMS: NavItem[] = [
   { id: "trainers",   label: "Trainers",  icon: "👤", dirtyPrefix: "pbs-trainer" },
   { id: "encounters", label: "Encounters",icon: "🌿", dirtyPrefix: "pbs-encounters" },
   { id: "world",      label: "World",     icon: "🗺",  dirtyPrefix: "pbs-world" },
+  { id: "town",       label: "Town map",  icon: "📍", dirtyPrefix: "pbs-town" },
+  { id: "animations", label: "Animations",icon: "🎬", dirtyPrefix: "pbs-animations" },
   { id: "settings",   label: "Settings",  icon: "⚙",  dirtyPrefix: "pbs-settings" },
   { id: "other",      label: "Other files", icon: "📄", dirtyPrefix: "pbs-other" },
 ];
 
 export function PbsEntityEditor({ projectPath, mapNames, initialSection = "pokemon", onClose }: Props) {
   const [activeSection, setActiveSection] = useState<SectionId>(initialSection);
+  // These two read pictures or a lot of files, so they wait until they are asked for.
+  const [visited, setVisited] = useState<ReadonlySet<SectionId>>(() => new Set([initialSection]));
   const phone = usePhoneLayout();
   const [recordsOpen, setRecordsOpen] = useState(false);
   // Record lists become an on-demand drawer on phones. Settings has no list.
@@ -71,6 +77,7 @@ export function PbsEntityEditor({ projectPath, mapNames, initialSection = "pokem
     // Trainers have no record chosen to begin with, so a phone starts on their list.
     setRecordsOpen(phone && id === "trainers");
     setActiveSection(id);
+    setVisited((seen) => new Set(seen).add(id));
   };
   const [pbsIndex, setPbsIndex] = useState<PbsIndex>(new Map());
   useBackToClose(() => setRecordsOpen(true), phone && !recordsOpen && hasRecordList);
@@ -201,6 +208,8 @@ export function PbsEntityEditor({ projectPath, mapNames, initialSection = "pokem
             <div style={{ display: activeSection === "trainers"   ? "contents" : "none" }}><TrainersPanel /></div>
             <div style={{ display: activeSection === "encounters" ? "contents" : "none" }}><EncountersPanel /></div>
             <div style={{ display: activeSection === "world"      ? "contents" : "none" }}><WorldPanel /></div>
+            <div style={{ display: activeSection === "town"       ? "contents" : "none" }}>{visited.has("town") && <TownMapPanel />}</div>
+            <div style={{ display: activeSection === "animations" ? "contents" : "none" }}>{visited.has("animations") && <AnimationsPanel />}</div>
             <div style={{ display: activeSection === "settings"   ? "contents" : "none" }}><SettingsPanel /></div>
             <div style={{ display: activeSection === "other"      ? "contents" : "none" }}><OtherFilesPanel /></div>
           </div>

@@ -8,11 +8,13 @@ use serde::Serialize;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-/// A map's size and events, without its tiles.
+/// A map's size, music and events, without its tiles.
 #[derive(Debug, Clone, Serialize)]
 pub struct MapEvents {
     pub width: i64,
     pub height: i64,
+    pub bgm: String,
+    pub bgs: String,
     pub events: Vec<RpgEvent>,
 }
 
@@ -27,7 +29,7 @@ pub async fn load_map_events(project_path: String, map_id: i64) -> Result<MapEve
         .ok_or_else(|| "Failed to interpret map data".to_string())?;
     let mut events: Vec<RpgEvent> = map.events.values().cloned().collect();
     events.sort_by_key(|event| event.id);
-    Ok(MapEvents { width: map.width, height: map.height, events })
+    Ok(MapEvents { width: map.width, height: map.height, bgm: map.bgm.name, bgs: map.bgs.name, events })
 }
 
 const SPECIES_SUFFIXES: &[&str] = &["female", "shadow", "shiny", "icon", "cracks"];

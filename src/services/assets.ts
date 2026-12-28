@@ -27,6 +27,12 @@ export async function deleteAsset(projectPath: string, path: string): Promise<vo
   forget();
 }
 
+/** Change only the capitals of a file's name, given without its ending. */
+export async function renameAsset(projectPath: string, path: string, name: string): Promise<void> {
+  await invoke("rename_asset", { projectPath, path, name });
+  forget();
+}
+
 export function toBase64(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();

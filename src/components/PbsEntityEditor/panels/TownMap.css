@@ -1,0 +1,42 @@
+.town-map-panel { display: flex; flex: 1; flex-direction: column; gap: 14px; min-width: 0; padding: 12px; overflow-y: auto; color: var(--color-text); font-size: 15px; }
+.town-map-panel > * { flex-shrink: 0; }
+.town-map-panel p { margin: 0; }
+.town-map-error { color: var(--color-red); }
+.town-map { position: relative; width: fit-content; max-width: 100%; }
+.town-map-scroll { max-height: min(56vh, 560px); overflow: auto; box-sizing: content-box; border: 1px solid var(--color-surface1); border-radius: 12px; background: var(--color-surface0); overscroll-behavior: contain; }
+.town-map-sheet { position: relative; overflow: hidden; cursor: crosshair; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+.town-map-sheet.is-brush { touch-action: none; }
+.town-map-sheet:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; }
+.town-map-sheet > img { position: absolute; top: 0; left: 0; image-rendering: pixelated; pointer-events: none; }
+.town-map-sheet > p { padding: 16px; color: var(--color-subtext0); }
+.town-map-lines { position: absolute; background-image: linear-gradient(to right, rgb(0 0 0 / 14%) 1px, transparent 1px), linear-gradient(to bottom, rgb(0 0 0 / 14%) 1px, transparent 1px); pointer-events: none; }
+.town-map-lines > span { position: absolute; box-sizing: border-box; }
+.town-map-place { border: 2px solid #fff; border-radius: 4px; background: rgb(30 102 245 / 45%); }
+.town-map-place.is-fly { background: rgb(223 142 29 / 80%); }
+.town-map-place.is-same { background: rgb(30 102 245 / 85%); }
+.town-map-place.is-same.is-fly { background: rgb(223 90 0); }
+.town-map-at { z-index: 1; border-radius: 4px; box-shadow: 0 0 0 2px #fff, 0 0 0 5px #d20f39; }
+.town-map-zoom { position: absolute; right: 10px; bottom: 10px; display: flex; gap: 6px; }
+.town-map-panel button, .town-map button { min-height: 44px; padding: 0 14px; border: 1px solid var(--color-surface1); border-radius: 12px; background: var(--color-card); color: inherit; font: inherit; font-size: 15px; cursor: pointer; }
+.town-map-panel button:disabled, .town-map button:disabled { opacity: 0.45; }
+.town-map-panel :is(button, input, textarea, summary):focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
+.town-map .town-map-zoom button { width: 44px; padding: 0; font-size: 20px; }
+.town-map-key { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--color-subtext0); font-size: 13px; }
+.town-map-key > span { width: 16px; height: 16px; box-shadow: 0 0 0 1px var(--color-surface1); }
+.town-map-key > button { margin-left: auto; }
+.town-map-hint { color: var(--color-subtext0); }
+.town-map-doing, .town-map-empty { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+.town-map-doing { position: sticky; bottom: 0; padding: 8px 8px 8px 14px; border-radius: 14px; background: var(--color-blue-bg); }
+.town-map-form, .town-map-region { max-width: 560px; }
+.town-map-form, .town-map-region[open] { display: grid; gap: 16px; }
+.town-map-region > * + * { margin-top: 14px; }
+.town-map-region summary { min-height: 44px; display: flex; align-items: center; color: var(--color-accent); font-weight: 600; cursor: pointer; }
+.town-map-region summary::before { content: "▸"; margin-right: 8px; }
+.town-map-region[open] summary::before { content: "▾"; }
+.town-map-panel :is(input:not([type="checkbox"]), textarea) { box-sizing: border-box; width: 100%; min-height: 46px; padding: 10px 12px; border: 1px solid var(--color-surface1); border-radius: 12px; background: var(--color-crust); color: var(--color-text); font: inherit; font-size: 16px; }
+.town-map-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.town-map-buttons .is-danger { color: var(--color-red); }
+.town-map-pick { display: flex; gap: 8px; }
+.town-map-pick > button + button { flex: 0 0 46px; padding: 0; font-size: 20px; }
+.town-map-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.town-map-two span { display: block; margin-bottom: 4px; color: var(--color-subtext0); font-size: 13px; }

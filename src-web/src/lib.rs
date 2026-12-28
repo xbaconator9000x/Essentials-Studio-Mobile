@@ -11,7 +11,7 @@ mod platform;
 
 pub mod commands;
 
-use commands::{database::*, pbs::*, project::*, project_archive::*, assets::*, playtest::*, plugins::*, references::*, save_points::*, scripts::*};
+use commands::{database::*, pbs::*, project::*, project_archive::*, assets::*, battle_animations::*, playtest::*, plugins::*, references::*, save_points::*, scripts::*};
 use serde::de::DeserializeOwned;
 use serde_json::{json, Value};
 use std::future::Future;
@@ -101,6 +101,9 @@ fn run(command: &str, mut args: Value) -> Result<Value, String> {
         read_project_audio(project_path, asset_type, asset_name);
         rename_record_assets(project_path, kind, from, to, apply);
         list_assets(project_path);
+        rename_asset(project_path, path, name);
+        read_battle_animations(project_path);
+        write_battle_animation(project_path, path, text);
         write_asset(project_path, path, data, replace);
         delete_asset(project_path, path);
         list_plugins(project_path);

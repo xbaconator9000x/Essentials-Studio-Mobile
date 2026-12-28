@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { MapInfo } from "../types";
 import type { PbsFileText } from "../services/pbsFiles";
 import { checkProject, loadAllPbs } from "../services/projectCheck";
@@ -9,6 +9,11 @@ import { describeTarget, searchText, searchUses } from "../services/projectSearc
 import type { SearchKind, SearchResult, Target } from "../services/projectSearch";
 import { listAssetFiles, loadSystemData } from "../services/tauriApi";
 import { useBackToClose } from "../hooks/useBackToClose";
+import { listAssets, renameAsset } from "../services/assets";
+import { loadAnimations } from "../services/battleAnimationFiles";
+import { findCapitals, type CapitalsProblem } from "../services/fileCapitals";
+import { isAtLeast, projectVersion } from "../services/projectVersion";
+import { loadDatabase } from "../services/tauriApi";
 import { SearchSheet } from "./shared/SearchSheet";
 import "./ProjectTools.css";
 
@@ -31,6 +36,7 @@ interface Loaded {
   scan: ProjectScan;
   pbs: PbsFileText[];
   problems: Problem[];
+  capitals: CapitalsProblem[];
   names: Record<Exclude<SearchKind, "text">, { id: number; name: string }[]>;
 }
 
@@ -46,10 +52,19 @@ async function loadEverything(projectPath: string, mapInfos: Record<number, MapI
     listAssetFiles(projectPath, "character").catch(() => null),
     loadSystemData(projectPath).catch(() => null),
   ]);
+  const capitals = async () => {
+    // Older ones find a file whatever its capitals.
+    if (!isAtLeast(await projectVersion(projectPath), "22")) return [];
+    const [assets, tilesets, animations] = await Promise.all([
+      listAssets(projectPath), loadDatabase(projectPath, "Tilesets.rxdata").catch(() => []), loadAnimations(projectPath).catch(() => null),
+    ]);
+    return findCapitals(assets, { scan, pbs, tilesets: tilesets as Parameters<typeof findCapitals>[1]["tilesets"], animations: animations ?? [] });
+  };
   const numbered = (names: readonly string[] | undefined) =>
     (names ?? []).map((name, id) => ({ id, name })).slice(1);
   return {
     scan, pbs,
+    capitals: await capitals().catch(() => []),
     problems: checkProject(scan, pbs, mapInfos, characters),
     names: {
       switch: numbered(system?.switches), variable: numbered(system?.variables),
@@ -86,7 +101,7 @@ export function ProjectTools({ projectPath, mapInfos, tab, onTab, hasUnsaved, co
         <div className="project-tools-tabs" role="tablist">
           <button type="button" role="tab" aria-selected={tab === "find"} onClick={() => onTab("find")}>Find</button>
           <button type="button" role="tab" aria-selected={tab === "check"} onClick={() => onTab("check")}>
-            Check{loaded && loaded.problems.length > 0 ? ` (${loaded.problems.length})` : ""}
+            Check{loaded && loaded.problems.length + loaded.capitals.length > 0 ? ` (${loaded.problems.length + loaded.capitals.length})` : ""}
           </button>
         </div>
         <button type="button" className="project-tools-refresh" disabled={!loaded && !error} onClick={() => setRun(run + 1)}>Refresh</button>
@@ -102,7 +117,8 @@ export function ProjectTools({ projectPath, mapInfos, tab, onTab, hasUnsaved, co
       )}
       {/* Both stay mounted so results are still there after a visit to an editor. */}
       {loaded && <div hidden={tab !== "find"} className="project-tools-body"><FindTab loaded={loaded} onGo={onGo} /></div>}
-      {loaded && <div hidden={tab !== "check"} className="project-tools-body"><CheckTab problems={loaded.problems} onGo={onGo} /></div>}
+      {loaded && <div hidden={tab !== "check"} className="project-tools-body"><CheckTab problems={loaded.problems} onGo={onGo}
+        extra={loaded.capitals.length > 0 && <Capitals projectPath={projectPath} problems={loaded.capitals} onDone={() => setRun(run + 1)} />} /></div>}
     </div>
   );
 }
@@ -178,8 +194,8 @@ function FindTab({ loaded, onGo }: { loaded: Loaded; onGo: (target: Target) => v
   );
 }
 
-function CheckTab({ problems, onGo }: { problems: Problem[]; onGo: (target: Target) => void }) {
-  if (!problems.length) {
+function CheckTab({ problems, onGo, extra }: { problems: Problem[]; onGo: (target: Target) => void; extra: ReactNode }) {
+  if (!problems.length && !extra) {
     return (
       <div className="project-tools-clear">
         <strong>No problems found</strong>
@@ -193,7 +209,44 @@ function CheckTab({ problems, onGo }: { problems: Problem[]; onGo: (target: Targ
     <>
       <ProblemList title="Will break something" about="These can stop the game compiling, or fail when a player reaches them." problems={errors} onGo={onGo} />
       <ProblemList title="Worth a look" about="The game should still run." problems={warnings} onGo={onGo} />
+      {extra}
     </>
+  );
+}
+
+/** Files with the wrong capitals, and a button that puts them right. */
+function Capitals({ projectPath, problems, onDone }: { projectPath: string; problems: CapitalsProblem[]; onDone: () => void }) {
+  const [working, setWorking] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const ready = problems.filter(({ fix }) => fix !== undefined);
+  const last = (path: string) => path.slice(path.lastIndexOf("/") + 1);
+  const fixAll = async () => {
+    setWorking(true);
+    const failed: string[] = [];
+    for (const { path, fix } of ready) await renameAsset(projectPath, path, fix!).catch((cause) => failed.push(`${path}: ${String(cause)}`));
+    setWorking(false);
+    if (failed.length) setError(`${ready.length - failed.length} renamed. ${failed.join(". ")}`);
+    else onDone();
+  };
+  return (
+    <section className="project-tools-problems">
+      <h3>Capitals that do not match ({problems.length})</h3>
+      <p>From Essentials v22, “hit” and “Hit” are two different files on a phone, though not on Windows. The game would not find these.</p>
+      {error && <p role="alert">{error}</p>}
+      {ready.length > 0 && !error && (
+        <button type="button" className="project-tools-fix" disabled={working} onClick={() => void fixAll()}>
+          {working ? "Renaming…" : `Rename ${ready.length === 1 ? "the file" : `${ready.length} files`} to match`}</button>
+      )}
+      <ul className="project-tools-results project-tools-files">
+        {problems.slice(0, SHOWN).map(({ path, wanted, fix }) => (
+          <li key={path}>
+            <strong>{last(path)}</strong>
+            <span>{fix !== undefined ? `Asked for as ${fix}` : `Asked for as ${wanted.join(" and ")}. Make these the same first.`}</span>
+            <span>{path.slice(0, path.lastIndexOf("/"))}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

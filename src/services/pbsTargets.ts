@@ -3,7 +3,7 @@ import { normalizePbsHeader } from "./pbsText";
 
 export type PbsSectionId =
   | "pokemon" | "moves" | "abilities" | "items" | "types"
-  | "trainers" | "encounters" | "world" | "settings" | "other";
+  | "trainers" | "encounters" | "world" | "town" | "animations" | "settings" | "other";
 
 export interface PbsRecord {
   section: PbsSectionId;
@@ -28,6 +28,7 @@ export function findPbsRecord(filename: string, header: string): PbsRecord {
     case "encounters": return { section: "encounters", editor: "pbs-encounters", id: key };
     case "map_metadata": return { section: "world", editor: "pbs-world", id: first };
     case "map_connections": return { section: "world" };
+    case "town_map": return { section: "town", editor: "pbs-town", id: first };
     case "metadata": return { section: "settings" };
     default: return { section: "other", editor: "pbs-other", id: filename };
   }
