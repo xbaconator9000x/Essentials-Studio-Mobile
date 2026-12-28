@@ -16,6 +16,8 @@ export const SERIAL_PROJECT_COMMANDS = new Set([
   "save_events",
   "write_asset",
   "delete_asset",
+  "rename_asset",
+  "write_battle_animation",
   // It only reads the project, but must not do so half way through a save.
   "prepare_playtest",
   "create_event",

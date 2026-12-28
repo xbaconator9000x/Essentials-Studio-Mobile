@@ -14,6 +14,7 @@ const native = vi.hoisted(() => ({
   previewAudio: vi.fn(),
   stopAudio: vi.fn(),
   isAudioPlaying: vi.fn(),
+  invoke: vi.fn(async () => []),
 }));
 
 vi.mock("../src/services/tauriApi", () => native);

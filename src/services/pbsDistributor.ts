@@ -20,6 +20,7 @@ import {
   readTrainerTypes, readTrainers, readTypes, serializeBaseStats, serializeEvolutions, serializeMoves as serializeLearnset,
   serializeTrainerHeader, splitEvolutions,
 } from "./pbsUnified";
+import { readTownMap, writeTownMap, type TownRegion } from "./townMap";
 
 interface PlannedWrite {
   filename: string;
@@ -445,6 +446,9 @@ export const saveMapMeta = (projectPath: string, entries: MapMetaEntry[]) =>
     const names = new Map(entries.map((entry) => [entry.mapId, entry.mapName]));
     return serializeMapMeta(readMapMeta(sections, names));
   });
+
+export const saveTownMap = (projectPath: string, regions: TownRegion[]) =>
+  saveKind(projectPath, "town_map", writeTownMap(regions), (sections) => writeTownMap(readTownMap(sections)), { groupKey: "Point" });
 
 // ── Global metadata ───────────────────────────────────────────────────────────
 

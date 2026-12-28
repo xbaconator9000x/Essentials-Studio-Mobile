@@ -5,6 +5,7 @@ pub mod audio;
 pub mod audio;
 pub mod android_document;
 pub mod assets;
+pub mod battle_animations;
 pub mod database;
 pub(crate) mod event_merge;
 pub mod pbs;
@@ -19,6 +20,7 @@ pub mod util;
 
 pub use android_document::*;
 pub use assets::*;
+pub use battle_animations::*;
 pub use audio::*;
 pub use database::*;
 pub use pbs::*;

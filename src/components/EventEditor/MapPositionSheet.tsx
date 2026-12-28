@@ -12,7 +12,7 @@ export interface MapPosition { mapId: number; x: number; y: number }
 
 interface Props {
   projectPath: string;
-  mapInfos?: Record<number, MapInfo>;
+  mapInfos?: Record<number, Pick<MapInfo, "name">>;
   start: MapPosition;
   /** Only positions on the starting map make sense, as for moving an event. */
   fixedMap?: boolean;

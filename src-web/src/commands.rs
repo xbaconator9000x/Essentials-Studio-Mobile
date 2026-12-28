@@ -13,6 +13,8 @@ pub mod project_archive;
 pub mod references;
 #[path = "../../src-tauri/src/commands/assets.rs"]
 pub mod assets;
+#[path = "../../src-tauri/src/commands/battle_animations.rs"]
+pub mod battle_animations;
 #[path = "../../src-tauri/src/commands/playtest.rs"]
 pub mod playtest;
 #[path = "../../src-tauri/src/commands/plugins.rs"]

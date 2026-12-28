@@ -15,6 +15,8 @@ import { syncMoveRouteRows } from "../../services/moveRoutes";
 import { CommandEditingContext } from "./commandContext";
 import { updateEventCommandParam } from "../../services/eventEditorMutation";
 import { useEditorRegistration, useProjectSave } from "../../context/ProjectSaveContext";
+import { isAirborne, withAirborne } from "../../services/eventName";
+import { isAtLeast, projectVersion } from "../../services/projectVersion";
 import { replaceMultiLineBlock } from "../../services/eventMultiLineEdit";
 import { EventCommandPicker } from "./EventCommandPicker";
 import { SaveSnippet } from "./RecipePicker";
@@ -233,6 +235,12 @@ export function EventEditor({
   eventRef.current = event;
   const [clipboard, setClipboard] = useState<EventCommand[]>(() => getEventCommandClipboard(projectPath));
   const [switchNames, setSwitchNames] = useState<string[]>([]);
+  const [modern, setModern] = useState(false);
+  useEffect(() => {
+    let current = true;
+    void projectVersion(projectPath).then((version) => { if (current) setModern(isAtLeast(version, "22")); });
+    return () => { current = false; };
+  }, [projectPath]);
   const [variableNames, setVariableNames] = useState<string[]>([]);
 
   // Load switch/variable names from System.rxdata
@@ -947,7 +955,8 @@ export function EventEditor({
                   {propertiesCollapsed ? "Show event properties" : "Hide event properties"}
                 </button>
                 <div id="event-page-properties-content" className="event-page-properties-content" hidden={propertiesCollapsed}>
-                  <PageProperties page={page} onUpdatePage={updatePage} key={`${projectPath}:${mapId}:${eventId}:${activePage}`} projectPath={projectPath} switchNames={switchNames} variableNames={variableNames} />
+                  <PageProperties page={page} onUpdatePage={updatePage} key={`${projectPath}:${mapId}:${eventId}:${activePage}`} projectPath={projectPath} switchNames={switchNames} variableNames={variableNames} airborne={modern && event ? isAirborne(event.name) : undefined}
+                    onAirborne={(on) => { setEvent((prev) => prev && { ...prev, name: withAirborne(prev.name, on) }); setDirty(true); }} />
                 </div>
               </div>
 

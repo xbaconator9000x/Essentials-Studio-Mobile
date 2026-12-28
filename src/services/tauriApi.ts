@@ -875,7 +875,7 @@ async function mockInvoke(
 
 // ── Project-wide reads and renames ───────────────────────────────────────────
 
-export interface MapEvents { width: number; height: number; events: RpgEvent[] }
+export interface MapEvents { width: number; height: number; bgm?: string; bgs?: string; events: RpgEvent[] }
 
 /** A map's size and every event with all of its pages. */
 export async function loadMapEvents(projectPath: string, mapId: number): Promise<MapEvents> {

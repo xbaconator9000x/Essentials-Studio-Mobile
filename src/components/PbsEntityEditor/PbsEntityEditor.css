@@ -370,3 +370,5 @@
   .pbs-stats { flex-direction: row; }
   .pbs-stats > div { flex: 1; }
 }
+/* A laptop window can be shorter than this, and the buttons are at the bottom. */
+@media (min-width: 901px) { .pbs-entity-editor { max-height: 88vh; } }
