@@ -29,7 +29,7 @@ Get the APK from the [releases page](https://github.com/xbaconator9000x/Essentia
 
 Your original ZIP is never changed.
 
-> **This is a preview.** Keep a backup of your project. Preview builds are not signed with a permanent key yet, so Android may refuse to install a new one over an old one. Export your project before you uninstall, because uninstalling deletes the projects inside the app.
+> **This is a preview.** Keep a backup of your project. From v0.2.0 on, new versions install over the top and keep your projects. v0.1.0 has to be uninstalled first, and uninstalling deletes the projects inside the app, so export them before you do.
 
 ### Which versions of Essentials
 
@@ -182,7 +182,6 @@ Not tested yet: handing over to JoiPlay on a real phone, `Game.exe` on Windows, 
 
 ## What's next
 
-- A permanent signing key, so updates install over the top
 - Desktop downloads
 - The web app, hosted somewhere
 

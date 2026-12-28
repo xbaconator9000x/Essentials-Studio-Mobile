@@ -39,11 +39,13 @@ Android-specific adaptations:
 
 The first compile may fail. Read the actual compiler/Gradle logs and fix the earliest *root cause* on this branch; do not disable editor features as a shortcut without recording it in the queue.
 
-## Android release signing (local only)
+## Android release signing
 
-Android CI artifacts are unsigned debug previews, not release builds. Do not add a release-signing workflow or put a keystore, passwords, signing properties, or signing credentials in the repository, GitHub configuration, logs, or artifacts. No signing secret is needed for editor development or preview APKs.
+Releases from v0.2.0 on are signed with one permanent key, so that Android installs each over the last. Wade asked for this in December 2026; it replaces the earlier rule that signing stays local. Builds from other workflows are still debug previews with a throwaway key.
 
-When a release is authorized and licensing/release gates are satisfied, a maintainer can sign the locally built APK with the Android SDK tools. Keep the keystore on encrypted storage outside the checkout, enter passwords through a protected local tool/input mechanism rather than command arguments or source files, and write the signed APK outside the checkout. If local Gradle configuration is required, keep it in the maintainer's private Gradle user home, never in project-level files. Verify the result with `apksigner verify` before distribution; protect and back up the keystore separately because losing it prevents updates signed with that key.
+- The key is in the `ANDROID_SIGNING_KEY` Actions secret, and Wade keeps a copy. It is used by the signing job of `.github/workflows/release.yml` and nothing else. That job runs only from main, when started by hand, and runs no build tools or third-party actions.
+- `scripts/sign-apk.sh` signs, and refuses any key whose certificate does not match the fingerprint in it. Never change that fingerprint: everybody would have to uninstall, and lose the projects inside the app.
+- Never put the key or its password in the repository, logs or artifacts. If the copy and the secret are both lost, no update can be installed over earlier versions.
 
 The repository ignores common Android keystore/container extensions as an accidental-commit safeguard. This does not replace checking staged changes or secret scans.
 

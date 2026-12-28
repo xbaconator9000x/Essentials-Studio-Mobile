@@ -2,20 +2,21 @@ name: Release
 
 # Builds the preview APK from main and publishes it. The version comes from
 # src-tauri/tauri.conf.json and the notes from docs/releases/<tag>.md.
-# There is no signing key here on purpose: see docs/ANDROID_PORT_PLAN.md.
+# It is signed with the permanent key, from the ANDROID_SIGNING_KEY secret, in a
+# job that runs nothing but the signing: see docs/ANDROID_PORT_PLAN.md.
 on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: release
   cancel-in-progress: false
 
 jobs:
-  release:
-    name: Build and publish
+  build:
+    name: Build
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -27,13 +28,15 @@ jobs:
       CARGO_PROFILE_DEV_OPT_LEVEL: '2'
     steps:
       - uses: actions/checkout@v4
-      - name: Check the version and its notes
+      - name: Check the version, its notes and the key
+        env:
+          HAS_KEY: ${{ secrets.ANDROID_SIGNING_KEY != '' }}
         run: |
           set -euo pipefail
           tag="v$(jq -r .version src-tauri/tauri.conf.json)"
+          [[ "$HAS_KEY" == true ]] || { echo "::error::Add the ANDROID_SIGNING_KEY secret first: Settings, Secrets and variables, Actions."; exit 1; }
           test -s "docs/releases/$tag.md" || { echo "::error::Write docs/releases/$tag.md first."; exit 1; }
           if gh release view "$tag" >/dev/null 2>&1; then echo "::error::$tag is out already. Raise the version."; exit 1; fi
-          echo "TAG=$tag" >> "$GITHUB_ENV"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -93,19 +96,53 @@ jobs:
             echo "::warning::Gradle download failed with a transient network error; waiting before bounded retry ${attempt}/3"
             sleep $((attempt * 60))
           done
-      - name: Name it, check it and publish it
+      - name: Find the APK
         run: |
           set -euo pipefail
           mapfile -t apks < <(find src-tauri/gen/android/app/build/outputs/apk -name '*.apk')
           test "${#apks[@]}" -eq 1
-          apk="Essentials-Studio-Mobile-$TAG.apk"
-          cp "${apks[0]}" "$apk"
-          tools="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
-          "$tools/apksigner" verify "$apk"
-          info="$("$tools/aapt2" dump badging "$apk")"
+          cp "${apks[0]}" built.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: built-apk
+          path: built.apk
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    name: Sign and publish
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: built-apk
+      - name: Name it
+        run: |
+          set -euo pipefail
+          tag="v$(jq -r .version src-tauri/tauri.conf.json)"
+          echo "TAG=$tag" >> "$GITHUB_ENV"
+          echo "APK=Essentials-Studio-Mobile-$tag.apk" >> "$GITHUB_ENV"
+          echo "ANDROID_BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)" >> "$GITHUB_ENV"
+      - name: Sign it
+        env:
+          SIGNING_KEY: ${{ secrets.ANDROID_SIGNING_KEY }}
+        run: scripts/sign-apk.sh built.apk "$APK"
+      - name: Check it and publish it
+        run: |
+          set -euo pipefail
+          info="$("$ANDROID_BUILD_TOOLS/aapt2" dump badging "$APK")"
           grep -q "name='com.xbaconator.essentialsstudiomobile'" <<<"$info"
           grep -q "versionName='${TAG#v}'" <<<"$info"
           grep -q "arm64-v8a" <<<"$info"
-          sha256sum "$apk" | tee "$apk.sha256"
-          gh release create "$TAG" "$apk" "$apk.sha256" --target "$GITHUB_SHA" --prerelease \
+          sha256sum "$APK" | tee "$APK.sha256"
+          gh release create "$TAG" "$APK" "$APK.sha256" --target "$GITHUB_SHA" --prerelease \
             --title "Essentials Studio Mobile $TAG (preview)" --notes-file "docs/releases/$TAG.md"

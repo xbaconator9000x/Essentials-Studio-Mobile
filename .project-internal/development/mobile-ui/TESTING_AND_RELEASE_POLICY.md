@@ -13,7 +13,7 @@ Browser/unit/native roundtrip results must remain distinct from native Android e
 - In every release-oriented report include exact commit SHA, GitHub Actions run ID/URL, workflow status, artifact ID/name/download URL, GitHub-reported artifact ZIP SHA-256 and whether the artifact matches **current live HEAD**. If unverified, say so.
 - Older APKs must be explicitly labelled earlier-HEAD builds, not presented as containing new patches. Expired artifacts must be marked expired; rebuild using existing infrastructure only when appropriate.
 - Do **not** upload APKs, binary ZIPs, intermediate Android builds or generated binaries to ChatGPT/ChatGPT Library; reserve Library for necessary source/reference material. Never commit compiled binaries to source to make them downloadable.
-- Do not upload project ZIPs, original ROMs, save files, private Shattered assets, signing credentials, certificates or proprietary material to public GitHub/CI artifacts. Keep signing private and retain the expected package signing identity when distributing replaceable builds.
+- Do not upload project ZIPs, original ROMs, save files, private Shattered assets, signing credentials, certificates or proprietary material to public GitHub/CI artifacts. Keep the signing key only in its Actions secret and the maintainer's own copy (see `docs/ANDROID_PORT_PLAN.md`), and retain the expected package signing identity when distributing replaceable builds.
 - GitHub Releases or an appropriate free alternative can be evaluated if Actions artifacts become unsuitable. **Never label an experimental build stable or publish a stable release without explicit authorisation.**
 
 ## Acceptance evidence
