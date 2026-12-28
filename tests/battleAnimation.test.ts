@@ -81,7 +81,7 @@ describe("battle animation files", () => {
 
 describe("the player", () => {
   const spark = (foe: boolean, seconds: number) => new AnimationPlayer(parseAnimations(TEXT)[0], foe).at(seconds).find(({ graphic }) => graphic === "flame");
-  // The player was compared with the game's own on every animation in v22 that has no chance in it.
+  // The player was compared with the game's own on every animation in v22, with chance held still in both.
   it("goes from the user to the target, whichever side that is", () => {
     expect(spark(false, 0)).toBeUndefined();
     expect(spark(false, 0.1)).toMatchObject({ x: 128, y: 208, colour: "F8600080" });
@@ -89,6 +89,12 @@ describe("the player", () => {
     expect(spark(false, 0.6)).toMatchObject({ x: 384, y: 80 });
     expect(spark(true, 0.6)).toMatchObject({ x: 128, y: 208 });
     expect(spark(false, 0.7)).toBeUndefined();
+  });
+  it("spreads what an emitter sends out", () => {
+    const [doc] = parseAnimations("[Move,X]\n<Spark>\n    Focus = Target\n    Emitter = NoMovement\n    EmitterRate = 1\n    EmitterSpawnPolarCoordinates = true\n    SetEmitting = 0,true\n    SetEmitting = 1,false\n    SetSpawnR = 0,16\n    SetSpawnROffset = 0,0\n    MoveSpawnROffset = 0,10,64\n    SetVisible = 20,false\n");
+    const spark = (seconds: number) => new AnimationPlayer(doc, false).at(seconds).find(({ battler }) => !battler);
+    expect(spark(0)).toMatchObject({ x: 400, y: 80 });
+    expect(spark(0.6)).toMatchObject({ x: 464, y: 80 });
   });
   it("shows the same moment the same way, going back as well", () => {
     const player = new AnimationPlayer(parseAnimations(TEXT)[0], false), once = player.at(0.35);

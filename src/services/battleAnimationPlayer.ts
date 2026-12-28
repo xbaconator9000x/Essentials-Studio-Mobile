@@ -43,7 +43,7 @@ const DEFAULTS: Values = {
   emitradiusxrange: 0, emitradiusyrange: 0, emitradiuszrange: 0, emitperiodx: 100, emitperiodxrange: 0, emitperiody: 100, emitperiodyrange: 0, emitperiodz: 100, emitperiodzrange: 0,
   emitclockwise: false, emitxmultiplier: 100, emitymultiplier: 100, emitzoffset: 0, emitzoomrange: 0, emitzoommultiplier: 100, emitzoomxrange: 0, emitzoomyrange: 0,
   emitangleoffset: 0, emitopacitymultiplier: 100,
-  spawnxoffset: 0, spawnxmultiplier: 100, spawnyoffset: 0, spawnymultiplier: 100, radiusx: 0, radiusy: 0, radiusz: 0,
+  spawnxoffset: 0, spawnxmultiplier: 100, spawnyoffset: 0, spawnymultiplier: 100, spawnroffset: 0, spawnrmultiplier: 100, spawnthetaoffset: 0, radiusx: 0, radiusy: 0, radiusz: 0,
 };
 /** Belong to the emitter itself. Everything else is about each thing it sends out. */
 const ofEmitter = (key: string) => /^(emit|spawn)/.test(key) && !/^spawn(x|y|r|theta)(offset|multiplier)$/.test(key);
@@ -100,7 +100,7 @@ function dice(seed: number) {
 }
 
 interface Sent { type: string; start: number; speedX: number; speedY: number; speed: number; direction: number; gravity: number; deceleration: number; slowX: number; slowY: number; period: number[]; radius: number[]; zoom: number; zoomX: number; zoomY: number; clockwise: boolean; z: number; angle: number; timesX: number; timesY: number; timesZoom: number; timesOpacity: number }
-interface Sprite { particle: Particle; values: Values; steps: Step[]; sent: Sent | null; at: { emitter: Spot; spawn: Spot; angle: number }; invertAngle: boolean; flipped: boolean }
+interface Sprite { particle: Particle; values: Values; steps: Step[]; sent: Sent | null; at: { emitter: Spot; spawn: Spot; /** The spawn point as a distance and direction, where that is how it was given. */ polar?: Spot; angle: number }; invertAngle: boolean; flipped: boolean }
 
 export class AnimationPlayer {
   readonly seconds: number;
@@ -226,9 +226,10 @@ export class AnimationPlayer {
       z: value("emitzoffset"), angle: value("emitangleoffset"), timesX: value("emitxmultiplier") / 100, timesY: value("emitymultiplier") / 100,
       timesZoom: value("emitzoommultiplier") / 100, timesOpacity: value("emitopacitymultiplier") / 100,
     };
-    let spawn: Spot = [0, 0], from: Spot = [value("emitterx"), value("emittery")];
+    let polar: Spot | undefined, spawn: Spot = [0, 0], from: Spot = [value("emitterx"), value("emittery")];
     if (isOn(fields, "EmitterSpawnPolarCoordinates")) {
       const r = about("spawnr"), theta = about("spawntheta");
+      polar = [r, theta];
       spawn = [Math.round(r * Math.cos(radians(theta))), Math.round(-r * Math.sin(radians(theta)))];
     } else spawn = [about("spawnx"), about("spawny")];
     if (isOn(fields, "EmitterPositionPolarCoordinates")) from = [Math.round(value("emitterr") * Math.cos(radians(value("emittertheta")))), Math.round(-value("emitterr") * Math.sin(radians(value("emittertheta"))))];
@@ -241,7 +242,7 @@ export class AnimationPlayer {
     }
     const steps = emitter.each.map((step) => ({ ...step, start: step.start + start }));
     if (steps.length) steps.unshift({ key: "visible", start, length: 0, to: true, ease: "" });
-    this.sprites.push({ particle, values: { ...DEFAULTS, frame: this.frameOf(particle) }, steps, sent, at: { emitter: from, spawn, angle: angle + this.spread(particle, "RandomAngleRange") }, invertAngle, flipped });
+    this.sprites.push({ particle, values: { ...DEFAULTS, frame: this.frameOf(particle) }, steps, sent, at: { emitter: from, spawn, polar, angle: angle + this.spread(particle, "RandomAngleRange") }, invertAngle, flipped });
   }
 
   /** What is on the screen at a time, in seconds, back to front. */
@@ -295,8 +296,13 @@ export class AnimationPlayer {
         if (sent.period[0]) x += value("radiusx") * sent.radius[0] * Math.cos(turned(0));
         if (sent.period[1]) y -= value("radiusy") * sent.radius[1] * Math.sin(turned(1));
       }
-      x = (x + (at.spawn[0] + value("spawnxoffset")) * value("spawnxmultiplier") / 100 + at.emitter[0]) * sent.timesX;
-      y = (y + (at.spawn[1] + value("spawnyoffset")) * value("spawnymultiplier") / 100 + at.emitter[1]) * sent.timesY;
+      let [spawnX, spawnY] = at.spawn;
+      if (at.polar && (value("spawnroffset") || value("spawnthetaoffset") || value("spawnrmultiplier") !== 100)) {
+        const r = (at.polar[0] + value("spawnroffset")) * value("spawnrmultiplier") / 100, theta = radians(at.polar[1] + value("spawnthetaoffset"));
+        [spawnX, spawnY] = [r * Math.cos(theta), -r * Math.sin(theta)];
+      }
+      x = (x + (spawnX + value("spawnxoffset")) * value("spawnxmultiplier") / 100 + at.emitter[0]) * sent.timesX;
+      y = (y + (spawnY + value("spawnyoffset")) * value("spawnymultiplier") / 100 + at.emitter[1]) * sent.timesY;
       z += sent.z;
     }
     if (this.mirrored(particle, "FoeInvertX")) x = -x;
