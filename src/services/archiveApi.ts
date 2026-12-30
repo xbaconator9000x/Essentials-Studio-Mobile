@@ -2,6 +2,7 @@
  * Uses bounded chunks and the native ZIP path/size validation; no Android
  * broad-storage permission or content-URI filesystem assumptions required.
  */
+import { downloadFile, giveFile } from "./giveFile";
 import { invoke } from "./tauriApi";
 import { isNativeApp, isWebApp } from "./runtime";
 import { webExportZip, webImportZip } from "../web/client";
@@ -111,21 +112,6 @@ export async function exportBrowserProjectZip(projectPath: string): Promise<{ pa
   return result;
 }
 
-function downloadBlob(blob: Blob, name: string) {
-  const url = URL.createObjectURL(blob);
-  try {
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = name;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-  } finally {
-    // Allow browsers that enqueue the download after a click to resolve it.
-    setTimeout(() => URL.revokeObjectURL(url), 60_000);
-  }
-}
-
 type ProjectArchiveExport = { export_id: string; size: number };
 
 /** Export all project files without altering the app-private project.
@@ -144,9 +130,8 @@ export async function exportProjectZip(
   if (isWebApp) {
     // Exports snapshot the project, so they wait their turn behind any save.
     const zip = await serializeProjectOperation(projectPath, () => webExportZip(projectPath, playtest));
-    downloadBlob(zip, name);
     onProgress?.(100);
-    return "requested";
+    return giveFile(zip, name);
   }
   const exported = playtest === undefined
     ? await invoke<ProjectArchiveExport>("begin_project_archive_export", { projectPath })
@@ -201,7 +186,7 @@ export async function exportProjectZip(
         throw error;
       }
     } else {
-      downloadBlob(blob, name);
+      downloadFile(blob, name);
     }
     // A browser share/download request is not a verified destination write.
     onProgress?.(100);

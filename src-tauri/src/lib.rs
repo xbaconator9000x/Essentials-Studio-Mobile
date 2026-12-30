@@ -21,6 +21,7 @@ pub fn run() {
             discard_failed_project_import,
             list_stored_projects,
             delete_stored_project,
+            open_update_download,
             list_assets,
             rename_asset,
             read_battle_animations,

@@ -38,6 +38,17 @@ jobs:
         env:
           WEBAPP_EVIDENCE_DIR: ${{ runner.temp }}/web-app-evidence
         run: node scripts/webapp-smoke.mjs tests/fixtures/web-project.zip
+      - name: Update to a newer version in Chrome
+        env:
+          WEBAPP_EVIDENCE_DIR: ${{ runner.temp }}/web-app-evidence
+        run: node scripts/webapp-update-smoke.mjs tests/fixtures/web-project.zip
+      - name: The same in Safari's engine, at iPhone size
+        env:
+          SMOKE_BROWSER: webkit
+        run: |
+          npx playwright-core install --with-deps webkit
+          node scripts/webapp-smoke.mjs tests/fixtures/web-project.zip
+          node scripts/webapp-update-smoke.mjs tests/fixtures/web-project.zip
       - name: Keep the screenshots
         if: always()
         uses: actions/upload-artifact@v4

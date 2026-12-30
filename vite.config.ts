@@ -38,7 +38,10 @@ export default defineConfig(({ mode, command }) => {
     base: web ? process.env.WEB_BASE ?? "/" : "/",
     plugins: [react(), ...(web && command === "build" ? [webApp("dist-web")] : [])],
     publicDir: web ? "web-public" : "public",
-    define: web ? { "import.meta.env.VITE_WEB_APP": JSON.stringify("1") } : {},
+    define: {
+      "import.meta.env.VITE_APP_VERSION": JSON.stringify(JSON.parse(readFileSync("src-tauri/tauri.conf.json", "utf8")).version),
+      ...(web ? { "import.meta.env.VITE_WEB_APP": JSON.stringify("1") } : {}),
+    },
     worker: { format: "es" as const },
     build: {
       target: web ? "es2022" : "chrome74",

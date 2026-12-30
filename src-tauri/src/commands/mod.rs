@@ -4,6 +4,7 @@ pub mod audio;
 #[path = "audio_android.rs"]
 pub mod audio;
 pub mod android_document;
+pub mod app_update;
 pub mod assets;
 pub mod battle_animations;
 pub mod database;
@@ -19,6 +20,7 @@ pub mod scripts;
 pub mod util;
 
 pub use android_document::*;
+pub use app_update::*;
 pub use assets::*;
 pub use battle_animations::*;
 pub use audio::*;

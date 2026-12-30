@@ -1,0 +1,36 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+vi.mock("../src/services/runtime", () => ({ isWebApp: true, isNativeApp: () => false }));
+import { SaveFileSheet } from "../src/components/shared/SaveFileSheet";
+import { newerRelease } from "../src/services/appUpdate";
+import { giveFile } from "../src/services/giveFile";
+
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+
+const release = (tag: string, more = {}) => ({ tag_name: tag, draft: false, assets: [{ name: `a-${tag}.apk`,
+  browser_download_url: `https://github.com/xbaconator9000x/Essentials-Studio-Mobile/releases/download/${tag}/a-${tag}.apk` }], ...more });
+
+it("finds the newest release there is an app for", () => {
+  const all = [release("v0.4.0"), release("v0.10.0"), release("v0.11.0", { assets: [] }), release("v0.12.0", { draft: true }), release("nightly"),
+    release("v9.0.0", { assets: [{ name: "a.apk", browser_download_url: "https://example.com/a.apk" }] })];
+  expect(newerRelease(all, "0.3.0")).toMatchObject({ version: "0.10.0", download: expect.stringContaining("v0.10.0.apk") });
+  expect(newerRelease(all, "0.10.0")).toBeNull();
+  expect(newerRelease([], "0.3.0")).toBeNull();
+});
+
+it("asks for a tap on an iPhone, then opens the share sheet", async () => {
+  const share = vi.fn(async (_: { files: File[] }) => {}).mockRejectedValueOnce(new DOMException("closed", "AbortError"));
+  vi.stubGlobal("navigator", { userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X)", canShare: () => true, share });
+  render(<SaveFileSheet />);
+  const given = giveFile(new Blob(["x"], { type: "application/zip" }), "Opal.zip");
+  await screen.findByText("Opal.zip");
+  expect(share).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByText("Save or send"));
+  await waitFor(() => expect(share).toHaveBeenCalledTimes(1));
+  // Closed without choosing, so it is still here to try again.
+  fireEvent.click(await screen.findByText("Save or send"));
+  expect(await given).toBe("requested");
+  expect(share.mock.calls[1][0].files[0].name).toBe("Opal.zip");
+  await waitFor(() => expect(screen.queryByText("Opal.zip")).toBeNull());
+});

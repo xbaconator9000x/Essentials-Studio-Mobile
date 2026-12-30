@@ -1,0 +1,7 @@
+.app-update-notice, .app-update-check { display: flex; align-items: center; justify-content: space-between; gap: 12px; box-sizing: border-box; max-width: 480px; min-height: 56px; color: var(--color-text); text-align: left; }
+.app-update-notice { padding: 10px 10px 10px 14px; border: 1px solid var(--color-accent); border-radius: 14px; background: var(--color-blue-bg); }
+.app-update-notice > span, .app-update-check > span { min-width: 0; font-size: 16px; }
+.app-update-notice small, .app-update-check small { display: block; margin-top: 2px; color: var(--color-subtext1); font-size: 13px; }
+.app-update-notice button, .app-update-check button { flex: 0 0 auto; min-height: 44px; padding: 0 16px; border: 1px solid var(--color-surface1); border-radius: 12px; background: var(--color-card); color: inherit; font: inherit; font-size: 15px; cursor: pointer; }
+.app-update-notice button { border-color: transparent; background: var(--color-accent); color: #fff; font-weight: 600; }
+.app-update-notice button:disabled, .app-update-check button:disabled { opacity: 0.55; }
