@@ -12,11 +12,9 @@
 
 </div>
 
-G'day, I'm Wade. This is my editor for Pokémon Essentials games. It started as doranteseduardo's desktop editor, and I've been turning it into something you can use on a phone.
+Essentials Studio Mobile is my phone version of [Essentials Studio](https://github.com/doranteseduardo/rmxp-editor), a desktop editor for Pokémon Essentials games by doranteseduardo.
 
-RPG Maker XP only runs on Windows. This opens the same projects on Android, or in your browser, and lets you edit pretty much everything: maps, events, scripts, Pokémon, trainers, items, text, art and sound. It saves to the same files RPG Maker XP uses, so you can swap between the two whenever you want.
-
-It's free and open source.
+RPG Maker XP only runs on Windows, so if you're away from your PC you can't really work on your game. This opens the same project on Android or in a web browser, and you can edit pretty much all of it there: maps, events, scripts, Pokémon, trainers, items, text, art and sound. It saves to the same files that RPG Maker XP uses, so you can go back and forth between the two.
 
 | Home | Map | Sprite workshop | New Pokémon |
 |---|---|---|---|
@@ -24,74 +22,73 @@ It's free and open source.
 
 ## Get it
 
-> **It's still a preview, so keep a backup of your project.**
+This is still a preview, so please keep a backup of your project.
 
 ### Android
 
-Grab the APK from the [releases page](https://github.com/xbaconator9000x/Essentials-Studio-Mobile/releases). You need Android 8.0 or newer on a 64-bit ARM phone, which is nearly all of them.
+The APK is on the [releases page](https://github.com/xbaconator9000x/Essentials-Studio-Mobile/releases). You need Android 8.0 or newer and a 64-bit ARM phone, which is nearly all of them.
 
-The app tells you when there's a new version. It installs over the top and keeps your projects. The only exception is v0.1.0: export your projects first, because you have to uninstall that one and it takes them with it.
+From v0.4.0 the app will tell you when there's a new version. Updates install over the top and keep your projects. If you're still on v0.1.0, export your projects before you update, because that one has to be uninstalled first and your projects go with it.
 
 ### Web app
 
-**[Open it here](https://xbaconator9000x.github.io/Essentials-Studio-Mobile/).** It's the same editor, nothing to install, and it works offline once it's loaded. Your projects stay in your browser and never get uploaded. Clearing your browser data deletes them though, so export often.
+[Open it here](https://xbaconator9000x.github.io/Essentials-Studio-Mobile/). It's the same editor with nothing to install, and it works offline once it has loaded. Your projects stay in your browser and don't get uploaded anywhere. That also means clearing your browser data will delete them, so export often.
 
 ### iPhone and iPad
 
-Open the web app in Safari, tap Share, then **Add to Home Screen**, and use it from there. Do that before you import anything, because Safari and the Home Screen app keep separate copies. I haven't tried it on a real iPhone yet, so let me know how you go.
+Open the web app in Safari, tap Share, then Add to Home Screen, and use it from there. Do this before you import a project, because Safari and the Home Screen version keep separate copies. It hasn't been tried on a real iPhone yet, so if you give it a go, let me know whether it works.
 
 ### Getting started
 
-1. Zip your project folder, the one with `Game.rxproj` in it.
-2. Import the ZIP and edit away.
+1. Zip your project folder (the one with `Game.rxproj` in it).
+2. Import the ZIP and make your changes.
 3. Export a new ZIP when you're done.
 
-Your original ZIP is never changed.
+Your original ZIP never gets changed.
 
 ### Which versions of Essentials work
 
-I build it for v22 and v21.1. v20.1 projects work in testing too. With v19 you can edit maps and events and play the game, but the game data editors won't open. Anything older isn't supported.
+It's built for v22 and v21.1. v20.1 projects have worked in testing too. For v19 you can edit maps and events and play the game, but the game data editors won't open. Anything older than that isn't supported.
 
-## What you can do with it
+## What it can do
 
 ### Maps
 
-- **Map editor.** Paint across all three layers with a pencil, rectangle, fill or eraser. Autotiles join up by themselves, and there's undo, zoom and a grid.
-- **World view.** See every connected map in its place on one screen. Drag a map until it meets another and the connection is made for you. It also points out connections that are broken.
-- **Stamps.** Put down a tree, a house or any piece of a map in one tap. The app finds pieces that repeat on your maps, and you can save your own.
-- **Town map.** Tap a square and say what's there, where Fly lands, and what's worth seeing. Drag to name a whole route. With v22, region pictures can be any size.
+The map editor has all three layers, autotiles, and the usual pencil, rectangle, fill and eraser. If you use the same trees or houses a lot, you can save them as stamps and put the whole thing down in one tap. It'll also pick out pieces that repeat on your maps by itself.
 
-### Events and story
+World view puts all of your connected maps on one screen. Drag a map until its edge meets another and it writes the connection for you, rather than you having to work out the offsets. The town map can be edited as well, including where Fly takes you.
 
-- **Ready-made events.** Tap a tile, pick a person, trainer, door, item, shop, nurse, sign or gift Pokémon, and fill in a short form. You get an ordinary event that you can change however you like.
-- **Event editor.** Every RPG Maker XP command, in categories you can search, plus a Pokémon Essentials category for things like wild battles, gifts and badge checks.
-- **Recipes and snippets.** Ready-made pieces to drop into an event, like a trade, a move tutor or someone who wants an item. You can save parts of your own events to use again or share.
-- **Game text.** Every line the player reads, on one screen. Search it, change it, find and replace, or export it as a spreadsheet to translate and bring back in.
+### Events
+
+You can make a normal event with any RPG Maker XP command, but for the common ones you don't have to. Tap a tile, choose what you want (a trainer, item, door, shop, nurse, gift Pokémon and so on), fill in a short form, and it writes the event. It's an ordinary event after that, so you can still open it up and change it.
+
+There are also recipes for smaller things to drop into an event, like a trade or a move tutor, and you can save parts of your own events to use again.
 
 ### Pokémon, trainers and game data
 
-- **New Pokémon.** Start from one picture. The app cuts out a plain background, sizes it for battle, and makes the back, shinies and icon until you add your own.
-- **New trainers.** Their name, look and team, start to finish. The team builder shows which moves each Pokémon would know and what the team is weak to.
-- **Game data.** Pokémon and forms, moves, items, types, trainers, encounters and map settings, without editing PBS files by hand.
-- **Battle animations (v22).** Watch any move's animation. Copy one for your own move, then change its colours, speed, pictures, sizes, timing and sounds. It isn't a full timeline editor.
+To make a new Pokémon you only need one picture. It removes the background if it's a plain colour, sizes it for battle, and makes the back, shinies and icon from it. Those are just there to get you going, so swap in your own when you have them.
 
-### Art and sound
+Trainers can be made from start to finish, including their sprites and team. The team builder shows which moves each Pokémon would know at that level and what the team is weak to.
 
-- **Sprite workshop.** Draw or edit any picture in the game, with layers, shading, mirrored drawing and a picture to trace. You can preview it in battle, in the party or walking around. There are colour limits for GBA and DS style sprites if you want them.
-- **Art and sound.** Look through every picture and sound in the game, and add, replace or delete them.
+Moves, abilities, items, types, encounters and the rest of the PBS files have their own editors, so you don't have to do it all in a text file. If your project is on v22, you can also watch its battle animations and copy one for your own move, then change the colours, speed, size, timing and sounds. It's not a full timeline editor though.
 
-### Testing and staying safe
+### Art, sound and text
 
-- **Play the game.** Start the real game from the title screen or any tile, with the party, items and badges you choose. It plays a copy, so it can't mess up your project. If the game throws an error, the editor shows it to you. Android uses [JoiPlay](https://joiplay.cyou), Windows uses `Game.exe`, and anywhere else you get the copy as a ZIP.
-- **Walk test.** Walk around your maps without leaving the app. Doors, ledges, messages, switches and wild encounters work. Battles and menus don't, and it never changes your project.
-- **Save points.** Copies of your maps, events, game data, scripts and plugins that you can go back to.
-- **Check.** Looks through your project for problems, like doors to maps that don't exist.
-- **Plugins.** Install, update, turn off or remove Essentials plugins. It shows you which files a plugin changes before you say yes.
+The sprite workshop can draw or edit any picture in the game. It has layers, shading, and a picture to trace, and you can see how a sprite looks in battle or walking around before you save it. If you want your sprites to match GBA or DS style, there are colour limits for both.
 
-### Scripts and the database
+You can also go through all of the pictures and sounds in the game, and add, replace or delete them. Game text puts every line the player reads on one screen, which helps with fixing typos. It can go out as a spreadsheet and come back in if you're translating.
 
-- **Scripts.** Ruby highlighting, and search across every script at once.
-- **Database.** All 13 RPG Maker XP tabs, including common events and tilesets.
+### Testing your game
+
+Play the game runs the actual game, either from the title screen or from a tile you choose, with whatever party, items and badges you want. It uses a copy, so nothing you do in there can affect your project. On Android it needs [JoiPlay](https://joiplay.cyou), on Windows it uses `Game.exe`, and in the web app you get the copy as a ZIP.
+
+Walk test is quicker. It lets you walk around your maps inside the editor, with doors, ledges, messages and switches all working. It doesn't do battles or menus.
+
+Check goes through your project looking for problems, like a door that leads to a map that doesn't exist. Save points let you go back if you break something.
+
+### Everything else
+
+There's a script editor with search across all of your scripts, all 13 of the RPG Maker XP database tabs, and a plugin manager that shows you which files a plugin will change before you install it.
 
 ## On a computer
 
@@ -101,7 +98,7 @@ I build it for v22 and v21.1. v20.1 projects work in testing too. With v19 you c
 |---|---|
 | ![Pokémon panel](docs/pbs_editor_pokemon.png) | ![Event editor with the Pokémon Essentials commands](docs/event_editor_pe.png) |
 
-There's no desktop download yet. The easiest way is to use the [web app](https://xbaconator9000x.github.io/Essentials-Studio-Mobile/), or you can build it yourself (see below).
+There's no desktop download yet, so use the [web app](https://xbaconator9000x.github.io/Essentials-Studio-Mobile/) for now, or build it yourself (instructions are further down).
 
 <details>
 <summary>Keyboard shortcuts</summary>
@@ -121,21 +118,21 @@ There's no desktop download yet. The easiest way is to use the [web app](https:/
 
 </details>
 
-## What's been tested, and what hasn't
+## What's been tested and what hasn't
 
-Every change gets tested automatically: import a project, edit it, save, export, then check that anything nobody touched comes out exactly the same. The main screens also run on an Android emulator. Events, recipes, game data, new Pokémon, new trainers, town maps and battle animations have been run in the real game engine as well.
+Every change goes through automatic tests. They import a project, edit it, save, export it, and check that everything else in the project comes out exactly the same as it went in. The main screens get run on an Android emulator too, and the things it makes (events, Pokémon, trainers, town maps, battle animations) have been loaded in the real game engine.
 
-These haven't been tested yet:
+What hasn't been tested yet:
 
 - Playing through JoiPlay on a real phone
 - `Game.exe` on Windows
-- A real iPhone or iPad (Safari's engine passes the same tests as Chrome)
+- A real iPhone or iPad (it passes the same tests in Safari's engine, but that's not the same thing)
 - Firefox
 - Big projects with a lot of plugins
 
-If you try any of those, or something breaks, [let me know](https://github.com/xbaconator9000x/Essentials-Studio-Mobile/issues).
+If you try any of these, or something breaks, please [open an issue](https://github.com/xbaconator9000x/Essentials-Studio-Mobile/issues) and tell me what happened.
 
-Next up is a proper desktop download. What changed in each version is on the [releases page](https://github.com/xbaconator9000x/Essentials-Studio-Mobile/releases).
+A desktop download is next on the list. The [releases page](https://github.com/xbaconator9000x/Essentials-Studio-Mobile/releases) has the changes for each version.
 
 ## Building it yourself
 
@@ -166,7 +163,7 @@ npm run preview:webapp  # opens it at http://localhost:5173
 
 ### How it works
 
-The screens are React and TypeScript, the file handling is Rust, and [Tauri v2](https://v2.tauri.app/) holds them together. The web app runs the same Rust code, compiled to WebAssembly.
+The screens are React and TypeScript, and Rust does the file handling, with [Tauri v2](https://v2.tauri.app/) connecting the two. The web app uses the same Rust code compiled to WebAssembly.
 
 ```
 src/                 screens and editors
@@ -186,7 +183,7 @@ It reads and writes two kinds of file:
 
 ## Licence and credits
 
-This is built on [Essentials Studio](https://github.com/doranteseduardo/rmxp-editor) by [doranteseduardo](https://github.com/doranteseduardo), who made the original desktop editor and lists it under the MIT licence. My changes are under MIT too.
+I'm Wade ([xbaconator9000x](https://github.com/xbaconator9000x)). This is built on [Essentials Studio](https://github.com/doranteseduardo/rmxp-editor) by [doranteseduardo](https://github.com/doranteseduardo), who made the original desktop editor and lists it under the MIT licence. My changes are under MIT too.
 
 Pokémon Essentials is by Maruno and its contributors. No game files or Pokémon art come with this app.
 
