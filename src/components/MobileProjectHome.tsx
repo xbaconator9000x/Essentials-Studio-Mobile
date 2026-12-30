@@ -1,5 +1,6 @@
 import { MapThumbnailImage } from "./MapTree/MapThumbnailImage";
 import type { MapThumbnailStore } from "../services/mapThumbnails";
+import { UpdateNotice } from "./shared/AppUpdate";
 import "./MobileProjectHome.css";
 
 interface Props {
@@ -45,6 +46,7 @@ export function MobileProjectHome({
   const helpers = [["Find", onFind], ["Check", onCheck], ...(onSavePoints ? [["Save points", onSavePoints]] as const : [])] as const;
   return (
     <div className="project-home">
+      <UpdateNotice />
       {currentMapId !== null && (
         <button type="button" className="project-home-continue" disabled={busy}
           aria-label={`Continue editing map ${currentMapId}`} onClick={onContinue}>

@@ -1,0 +1,6 @@
+/* Files are saved from every screen, so this goes over all of them. */
+.save-file .bottom-sheet-overlay { z-index: 1600; }
+.save-file-body { display: grid; gap: 12px; color: var(--color-text); font-size: 15px; }
+.save-file-body p { margin: 0; overflow-wrap: anywhere; }
+.save-file-body button { min-height: 48px; border: 1px solid var(--color-surface1); border-radius: 12px; background: var(--color-card); color: inherit; font: inherit; font-size: 16px; }
+.save-file-body .is-main { border-color: transparent; background: var(--color-accent); color: #fff; font-weight: 600; }

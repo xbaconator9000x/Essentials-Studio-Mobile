@@ -1,3 +1,4 @@
+import { giveFile } from "./giveFile";
 import { save } from "@tauri-apps/plugin-dialog";
 import { invoke } from "./tauriApi";
 import { isWebApp } from "./runtime";
@@ -29,10 +30,6 @@ export async function exportSpritePng(
       await invoke("discard_staged_export", { exportId: staged.export_id }).catch(() => {});
     }
   }
-  const link = document.createElement("a");
-  link.href = imageData;
-  link.download = filename;
-  document.body.appendChild(link);
-  try { link.click(); } finally { link.remove(); }
-  return "requested";
+  const bytes = Uint8Array.from(atob(imageData.slice(imageData.indexOf(",") + 1)), (letter) => letter.charCodeAt(0));
+  return giveFile(new Blob([bytes], { type: "image/png" }), filename);
 }

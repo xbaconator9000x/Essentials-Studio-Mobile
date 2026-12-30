@@ -138,6 +138,8 @@ npm run tauri android build -- --apk --debug --target aarch64
 
 The same editor in a browser: **[open it here](https://xbaconator9000x.github.io/Essentials-Studio-Mobile/)**. Import a project ZIP, edit it, export a ZIP. Projects stay in the browser and are never uploaded, and it keeps working offline. Clearing your browser data deletes them, so export often.
 
+On an iPhone or iPad, open it in Safari, tap Share, then **Add to Home Screen**, and use it from there. Add it before you import a project, because Safari and the Home Screen app keep separate copies.
+
 To run it yourself:
 
 ```bash
@@ -188,7 +190,7 @@ tests/               unit, screen and browser tests
 
 Every change is tested automatically: importing a project, editing it, saving, exporting, and checking that files nobody touched come out exactly the same. The main screens are also run on an Android emulator. Ready-made events, recipes, game data edits, new Pokémon, new trainers, town maps and battle animations have been run in the real game engine, mostly on v20.1, v21.1 and v22.
 
-Not tested yet: handing over to JoiPlay on a real phone, `Game.exe` on Windows, Safari and Firefox, and big projects with a lot of plugins. If you try any of those, [let me know how it goes](https://github.com/xbaconator9000x/Essentials-Studio-Mobile/issues).
+Not tested yet: handing over to JoiPlay on a real phone, `Game.exe` on Windows, a real iPhone or iPad (Safari's engine passes the same tests as Chrome), Firefox, and big projects with a lot of plugins. If you try any of those, [let me know how it goes](https://github.com/xbaconator9000x/Essentials-Studio-Mobile/issues).
 
 ## What's next
 

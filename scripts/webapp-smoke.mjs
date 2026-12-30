@@ -9,7 +9,7 @@ import { execFileSync, spawn } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { chromium } from "playwright-core";
+import { launch } from "./smoke-browser.mjs";
 
 const zip = resolve(process.argv[2] ?? "");
 const port = 4179;
@@ -17,8 +17,6 @@ const url = `http://127.0.0.1:${port}${process.env.WEB_BASE ?? "/"}`;
 const temporary = mkdtempSync(join(tmpdir(), "webapp-smoke-"));
 const evidence = process.env.WEBAPP_EVIDENCE_DIR ?? temporary;
 mkdirSync(evidence, { recursive: true });
-const chrome = process.env.CHROME_PATH ?? execFileSync("sh", ["-c",
-  "command -v google-chrome || command -v google-chrome-stable || command -v chromium"], { encoding: "utf8" }).trim();
 
 const compare = `
 import json, sys, zipfile
@@ -49,11 +47,8 @@ try {
     if (server.exitCode !== null || tries > 100) throw new Error("The web app did not start");
     await new Promise((done) => setTimeout(done, 100));
   }
-  context = await chromium.launchPersistentContext(join(temporary, "profile"), {
-    executablePath: chrome, headless: true, args: ["--no-sandbox"], viewport: { width: 393, height: 852 },
-    hasTouch: true, isMobile: true, acceptDownloads: true,
-  });
-  const page = context.pages()[0];
+  context = await launch(join(temporary, "profile"));
+  const page = context.pages()[0] ?? await context.newPage();
   page.setDefaultTimeout(20_000);
   const errors = [];
   page.on("pageerror", (error) => errors.push(String(error)));

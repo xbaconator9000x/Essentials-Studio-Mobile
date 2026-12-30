@@ -47,6 +47,7 @@ import {
 import { installEditorBackHandler } from "./services/editorBackNavigation";
 import { hasBackHandler, runBackHandler } from "./services/backStack";
 import { ErrorBoundary } from "./components/shared/ErrorBoundary";
+import { UpdateNotice } from "./components/shared/AppUpdate";
 import { MobileProjectHome } from "./components/MobileProjectHome";
 import { MapThumbnailStore } from "./services/mapThumbnails";
 import { describeUnsaved } from "./services/unsavedSummary";
@@ -1271,6 +1272,7 @@ function AppContent() {
               <h1>Essentials Studio</h1>
               <p>Edit Pokémon Essentials projects{canOpenProjectFolder ? "" : isWebApp ? " in your browser" : " on your phone"}: maps, events and sprites.</p>
             </header>
+            <UpdateNotice />
             {isBrowserDev ? (
               <p role="status" className="app-welcome-card">Browser ZIP import runs when launching the editor. Restart with <code>npm run dev:web -- /absolute/path/project.zip</code> to create a new safe working copy.</p>
             ) : (
@@ -1441,6 +1443,7 @@ function AppContent() {
         </div>
       </div>
 
+      {!mobileLayout && <UpdateNotice />}
       {mobileLayout ? (
         <MobileOperationFeedback
           progress={archiveProgress === null ? null

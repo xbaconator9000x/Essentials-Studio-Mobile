@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { START_EDITING_PREFERENCE, readBooleanPanelPreference, writeBooleanPanelPreference } from "../services/panelPreferences";
 import { readTheme, saveTheme, type ThemeChoice } from "../services/theme";
+import { UpdateSettings } from "./shared/AppUpdate";
 import { isWebApp } from "../services/runtime";
 import "./MobileSettings.css";
 
@@ -37,6 +38,7 @@ export function MobileSettings({ projectName, appCopy }: { projectName: string; 
         <p>You are editing a copy of {projectName} kept inside {isWebApp ? "this browser" : "this app"}. Export a ZIP to get your changes out, and keep
           your original ZIP somewhere safe. {isWebApp ? "Clearing this site's data" : "Uninstalling the app"} deletes its copies.</p>
       </>}
+      <UpdateSettings />
       <h2>About</h2>
       <p>Essentials Studio Mobile is an early build. Test exported projects in RPG Maker XP before you rely on them.</p>
     </section>
