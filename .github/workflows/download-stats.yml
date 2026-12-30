@@ -1,0 +1,42 @@
+name: Count downloads
+
+# Once a day, writes how often each release was downloaded to the "stats" branch.
+# Nothing in the app reports to this. The counts come from GitHub.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 14 * * *'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: download-stats
+
+jobs:
+  count:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Count and keep
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" > "$RUNNER_TEMP/releases.json"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git fetch --depth=1 origin stats; then
+            git worktree add -B stats "$RUNNER_TEMP/stats" FETCH_HEAD
+          else
+            git worktree add --detach --no-checkout "$RUNNER_TEMP/stats"
+            git -C "$RUNNER_TEMP/stats" checkout --orphan stats
+            git -C "$RUNNER_TEMP/stats" rm -rf --cached --quiet . || true
+          fi
+          node scripts/download-stats.mjs "$RUNNER_TEMP/releases.json" "$RUNNER_TEMP/stats"
+          cd "$RUNNER_TEMP/stats"
+          git add downloads.csv README.md
+          git diff --cached --quiet && exit 0
+          git commit -m "Downloads on $(date -u +%F)"
+          git push origin HEAD:refs/heads/stats

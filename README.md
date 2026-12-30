@@ -5,6 +5,7 @@
 **Make a Pokémon Essentials game on your phone.**
 
 [![Release](https://img.shields.io/github/v/release/xbaconator9000x/Essentials-Studio-Mobile?include_prereleases&style=flat-square&label=release)](https://github.com/xbaconator9000x/Essentials-Studio-Mobile/releases)
+[![Downloads](https://img.shields.io/github/downloads/xbaconator9000x/Essentials-Studio-Mobile/total?style=flat-square&label=downloads)](https://github.com/xbaconator9000x/Essentials-Studio-Mobile/tree/stats)
 [![Android](https://img.shields.io/badge/Android-8.0+-3DDC84?style=flat-square&logo=android&logoColor=white)](#android)
 [![Web app](https://img.shields.io/badge/web_app-open_it-F59E0B?style=flat-square)](https://xbaconator9000x.github.io/Essentials-Studio-Mobile/)
 [![Essentials](https://img.shields.io/badge/Pokémon_Essentials-v21.1_and_v22-1E66F5?style=flat-square)](#which-versions-of-essentials-work)
@@ -84,6 +85,8 @@ Play the game runs the actual game, either from the title screen or from a tile 
 
 Walk test is quicker. It lets you walk around your maps inside the editor, with doors, ledges, messages and switches all working. It doesn't do battles or menus.
 
+The to-do list is for keeping track of what your game still needs. You can link a task to a map and tap it to go straight there. It's saved as a text file in your project, so it comes along when you export and you can open it on your PC.
+
 Check goes through your project looking for problems, like a door that leads to a map that doesn't exist. Save points let you go back if you break something.
 
 ### Everything else
@@ -130,9 +133,9 @@ What hasn't been tested yet:
 - Firefox
 - Big projects with a lot of plugins
 
-If you try any of these, or something breaks, please [open an issue](https://github.com/xbaconator9000x/Essentials-Studio-Mobile/issues) and tell me what happened.
+If you try any of these, or something breaks, please [open an issue](https://github.com/xbaconator9000x/Essentials-Studio-Mobile/issues/new/choose) and tell me what happened. You can also do it from Settings in the app, which fills in your version and phone for you.
 
-A desktop download is next on the list. The [releases page](https://github.com/xbaconator9000x/Essentials-Studio-Mobile/releases) has the changes for each version.
+What's done and what's coming up is on the [progress page](PROGRESS.md). The [releases page](https://github.com/xbaconator9000x/Essentials-Studio-Mobile/releases) has the changes for each version.
 
 ## Building it yourself
 

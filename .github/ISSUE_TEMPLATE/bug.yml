@@ -1,0 +1,36 @@
+name: Something isn't working
+description: Tell me what went wrong and I'll look into it.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Include what you expected it to do instead. A screenshot or screen recording helps a lot, and you can add them here.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How do I make it happen?
+      description: What you tapped, in order, if you can remember.
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      description: It's in Settings.
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Phone or browser
+      placeholder: Pixel 8, Android 16
+  - type: input
+    id: essentials
+    attributes:
+      label: Essentials version
+      placeholder: v21.1
+  - type: markdown
+    attributes:
+      value: Issues are public, so please don't attach your whole project unless you're happy for anyone to download it.

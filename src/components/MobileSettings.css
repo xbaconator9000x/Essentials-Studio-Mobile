@@ -10,3 +10,5 @@
 .settings-switch { display: flex; align-items: center; justify-content: space-between; gap: 16px; max-width: 480px; min-height: 56px; font-size: 16px; }
 .settings-switch small { display: block; color: var(--color-subtext0); font-size: 13px; }
 .settings-switch input { flex: 0 0 auto; width: 24px; height: 24px; accent-color: var(--color-accent); }
+.settings-report { display: flex; flex-wrap: wrap; gap: 8px; max-width: 480px; }
+.settings-report button { flex: 1 1 auto; min-height: 48px; padding: 0 16px; border: 1px solid var(--color-surface1); border-radius: 12px; background: var(--color-card); color: var(--color-text); font: inherit; font-size: 15px; cursor: pointer; }

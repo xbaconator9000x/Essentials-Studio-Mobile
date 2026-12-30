@@ -75,6 +75,8 @@ import { GameText } from "./components/GameText/GameText";
 import { Assets } from "./components/Assets/Assets";
 import { Playtest } from "./components/Playtest/Playtest";
 import { Plugins } from "./components/Plugins/Plugins";
+import { TodoList } from "./components/TodoList/TodoList";
+import { openReport } from "./services/report";
 import { SavePoints } from "./components/SavePoints/SavePoints";
 import { canKeepSavePoints, keepSavePoint, restoreSavePoint, type SavePoint } from "./services/savePoints";
 import { WorldView } from "./components/WorldView/WorldView";
@@ -898,6 +900,7 @@ function AppContent() {
   const [showSavePoints, setShowSavePoints] = useState(false);
   const [showPlugins, setShowPlugins] = useState(false);
   const [showGameText, setShowGameText] = useState(false);
+  const [showTodo, setShowTodo] = useState(false);
   const [showAssets, setShowAssets] = useState(false);
   const [playtest, setPlaytest] = useState<{ from: { mapId: number; x: number; y: number } | null } | null>(null);
   // Goes up when the project's files were replaced under the open editors.
@@ -1398,12 +1401,22 @@ function AppContent() {
               Game text
             </button>
           )}
+          {canKeepSavePoints() && (
+            <button className="app-titlebar-btn" onClick={() => setShowTodo(true)} disabled={loading || saving}>
+              To-do
+            </button>
+          )}
           <button className="app-titlebar-btn" onClick={() => setToolsTab("find")} disabled={loading || saving}>
             Find
           </button>
           <button className="app-titlebar-btn" onClick={() => setToolsTab("check")} disabled={loading || saving}>
             Check
           </button>
+          {isWebApp && (
+            <button className="app-titlebar-btn" onClick={() => void openReport("bug")}>
+              Report a problem
+            </button>
+          )}
           <button className="app-titlebar-btn" onClick={() => void handleExportProjectZip()} disabled={loading || saving}>
             {dirtyCount > 0 ? "Save & Export ZIP..." : "Export ZIP..."}
           </button>
@@ -1510,6 +1523,7 @@ function AppContent() {
               onPlugins={canKeepSavePoints() ? () => setShowPlugins(true) : undefined}
               onGameText={canKeepSavePoints() ? () => setShowGameText(true) : undefined}
               onAssets={canKeepSavePoints() ? () => setShowAssets(true) : undefined}
+              onTodo={canKeepSavePoints() ? () => setShowTodo(true) : undefined}
               onSave={() => void handleSaveAll()}
               onOpenPbs={() => openPbs()}
               onOpenDatabase={() => openDatabase()}
@@ -1584,7 +1598,7 @@ function AppContent() {
             return next;
           })}
           graphicsRevision={graphicsRevision}
-          shortcutsDisabled={Boolean(mobileLayout && !mobileEditEnabled || editingEvent || walking || making || showWorld || showSavePoints || showPlugins || showGameText || showAssets || showSprites || playtest !== null || showDatabase || showScripts || showPbs || propsMapId !== null || createMapParentId !== null || loading || saving)}
+          shortcutsDisabled={Boolean(mobileLayout && !mobileEditEnabled || editingEvent || walking || making || showWorld || showSavePoints || showPlugins || showGameText || showTodo || showAssets || showSprites || playtest !== null || showDatabase || showScripts || showPbs || propsMapId !== null || createMapParentId !== null || loading || saving)}
           onWalkTest={(x, y) => { if (currentMapId !== null) setWalking({ mapId: currentMapId, x, y }); }}
           onMapDirty={handleMapDirty}
           onOpenEvent={mobileLayout && !mobileEditEnabled ? undefined : handleOpenEvent}
@@ -1761,6 +1775,13 @@ function AppContent() {
               setGraphicsRevision((revision) => revision + 1);
               void buildPbsIndex(project.path).then(setPbsIndex, () => {});
             }} />
+        </ErrorBoundary>
+      )}
+
+      {showTodo && (
+        <ErrorBoundary name="The to-do list" onClose={() => setShowTodo(false)}>
+          <TodoList projectPath={project.path} mapInfos={project.map_infos} onClose={() => setShowTodo(false)}
+            onOpenMap={(id) => { setShowTodo(false); void handleSelectMap(id, false, mobileLayout); }} />
         </ErrorBoundary>
       )}
 

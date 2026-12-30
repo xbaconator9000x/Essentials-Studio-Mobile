@@ -2,6 +2,7 @@ import { useState } from "react";
 import { START_EDITING_PREFERENCE, readBooleanPanelPreference, writeBooleanPanelPreference } from "../services/panelPreferences";
 import { readTheme, saveTheme, type ThemeChoice } from "../services/theme";
 import { UpdateSettings } from "./shared/AppUpdate";
+import { openReport } from "../services/report";
 import { isWebApp } from "../services/runtime";
 import "./MobileSettings.css";
 
@@ -14,6 +15,8 @@ const THEMES: { choice: ThemeChoice; label: string }[] = [
 /** `appCopy` is true when the project was imported from a ZIP rather than opened in place. */
 export function MobileSettings({ projectName, appCopy }: { projectName: string; appCopy: boolean }) {
   const [theme, setTheme] = useState(readTheme);
+  const [reportError, setReportError] = useState<string | null>(null);
+  const report = (kind: "bug" | "idea") => { setReportError(null); openReport(kind).catch((cause) => setReportError(String(cause))); };
   const [startEditing, setStartEditing] = useState(() => readBooleanPanelPreference(START_EDITING_PREFERENCE) ?? false);
   return (
     <section className="app-mobile-settings" aria-label="Settings">
@@ -39,6 +42,12 @@ export function MobileSettings({ projectName, appCopy }: { projectName: string; 
           your original ZIP somewhere safe. {isWebApp ? "Clearing this site's data" : "Uninstalling the app"} deletes its copies.</p>
       </>}
       <UpdateSettings />
+      <h2>Problems and ideas</h2>
+      <div className="settings-report">
+        <button type="button" onClick={() => report("bug")}>Report a problem</button>
+        <button type="button" onClick={() => report("idea")}>Suggest an idea</button>
+      </div>
+      <p>{reportError ?? "This opens a form on GitHub, where you need a free account. Nothing is sent until you send it there, and everyone can read it."}</p>
       <h2>About</h2>
       <p>Essentials Studio Mobile is an early build. Test exported projects in RPG Maker XP before you rely on them.</p>
     </section>
