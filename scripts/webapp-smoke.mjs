@@ -147,7 +147,8 @@ try {
   await page.getByText("1 line saved.").waitFor({ timeout: 30_000 });
   await button("Translate").click();
   const [sheet] = await Promise.all([page.waitForEvent("download"), button("Save a file").click()]);
-  assert.match(sheet.suggestedFilename(), / text\.csv$/);
+  // Some builds of Safari's engine put _ where a space was.
+  assert.match(sheet.suggestedFilename(), /[ _]text\.csv$/);
   await page.goBack();
   await page.locator(".game-text-place").click();
   await page.locator(".event-command-insert").click();
