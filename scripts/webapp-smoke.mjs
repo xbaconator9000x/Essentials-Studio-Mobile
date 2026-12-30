@@ -2,7 +2,7 @@
 /**
  * The built web app in a real browser at phone size: import a project ZIP, paint, save,
  * export, then reopen with no network. Usage: node scripts/webapp-smoke.mjs project.zip
- * Build it first with `npm run build:webapp`.
+ * Build it first with `npm run build:webapp`, with the same WEB_BASE if it has one.
  */
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
@@ -13,7 +13,7 @@ import { chromium } from "playwright-core";
 
 const zip = resolve(process.argv[2] ?? "");
 const port = 4179;
-const url = `http://127.0.0.1:${port}/`;
+const url = `http://127.0.0.1:${port}${process.env.WEB_BASE ?? "/"}`;
 const temporary = mkdtempSync(join(tmpdir(), "webapp-smoke-"));
 const evidence = process.env.WEBAPP_EVIDENCE_DIR ?? temporary;
 mkdirSync(evidence, { recursive: true });

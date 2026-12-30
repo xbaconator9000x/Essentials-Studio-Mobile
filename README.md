@@ -136,7 +136,9 @@ npm run tauri android build -- --apk --debug --target aarch64
 
 ### Web app
 
-The same editor in a browser. Import a project ZIP, edit it, export a ZIP. Projects stay in the browser and are never uploaded, and it keeps working offline. It is not hosted anywhere yet.
+The same editor in a browser: **[open it here](https://xbaconator9000x.github.io/Essentials-Studio-Mobile/)**. Import a project ZIP, edit it, export a ZIP. Projects stay in the browser and are never uploaded, and it keeps working offline. Clearing your browser data deletes them, so export often.
+
+To run it yourself:
 
 ```bash
 rustup target add wasm32-wasip1
@@ -191,7 +193,6 @@ Not tested yet: handing over to JoiPlay on a real phone, `Game.exe` on Windows, 
 ## What's next
 
 - Desktop downloads
-- The web app, hosted somewhere
 
 What changed in each version is on the [releases page](https://github.com/xbaconator9000x/Essentials-Studio-Mobile/releases).
 

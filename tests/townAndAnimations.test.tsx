@@ -21,7 +21,7 @@ vi.mock("../src/services/tauriApi", () => ({
   },
 }));
 
-const Save = () => { const { saveAll } = useProjectSave(); return <button type="button" onClick={() => void saveAll("pbs-")}>Save all</button>; };
+const Save = () => { const { saveAll, dirtyCount } = useProjectSave(); return <button type="button" disabled={!dirtyCount} onClick={() => void saveAll("pbs-")}>Save all</button>; };
 const show = (path: string, panel: React.ReactNode) => render(
   <ProjectSaveProvider>
     <PbsEntityContext.Provider value={{ pbsIndex: new Map([["moves.txt", ["EMBER", "HOTFOOT"]]]), projectPath: path, mapNames: new Map([[1, "Town"]]), onRename: () => {}, onNewPokemon: () => {}, onNewTrainer: () => {} }}>
@@ -48,6 +48,7 @@ it("names a square of the town map without touching the rest of the file", async
   // Before v22 the game would not know these.
   expect(screen.queryByText("Picture of it")).toBeNull();
   fireEvent.change(screen.getByLabelText("Point of interest"), { target: { value: "Lighthouse" } });
+  await waitFor(() => expect((screen.getByText("Save all") as HTMLButtonElement).disabled).toBe(false));
   fireEvent.click(screen.getByText("Save all"));
   await waitFor(() => expect(files.written).toEqual([["town_map.txt", "# mine\n[0]\nName = Essen\nFilename = mapRegion0.png\nPoint = 1,0,Route 1,Cave\nPoint = 2,0,Bluff,Lighthouse\n"]]));
 });
@@ -58,6 +59,7 @@ it("copies an animation for another move, and says when there can be none", asyn
   fireEvent.click(await screen.findByText("Copy for another move"));
   fireEvent.click(await screen.findByRole("button", { name: "HOTFOOT" }));
   await screen.findByRole("heading", { name: "Hot Foot · Fire" });
+  await waitFor(() => expect((screen.getByText("Save all") as HTMLButtonElement).disabled).toBe(false));
   fireEvent.click(screen.getByText("Save all"));
   await waitFor(() => expect(files.written).toHaveLength(1));
   expect(files.written[0]).toEqual(["Fire/Hot Foot.txt", expect.stringContaining("[Move,HOTFOOT]\nName = Hot Foot\n<Spark>\n    Graphic = flame\n")]);
