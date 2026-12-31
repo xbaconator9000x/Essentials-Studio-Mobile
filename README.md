@@ -1,9 +1,11 @@
 # Downloads
 
-**11** Android downloads so far, 0 of them since 2026-12-31. Last counted 2026-12-31.
+**16** Android downloads so far, 0 of them since 2026-12-31. Last counted 2026-12-31.
 
 | Version | Downloads |
 |---|---|
+| v0.5.1 | 3 |
+| v0.5.0 | 2 |
 | v0.4.0 | 3 |
 | v0.3.0 | 2 |
 | v0.2.1 | 2 |
