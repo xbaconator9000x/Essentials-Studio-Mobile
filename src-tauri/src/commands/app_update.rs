@@ -1,4 +1,4 @@
-//! Hands the browser a newer version of the app to download.
+//! Hands the browser this app's own pages on GitHub: a newer version to download, or a form to report a problem.
 
 const RELEASES: &str = "https://github.com/xbaconator9000x/Essentials-Studio-Mobile/releases/download/";
 
@@ -16,6 +16,22 @@ pub async fn open_update_download(url: String) -> Result<(), String> {
     return open_in_browser(&url);
     #[cfg(not(target_os = "android"))]
     Err("Updates are only downloaded this way on Android".into())
+}
+
+/// The form for a new issue, with some of it filled in.
+fn is_report(url: &str) -> bool {
+    url.strip_prefix("https://github.com/xbaconator9000x/Essentials-Studio-Mobile/issues/new?").is_some_and(|rest| {
+        rest.len() < 2000 && rest.chars().all(|c| c.is_ascii_alphanumeric() || "=&%+._-*".contains(c))
+    })
+}
+
+#[tauri::command]
+pub async fn open_report_form(url: String) -> Result<(), String> {
+    if !is_report(&url) { return Err("That is not this app's report form".into()); }
+    #[cfg(target_os = "android")]
+    return open_in_browser(&url);
+    #[cfg(not(target_os = "android"))]
+    Err("Go to the app's page on GitHub to report this".into())
 }
 
 #[cfg(target_os = "android")]
@@ -41,14 +57,22 @@ fn open_in_browser(url: &str) -> Result<(), String> {
     };
     match open() {
         Ok(true) => Ok(()),
-        Ok(false) => Err("There is no browser here to download it with".into()),
+        Ok(false) => Err("There is no browser here to open it with".into()),
         Err(e) => Err(format!("Could not open the browser: {e}")),
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::is_release;
+    use super::{is_release, is_report};
+
+    #[test]
+    fn only_opens_this_apps_report_form() {
+        assert!(is_report("https://github.com/xbaconator9000x/Essentials-Studio-Mobile/issues/new?template=bug.yml&version=0.5.0&device=Android+16+%28Pixel+8%29"));
+        for bad in ["https://github.com/xbaconator9000x/Essentials-Studio-Mobile/issues/new?a=b#c", "https://example.com/issues/new?a=b", "https://github.com/xbaconator9000x/Essentials-Studio-Mobile/issues/news"] {
+            assert!(!is_report(bad), "{bad}");
+        }
+    }
 
     #[test]
     fn only_opens_this_apps_releases() {
