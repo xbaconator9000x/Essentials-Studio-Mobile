@@ -12,11 +12,32 @@ use crate::platform::{canonicalize, process_id};
 use tauri::{AppHandle, Manager};
 use zip::ZipArchive;
 
-pub(crate) const MAX_ARCHIVE_BYTES: u64 = 512 * 1024 * 1024;
+// Finished games run to tens of thousands of files and a few gigabytes. These only
+// stop an archive made to fill the device. A browser also has to hold a whole
+// exported ZIP in memory, so it gets less.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) const MAX_ARCHIVE_BYTES: u64 = 4 * GIB;
+#[cfg(target_arch = "wasm32")]
+pub(crate) const MAX_ARCHIVE_BYTES: u64 = GIB;
+const GIB: u64 = 1024 * 1024 * 1024;
 const MAX_CHUNK_BYTES: usize = 256 * 1024;
-const MAX_UNPACKED_BYTES: u64 = 2 * 1024 * 1024 * 1024;
-const MAX_FILE_BYTES: u64 = 384 * 1024 * 1024;
-const MAX_ENTRIES: usize = 30_000;
+const MAX_UNPACKED_BYTES: u64 = 2 * MAX_ARCHIVE_BYTES;
+const MAX_FILE_BYTES: u64 = GIB;
+const MAX_ENTRIES: usize = 300_000;
+
+fn too_large(what: &str, limit: u64) -> String {
+    format!("{what} is larger than {} GB, the most this can take", limit / GIB)
+}
+fn too_many() -> String {
+    format!("The project has more than {MAX_ENTRIES} files and folders, the most this can take")
+}
+/// A full disk is worth saying plainly. `what` says what was being done.
+fn disk_error(what: &str, error: &io::Error) -> String {
+    if error.kind() == io::ErrorKind::StorageFull {
+        return "There is not enough free space on this device. Importing needs room for the ZIP and for everything in it".into();
+    }
+    format!("{what}: {error}")
+}
 
 fn safe_id(id: &str) -> Result<(), String> {
     if !id.starts_with("import-")
@@ -91,9 +112,9 @@ fn append_chunk_at_offset(path: &Path, expected_offset: u64, bytes: &[u8]) -> Re
         .checked_add(bytes.len() as u64)
         .ok_or("Project archive size overflow")?;
     if next > MAX_ARCHIVE_BYTES {
-        return Err("Project archive exceeds 512 MiB limit".into());
+        return Err(too_large("The ZIP", MAX_ARCHIVE_BYTES));
     }
-    file.write_all(bytes).map_err(|e| e.to_string())?;
+    file.write_all(bytes).map_err(|e| disk_error("Could not copy the ZIP", &e))?;
     Ok(next)
 }
 
@@ -140,8 +161,8 @@ pub(crate) fn clean_zip_path(name: &str) -> Result<PathBuf, String> {
 
 /// zip 2.x indexes files by name and can hide duplicate central-directory
 /// entries from ZipArchive::len()/file_names(). Compare its parsed count with
-/// the archive's end-of-central-directory count before extraction. ZIP64 counts
-/// are not needed because our own limit is 30,000 entries.
+/// the archive's end-of-central-directory count before extraction. That count
+/// stops at 65,535, and beyond it the real one is in the ZIP64 record.
 fn declared_zip_entry_count(path: &Path) -> Result<usize, String> {
     let mut file = File::open(path).map_err(|e| e.to_string())?;
     let size = file.metadata().map_err(|e| e.to_string())?.len();
@@ -167,11 +188,30 @@ fn declared_zip_entry_count(path: &Path) -> Result<usize, String> {
         }
         let entries = read_u16(10);
         if entries == u16::MAX {
-            return Err("ZIP64 entry counts are not supported".into());
+            if let Some(entries) = zip64_entry_count(&mut file, size - tail_len as u64 + i as u64)? {
+                return Ok(entries);
+            }
         }
         return Ok(entries as usize);
     }
     Err("ZIP end-of-central-directory record is missing or invalid".into())
+}
+
+/// The count in the ZIP64 record, which a locator just before the ordinary one points to.
+/// None when there is no such record, as in an archive of exactly 65,535 files.
+fn zip64_entry_count(file: &mut File, end_record: u64) -> Result<Option<usize>, String> {
+    let Some(at) = end_record.checked_sub(20) else { return Ok(None) };
+    let mut locator = [0u8; 20];
+    file.seek(SeekFrom::Start(at)).and_then(|_| file.read_exact(&mut locator)).map_err(|e| e.to_string())?;
+    if locator[..4] != [0x50, 0x4b, 0x06, 0x07] { return Ok(None); }
+    let long = |bytes: &[u8]| u64::from_le_bytes(bytes.try_into().unwrap_or_default());
+    let mut record = [0u8; 56];
+    file.seek(SeekFrom::Start(long(&locator[8..16]))).and_then(|_| file.read_exact(&mut record))
+        .map_err(|_| "The end of the ZIP is damaged")?;
+    if record[..4] != [0x50, 0x4b, 0x06, 0x06] || long(&record[24..32]) != long(&record[32..40]) {
+        return Err("The end of the ZIP is damaged".into());
+    }
+    usize::try_from(long(&record[32..40])).map(Some).map_err(|_| too_many())
 }
 
 /// Preflight the entire archive before creating any files. Android's filesystem
@@ -194,11 +234,11 @@ fn validate_zip_manifest(zip: &mut ZipArchive<File>) -> Result<(), String> {
             }
         }
         if entry.size() > MAX_FILE_BYTES {
-            return Err("Archive entry exceeds size limit".into());
+            return Err(too_large("A file in the ZIP", MAX_FILE_BYTES));
         }
         total_size = total_size.checked_add(entry.size()).ok_or("Archive size overflow")?;
         if total_size > MAX_UNPACKED_BYTES {
-            return Err("Archive expands beyond 2 GiB limit".into());
+            return Err(too_large("The unpacked project", MAX_UNPACKED_BYTES));
         }
         let name = entry.name().trim_end_matches('/');
         let components: Vec<&str> = name.split('/').collect();
@@ -251,14 +291,14 @@ pub(crate) fn open_checked_zip(archive_path: &Path) -> Result<ZipArchive<File>, 
         return Err("ZIP contains duplicate or hidden central-directory entries".into());
     }
     if zip.len() > MAX_ENTRIES {
-        return Err("Too many archive entries".into());
+        return Err(too_many());
     }
     // Refuse non-portable archives before allocating app-private extraction space.
     validate_zip_manifest(&mut zip)?;
     Ok(zip)
 }
 
-fn extract_archive(archive_path: &Path, extracted: &Path) -> Result<PathBuf, String> {
+fn extract_archive(archive_path: &Path, extracted: &Path, progress: &dyn Fn(usize, usize)) -> Result<PathBuf, String> {
     let mut src = File::open(archive_path).map_err(|e| e.to_string())?;
     let mut signature = [0; 6];
     let is_rar = match src.read_exact(&mut signature) {
@@ -277,7 +317,10 @@ fn extract_archive(archive_path: &Path, extracted: &Path) -> Result<PathBuf, Str
     fs::create_dir_all(extracted).map_err(|e| e.to_string())?;
     let mut total_unpacked = 0u64;
 
-    for index in 0..zip.len() {
+    let count_all = zip.len();
+    for index in 0..count_all {
+        // About a hundred times in all, however many files there are.
+        if index % (count_all / 100).max(1) == 0 { progress(index, count_all); }
         let mut entry = zip.by_index(index).map_err(|e| e.to_string())?;
         let path = clean_zip_path(entry.name())?;
         // Reject symbolic links and other special Unix file types.
@@ -288,13 +331,13 @@ fn extract_archive(archive_path: &Path, extracted: &Path) -> Result<PathBuf, Str
             }
         }
         if entry.size() > MAX_FILE_BYTES {
-            return Err("Archive entry exceeds size limit".into());
+            return Err(too_large("A file in the ZIP", MAX_FILE_BYTES));
         }
         total_unpacked = total_unpacked
             .checked_add(entry.size())
             .ok_or("Archive size overflow")?;
         if total_unpacked > MAX_UNPACKED_BYTES {
-            return Err("Archive expands beyond 2 GiB limit".into());
+            return Err(too_large("The unpacked project", MAX_UNPACKED_BYTES));
         }
         let destination = extracted.join(&path);
         if entry.is_dir() {
@@ -309,9 +352,9 @@ fn extract_archive(archive_path: &Path, extracted: &Path) -> Result<PathBuf, Str
             .write(true)
             .create_new(true)
             .open(destination)
-            .map_err(|e| format!("Duplicate or invalid archive entry: {e}"))?;
+            .map_err(|e| disk_error("Duplicate or invalid archive entry", &e))?;
         let count = io::copy(&mut entry.by_ref().take(MAX_FILE_BYTES + 1), &mut dest_file)
-            .map_err(|e| e.to_string())?;
+            .map_err(|e| disk_error("Could not unpack the ZIP", &e))?;
         if count != entry.size() {
             return Err("Incomplete or oversized archive entry".into());
         }
@@ -329,6 +372,15 @@ fn discover_project_root(extracted: &Path) -> Result<PathBuf, String> {
     loop {
         if candidate.join("Game.rxproj").is_file() {
             return Ok(candidate);
+        }
+        // A finished game often leaves out Game.rxproj, which only tells RPG Maker XP
+        // that this is a project. With all of its data here, it can be put back.
+        if ["MapInfos", "System", "Tilesets"].iter().all(|name| candidate.join(format!("Data/{name}.rxdata")).is_file()) {
+            fs::write(candidate.join("Game.rxproj"), "RPGXP 1.03").map_err(|e| disk_error("Could not add Game.rxproj", &e))?;
+            return Ok(candidate);
+        }
+        if ["Game.rgssad", "Game.rgss2a", "Game.rgss3a"].iter().any(|name| candidate.join(name).is_file()) {
+            return Err("This game's data is locked inside an encrypted file, so there is nothing here to edit. Only the person who made it has the project".into());
         }
         let mut entries = fs::read_dir(&candidate).map_err(|e| e.to_string())?;
         let only = entries
@@ -348,10 +400,10 @@ fn discover_project_root(extracted: &Path) -> Result<PathBuf, String> {
     }
 }
 
-fn finish_import(archive_path: PathBuf, imports: PathBuf, projects: PathBuf, id: String) -> Result<String, String> {
+fn finish_import(archive_path: PathBuf, imports: PathBuf, projects: PathBuf, id: String, progress: &dyn Fn(usize, usize)) -> Result<String, String> {
     let extracted = imports.join(format!("{id}-extracted"));
     let result = (|| {
-        let root = extract_archive(&archive_path, &extracted)?;
+        let root = extract_archive(&archive_path, &extracted, progress)?;
         let dest = projects.join(&id);
         fs::rename(&root, &dest).map_err(|e| format!("Could not publish imported project: {e}"))?;
         Ok::<String, String>(dest.to_string_lossy().into_owned())
@@ -361,6 +413,16 @@ fn finish_import(archive_path: PathBuf, imports: PathBuf, projects: PathBuf, id:
     result
 }
 
+/// Big games take minutes to unpack, which looks stuck when nothing is said.
+#[cfg(not(target_arch = "wasm32"))]
+fn tell_unpacked(app: &AppHandle, done: usize, total: usize) {
+    use tauri::Emitter;
+    let _ = app.emit("project-unpacked", (done, total));
+}
+/// The web app has nobody to tell while it is busy.
+#[cfg(target_arch = "wasm32")]
+fn tell_unpacked(_: &AppHandle, _: usize, _: usize) {}
+
 #[tauri::command]
 pub async fn finish_project_archive_import(
     app: AppHandle,
@@ -369,7 +431,9 @@ pub async fn finish_project_archive_import(
     let imports = import_root(&app)?;
     let projects = projects_root(&app)?;
     let archive_path = staging_path(&imports, &import_id)?;
-    tauri::async_runtime::spawn_blocking(move || finish_import(archive_path, imports, projects, import_id))
+    tauri::async_runtime::spawn_blocking(move || {
+        finish_import(archive_path, imports, projects, import_id, &|done, total| tell_unpacked(&app, done, total))
+    })
         .await
         .map_err(|e| format!("Import worker failed: {e}"))?
 }
@@ -664,7 +728,7 @@ impl<W: Write + Seek> Write for BoundedArchiveWriter<W> {
         {
             return Err(io::Error::new(
                 io::ErrorKind::Other,
-                "Exported ZIP exceeds 512 MiB archive limit",
+                too_large("The exported ZIP", MAX_ARCHIVE_BYTES),
             ));
         }
         self.inner.write(buf)
@@ -731,7 +795,7 @@ fn export_zip_with(
             // to enforce the same entry cap on export that import enforces.
             count += 1;
             if count > MAX_ENTRIES {
-                return Err("Export contains too many archive entries".into());
+                return Err(too_many());
             }
             if meta.is_dir() {
                 // Empty directories are part of a project too. Record each
@@ -752,11 +816,11 @@ fn export_zip_with(
                 return Err("Cannot export a project containing special files".into());
             }
             if meta.len() > MAX_FILE_BYTES {
-                return Err("Export contains an oversized file".into());
+                return Err(too_large("A file in the project", MAX_FILE_BYTES));
             }
             total_bytes = total_bytes.checked_add(meta.len()).ok_or("Export overflow")?;
             if total_bytes > MAX_UNPACKED_BYTES {
-                return Err("Project exceeds maximum export size".into());
+                return Err(too_large("The project", MAX_UNPACKED_BYTES));
             }
             let rel = path.strip_prefix(project_dir).map_err(|e| e.to_string())?;
             let zip_name = rel
@@ -781,7 +845,7 @@ fn export_zip_with(
     let file = writer.finish().map_err(|e| e.to_string())?.into_inner();
     let size = file.metadata().map_err(|e| e.to_string())?.len();
     if size > MAX_ARCHIVE_BYTES {
-        return Err("Exported ZIP exceeds 512 MiB archive limit".into());
+        return Err(too_large("The exported ZIP", MAX_ARCHIVE_BYTES));
     }
     Ok(size)
 }
@@ -797,12 +861,12 @@ pub fn import_archive_into_new_directory(
     let source = canonicalize(archive_path).map_err(|e| e.to_string())?;
     let metadata = fs::metadata(&source).map_err(|e| e.to_string())?;
     if !metadata.is_file() || metadata.len() == 0 || metadata.len() > MAX_ARCHIVE_BYTES {
-        return Err("Browser project ZIP must be a nonempty file of at most 512 MiB".into());
+        return Err("Browser project ZIP must be a nonempty file of at most 4 GiB".into());
     }
     // Atomic create: never extract over an existing project or follow a
     // destination symlink. On failure remove only the directory we created.
     fs::create_dir(destination).map_err(|e| format!("New import directory required: {e}"))?;
-    let result = extract_archive(&source, destination);
+    let result = extract_archive(&source, destination, &|_, _| {});
     if result.is_err() {
         let _ = fs::remove_dir_all(destination);
     }
@@ -2123,7 +2187,7 @@ mod archive_roundtrip_tests {
         fs::copy(&original, &retained_original).unwrap();
 
         let imported = finish_import(
-            original.clone(), imports.clone(), projects.clone(), "import-test".into()
+            original.clone(), imports.clone(), projects.clone(), "import-test".into(), &|_, _| {}
         ).expect("import project");
         let imported = PathBuf::from(imported);
         assert!(imported.join("Game.rxproj").is_file());
@@ -2147,7 +2211,7 @@ mod archive_roundtrip_tests {
         assert!(zip.file_names().any(|name| name == "Graphics/Empty/"));
 
         let reimported_root = sandbox.path("reimported");
-        let reimported = extract_archive(&exported, &reimported_root).unwrap();
+        let reimported = extract_archive(&exported, &reimported_root, &|_, _| {}).unwrap();
         assert_eq!(fs::read(reimported.join("Data/Scripts.rxdata")).unwrap(),
             fs::read(imported.join("Data/Scripts.rxdata")).unwrap());
         assert!(reimported.join("Graphics/Empty").is_dir());
@@ -2164,7 +2228,7 @@ mod archive_roundtrip_tests {
         let wrapper = "One/Two/Three/Four/Five/Essentials FRLG/";
         sample_zip(&archive, wrapper, None);
         let original_zip = fs::read(&archive).unwrap();
-        let imported = extract_archive(&archive, &sandbox.path("extracted")).unwrap();
+        let imported = extract_archive(&archive, &sandbox.path("extracted"), &|_, _| {}).unwrap();
         let expected_path = format!("extracted/{}", wrapper.trim_end_matches('/'));
         assert_eq!(
             imported,
@@ -2190,7 +2254,7 @@ mod archive_roundtrip_tests {
         fs::copy(&archive, imports.join("import-multi.zip")).unwrap();
         let published = PathBuf::from(finish_import(
             imports.join("import-multi.zip"), imports.clone(), projects.clone(),
-            "import-multi".into(),
+            "import-multi".into(), &|_, _| {}
         ).unwrap());
         assert_eq!(published, projects.join("import-multi"));
         assert!(published.join("Game.rxproj").is_file());
@@ -2239,7 +2303,7 @@ mod archive_roundtrip_tests {
 
         let input_hashes = member_sha256(&archive, wrapper);
         assert_eq!(input_hashes.len(), MEMBER_COUNT);
-        let imported = extract_archive(&archive, &sandbox.path("first-extraction")).unwrap();
+        let imported = extract_archive(&archive, &sandbox.path("first-extraction"), &|_, _| {}).unwrap();
         assert!(imported.join("Game.rxproj").is_file());
         assert_eq!(
             fs::read(imported.join("Data/Map001.rxdata")).unwrap(),
@@ -2251,7 +2315,7 @@ mod archive_roundtrip_tests {
         assert_eq!(member_sha256(&exported, ""), input_hashes);
 
         let reimported =
-            extract_archive(&exported, &sandbox.path("reimported-large-project")).unwrap();
+            extract_archive(&exported, &sandbox.path("reimported-large-project"), &|_, _| {}).unwrap();
         let reexported = sandbox.path("reexported-large-project.zip");
         export_zip(&reimported, &reexported).unwrap();
         assert_eq!(member_sha256(&reexported, ""), input_hashes);
@@ -2277,7 +2341,7 @@ mod archive_roundtrip_tests {
                 staged_archive,
                 imports.clone(),
                 projects.clone(),
-                "import-rxdata".into(),
+                "import-rxdata".into(), &|_, _| {}
             )
             .expect("publish valid wrapped project into app-private storage"),
         );
@@ -2482,7 +2546,7 @@ mod archive_roundtrip_tests {
                 staged_export,
                 imports.clone(),
                 projects.clone(),
-                "import-rxdata-reimport".into(),
+                "import-rxdata-reimport".into(), &|_, _| {}
             )
             .expect("reimport exported synthetic project ZIP"),
         );
@@ -2587,7 +2651,7 @@ mod archive_roundtrip_tests {
             let staged = imports.join(format!("{id}.zip"));
             fs::copy(zip, &staged).unwrap();
             PathBuf::from(
-                finish_import(staged, imports.clone(), projects.clone(), id.into())
+                finish_import(staged, imports.clone(), projects.clone(), id.into(), &|_, _| {})
                     .expect("publish ZIP into app-private storage"),
             )
         };
@@ -2750,7 +2814,7 @@ mod archive_roundtrip_tests {
             }
         }
 
-        let gen3 = extract_archive(&export2, &sandbox.path("reopened-gen3")).unwrap();
+        let gen3 = extract_archive(&export2, &sandbox.path("reopened-gen3"), &|_, _| {}).unwrap();
         assert_eq!(
             fs::read(gen3.join("Graphics/Characters/SyntheticGuide_Copy.png")).unwrap(),
             edited_sprite,
@@ -2802,7 +2866,7 @@ mod archive_roundtrip_tests {
                 staged_archive,
                 imports.clone(),
                 projects.clone(),
-                "import-malformed".into(),
+                "import-malformed".into(), &|_, _| {}
             )
             .expect("ZIP extraction completes before editor preflight"),
         );
@@ -2831,7 +2895,7 @@ mod archive_roundtrip_tests {
         let archive = sandbox.path("mislabeled.zip");
         fs::write(&archive, b"Rar!\x1a\x07\x01\x00opaque private archive bytes").unwrap();
 
-        let error = extract_archive(&archive, &sandbox.path("extracted")).unwrap_err();
+        let error = extract_archive(&archive, &sandbox.path("extracted"), &|_, _| {}).unwrap_err();
         assert!(error.contains("RAR archives are not supported"));
         assert!(error.contains("Extract the archive locally"));
         assert!(error.contains("Renaming .rar to .zip will not convert it"));
@@ -2851,7 +2915,7 @@ mod archive_roundtrip_tests {
             let original = sandbox.path("original-with-sibling.zip");
             fs::copy(&archive, &original).unwrap();
             let original_bytes = fs::read(&original).unwrap();
-            let error = finish_import(archive, imports.clone(), projects.clone(), "import-test".into())
+            let error = finish_import(archive, imports.clone(), projects.clone(), "import-test".into(), &|_, _| {})
                 .unwrap_err();
             assert!(error.contains("outside its single project folder"), "{error}");
             assert!(!projects.join("import-test").exists());
@@ -2866,7 +2930,7 @@ mod archive_roundtrip_tests {
         let sandbox = Sandbox::new();
         let deep = sandbox.path("deep.zip");
         sample_zip(&deep, "One/Two/Three/Four/Five/Six/Seven/", None);
-        let imported = extract_archive(&deep, &sandbox.path("deep-extracted")).unwrap();
+        let imported = extract_archive(&deep, &sandbox.path("deep-extracted"), &|_, _| {}).unwrap();
         assert!(imported.join("Game.rxproj").is_file());
 
         let multi = sandbox.path("multiple-projects.zip");
@@ -2876,7 +2940,7 @@ mod archive_roundtrip_tests {
             zip.write_all(b"RPGXP 1.02").unwrap();
         }
         zip.finish().unwrap();
-        let error = extract_archive(&multi, &sandbox.path("multiple-extracted")).unwrap_err();
+        let error = extract_archive(&multi, &sandbox.path("multiple-extracted"), &|_, _| {}).unwrap_err();
         assert!(error.contains("multiple RPG Maker projects"), "{error}");
     }
 
@@ -2886,7 +2950,7 @@ mod archive_roundtrip_tests {
         let archive = sandbox.path("with-sibling.zip");
         sample_zip(&archive, "ExampleProject/", Some("outside.txt"));
         let output = sandbox.path("extracted");
-        let error = extract_archive(&archive, &output).unwrap_err();
+        let error = extract_archive(&archive, &output, &|_, _| {}).unwrap_err();
         assert!(error.contains("outside its single project folder"), "{error}");
     }
 
@@ -2916,7 +2980,7 @@ mod archive_roundtrip_tests {
             }
             writer.finish().unwrap();
             let output = sandbox.path(&format!("output-{index}"));
-            let result = extract_archive(&archive, &output);
+            let result = extract_archive(&archive, &output, &|_, _| {});
             assert!(result.is_err(), "accepted nonportable archive {names:?}");
             assert!(!output.exists(), "preflight created files for {names:?}");
         }
@@ -2933,7 +2997,7 @@ mod archive_roundtrip_tests {
             writer.write_all(b"fixture").unwrap();
         }
         writer.finish().unwrap();
-        let extracted = extract_archive(&archive, &sandbox.path("portable-project")).unwrap();
+        let extracted = extract_archive(&archive, &sandbox.path("portable-project"), &|_, _| {}).unwrap();
         assert_eq!(fs::read(extracted.join("Data/Map001.rxdata")).unwrap(), b"fixture");
     }
 
@@ -2972,7 +3036,7 @@ mod archive_roundtrip_tests {
             staged.clone(),
             imports.clone(),
             projects.clone(),
-            "import-corrupted".into(),
+            "import-corrupted".into(), &|_, _| {}
         )
         .unwrap_err();
         assert!(error.to_lowercase().contains("checksum"), "{error}");
@@ -3157,7 +3221,7 @@ mod archive_roundtrip_tests {
             zip.write_all(b"should never escape").unwrap();
             zip.finish().unwrap();
         }
-        assert!(extract_archive(&traversal, &sandbox.path("out-traversal")).is_err());
+        assert!(extract_archive(&traversal, &sandbox.path("out-traversal"), &|_, _| {}).is_err());
         assert!(!sandbox.path("escape.txt").exists());
 
         // zip 2.x deliberately refuses to *write* duplicate names. Construct
@@ -3188,7 +3252,7 @@ mod archive_roundtrip_tests {
         // The ZIP library's name index hides duplicate entries, so check the
         // raw central-directory count instead of trusting file_names()/len().
         assert_eq!(super::declared_zip_entry_count(&duplicate).unwrap(), 2);
-        let error = extract_archive(&duplicate, &sandbox.path("out-duplicate")).unwrap_err();
+        let error = extract_archive(&duplicate, &sandbox.path("out-duplicate"), &|_, _| {}).unwrap_err();
         assert!(error.contains("duplicate or hidden"), "{error}");
 
         // Also reject a valid ZIP whose file entry is later used as a
@@ -3202,7 +3266,7 @@ mod archive_roundtrip_tests {
             zip.write_all(b"map").unwrap();
             zip.finish().unwrap();
         }
-        assert!(extract_archive(&collision, &sandbox.path("out-collision")).is_err());
+        assert!(extract_archive(&collision, &sandbox.path("out-collision"), &|_, _| {}).is_err());
     }
     #[test]
     fn project_zip_import_open_map_edit_save_export_roundtrip() {
@@ -3341,7 +3405,7 @@ mod archive_roundtrip_tests {
         let staged = imports.join("import-fixture.zip");
         fs::copy(&archive, &staged).unwrap();
         let imported = PathBuf::from(
-            finish_import(staged, imports, projects.clone(), "import-fixture".into())
+            finish_import(staged, imports, projects.clone(), "import-fixture".into(), &|_, _| {})
                 .expect("import nested synthetic XP project"),
         );
         assert_eq!(imported.parent(), Some(projects.as_path()));
@@ -3437,4 +3501,46 @@ mod archive_roundtrip_tests {
         // nondeterministic evidence and could pair unrelated ZIPs.
     }
 
+
+    /// A ZIP made straight from what a finished game's folder has in it.
+    fn game_zip(path: &Path, names: impl Iterator<Item = String>) {
+        let mut zip = zip::ZipWriter::new(std::io::BufWriter::new(File::create(path).unwrap()));
+        let options = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
+        for name in names {
+            zip.start_file(name, options).unwrap();
+            zip.write_all(b"x").unwrap();
+        }
+        zip.finish().unwrap();
+    }
+
+    #[test]
+    fn takes_a_finished_game_with_more_files_than_an_old_zip_can_count() {
+        let root = std::env::temp_dir().join(format!("essentials-big-{}", std::process::id()));
+        fs::create_dir_all(&root).unwrap();
+        let archive = root.join("big.zip");
+        let needed = ["MapInfos", "System", "Tilesets"].map(|name| format!("My Game/Data/{name}.rxdata"));
+        game_zip(&archive, needed.into_iter().chain((0..70_000).map(|n| format!("My Game/Graphics/Pokemon/{n}.png"))));
+        assert_eq!(super::declared_zip_entry_count(&archive).unwrap(), 70_003);
+        let heard = std::cell::RefCell::new(Vec::new());
+        let project = extract_archive(&archive, &root.join("out"), &|done, total| heard.borrow_mut().push((done, total))).unwrap();
+        assert!((100..=102).contains(&heard.borrow().len()));
+        assert_eq!(fs::read_dir(project.join("Graphics/Pokemon")).unwrap().count(), 70_000);
+        // It had no Game.rxproj.
+        assert_eq!(fs::read_to_string(project.join("Game.rxproj")).unwrap(), "RPGXP 1.03");
+        // What comes in can go out again, and back in.
+        let exported = root.join("again.zip");
+        export_zip(&project, &exported).unwrap();
+        extract_archive(&exported, &root.join("again"), &|_, _| {}).unwrap();
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn says_when_a_game_is_locked() {
+        let root = std::env::temp_dir().join(format!("essentials-locked-{}", std::process::id()));
+        fs::create_dir_all(&root).unwrap();
+        game_zip(&root.join("a.zip"), ["Game/Game.exe", "Game/Game.rgssad", "Game/Audio/a.ogg"].map(String::from).into_iter());
+        let error = extract_archive(&root.join("a.zip"), &root.join("out"), &|_, _| {}).unwrap_err();
+        assert!(error.contains("encrypted"), "{error}");
+        fs::remove_dir_all(root).unwrap();
+    }
 }

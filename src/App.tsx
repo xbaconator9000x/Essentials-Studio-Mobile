@@ -23,6 +23,7 @@ import {
 import { loadAllTilesetImages, clearImageCache } from "./services/imageLoader";
 import {
   importProjectZip,
+  onUnpacked,
   importProjectZipFromAndroidDocument,
   exportProjectZip,
   exportBrowserProjectZip,
@@ -648,6 +649,7 @@ function AppContent() {
     setArchiveProgressDetail(null);
     setArchiveOutcome(null);
     setError(null);
+    const quiet = await onUnpacked((done, total) => setArchiveProgressDetail(`Unpacking file ${done.toLocaleString()} of ${total.toLocaleString()}. Keep the app open.`)).catch(() => () => {});
     try {
       // The project-switch confirmation may save dirty editors. Release only
       // the synchronous lease for that save, then reclaim it immediately.
@@ -669,6 +671,7 @@ function AppContent() {
     } catch (err) {
       setError(`Project ZIP import failed: ${String(err)}`);
     } finally {
+      quiet();
       editorOperationRef.current = false;
       setLoading(false);
       setArchiveProgress(null);
@@ -1320,7 +1323,7 @@ function AppContent() {
             <StoredProjects currentPath={null} disabled={loading}
               onOpen={(path) => void openStoredProject(path)} onDeleted={handleProjectDeleted} />
             <ol className="app-welcome-steps" aria-label="How it works">
-              <li><strong>Import</strong><span>Choose a ZIP of your project (it must contain Game.rxproj).</span></li>
+              <li><strong>Import</strong><span>Choose a ZIP of your project or game folder.</span></li>
               <li><strong>Edit</strong><span>Paint maps, edit events and draw sprites with touch tools.</span></li>
               <li><strong>Export</strong><span>Save All, then export a new ZIP. Unknown files are preserved.</span></li>
             </ol>

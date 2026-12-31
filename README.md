@@ -41,11 +41,11 @@ Open the web app in Safari, tap Share, then Add to Home Screen, and use it from 
 
 ### Getting started
 
-1. Zip your project folder (the one with `Game.rxproj` in it).
+1. Zip your project folder (the one with `Data` and `Graphics` in it).
 2. Import the ZIP and make your changes.
 3. Export a new ZIP when you're done.
 
-Your original ZIP never gets changed.
+Your original ZIP never gets changed. The app takes ZIPs up to 4 GB and the web app up to 1 GB. A finished game works too, as long as its data isn't locked inside an encrypted `Game.rgssad` file.
 
 ### Which versions of Essentials work
 
