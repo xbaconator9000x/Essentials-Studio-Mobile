@@ -29,7 +29,7 @@ test("multi-chunk ZIP lengths include an exact final remainder", () => {
 
 test("invalid native export sizes are rejected before allocation", () => {
   for (const size of [0, -1, NaN, Infinity, 1.5, MAX_ARCHIVE_BYTES + 1]) {
-    assert.throws(() => validateArchiveSize(size), /size/);
+    assert.throws(() => validateArchiveSize(size), /size|larger/);
   }
   validateArchiveSize(MAX_ARCHIVE_BYTES);
 });

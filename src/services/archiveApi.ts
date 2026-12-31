@@ -14,6 +14,7 @@ import { serializeProjectOperation } from "./projectMutationQueue";
 import { readBlobArrayBuffer } from "./archiveBlob";
 import {
   ARCHIVE_CHUNK_BYTES,
+  MAX_WEB_ARCHIVE_BYTES,
   decodeArchiveChunk,
   encodeArchiveChunk,
   expectedArchiveChunkLength,
@@ -24,6 +25,13 @@ import {
 export interface AndroidDocumentImportProgress {
   stage: "reading" | "validating" | "ready";
   bytesRead: number;
+}
+
+/** Hear how many files of a ZIP have been unpacked. Returns what stops it. */
+export async function onUnpacked(tell: (done: number, total: number) => void): Promise<() => void> {
+  if (!isNativeApp()) return () => {};
+  const { listen } = await import("@tauri-apps/api/event");
+  return listen<[number, number]>("project-unpacked", ({ payload: [done, total] }) => tell(done, total));
 }
 
 export async function importProjectZip(
@@ -37,7 +45,7 @@ export async function importProjectZip(
   if (signatureFormat) throw new Error(signatureFormat);
   if (!file.name.toLowerCase().endsWith(".zip")) throw new Error("Choose a .zip project archive");
   validateZipSignature(header);
-  validateArchiveSize(file.size);
+  validateArchiveSize(file.size, isWebApp ? MAX_WEB_ARCHIVE_BYTES : undefined);
   if (isWebApp) {
     const path = await webImportZip(file, onProgress);
     onProgress?.(100);
@@ -141,7 +149,7 @@ export async function exportProjectZip(
     // Android's native picker returns a scoped content:// URI, not a file
     // path. Rust streams the app-private ZIP via ContentResolver and reopens
     // the document to verify every byte. Avoid the WebView Blob/share fallback
-    // (and its 512 MiB JS memory cost) on Android.
+    // (and its JS memory cost) on Android.
     if (/Android/i.test(navigator.userAgent)) {
       // Preserve the native provider result so the UI never confuses a
       // cancelled picker with a byte-verified document save.

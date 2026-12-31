@@ -4,11 +4,16 @@
  * transport before an archive is accepted or offered for sharing.
  */
 export const ARCHIVE_CHUNK_BYTES = 256 * 1024;
-export const MAX_ARCHIVE_BYTES = 512 * 1024 * 1024;
+const GIB = 1024 ** 3;
+export const MAX_ARCHIVE_BYTES = 4 * GIB;
+/** A browser has to hold a whole exported ZIP in memory, so it takes less. */
+export const MAX_WEB_ARCHIVE_BYTES = GIB;
 
-export function validateArchiveSize(size: number): void {
-  if (!Number.isSafeInteger(size) || size <= 0 || size > MAX_ARCHIVE_BYTES) {
-    throw new Error("Invalid project ZIP size (must be 1 byte to 512 MiB)");
+export function validateArchiveSize(size: number, most = MAX_ARCHIVE_BYTES): void {
+  if (!Number.isSafeInteger(size) || size <= 0 || size > most) {
+    throw new Error(size > most
+      ? `This ZIP is larger than ${most / GIB} GB, the most ${most === MAX_WEB_ARCHIVE_BYTES ? "the web app" : "the app"} can take`
+      : "Invalid project ZIP size: it is empty or could not be read");
   }
 }
 

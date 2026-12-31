@@ -19,6 +19,7 @@ These should work, but nobody has confirmed them. If you try one, [tell me how i
 
 ## Done
 
+- [x] Importing big games, and ones without `Game.rxproj` (v0.5.1)
 - [x] To-do list for your game, and reporting problems from inside the app (v0.5.0)
 - [x] Update button, and exports for iPhone and iPad (v0.4.0)
 - [x] Web app (December 2026)

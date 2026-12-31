@@ -70,7 +70,7 @@ impl<W: std::io::Write> BoundedDocumentWriter<W> {
         let next = self.written.checked_add(bytes.len() as u64)
             .ok_or_else(|| std::io::Error::other("Android document size overflow"))?;
         if next > self.limit {
-            return Err(std::io::Error::other("Android document exceeds 512 MiB limit"));
+            return Err(std::io::Error::other("The ZIP is over the 4 GB limit"));
         }
         self.inner.write_all(bytes)?;
         self.written = next;
