@@ -58,6 +58,7 @@ import { MobileWorkspaceBar } from "./components/MobileWorkspaceBar";
 import { MobileBottomNavigation } from "./components/MobileBottomNavigation";
 import { MobileOperationFeedback } from "./components/MobileOperationFeedback";
 import { MapTreePanel } from "./components/MapTree/MapTreePanel";
+import { Help } from "./components/Help/Help";
 import { MapEditor } from "./components/MapEditor/MapEditor";
 import { TilesetPalette } from "./components/TilesetPalette/TilesetPalette";
 import { ProjectTools, type ProjectToolsTab } from "./components/ProjectTools";
@@ -908,6 +909,7 @@ function AppContent() {
   const [showPlugins, setShowPlugins] = useState(false);
   const [showGameText, setShowGameText] = useState(false);
   const [showTodo, setShowTodo] = useState(false);
+  const [showHelp, setShowHelp] = useState(false);
   const [showAssets, setShowAssets] = useState(false);
   const [playtest, setPlaytest] = useState<{ from: { mapId: number; x: number; y: number } | null } | null>(null);
   // Goes up when the project's files were replaced under the open editors.
@@ -1326,6 +1328,9 @@ function AppContent() {
             )}
             <StoredProjects currentPath={null} disabled={loading}
               onOpen={(path) => void openStoredProject(path)} onDeleted={handleProjectDeleted} />
+            <button type="button" className="app-welcome-btn" onClick={() => setShowHelp(true)}>
+              <span className="app-welcome-btn-title">Guides and manual</span>
+            </button>
             <ol className="app-welcome-steps" aria-label="How it works">
               <li><strong>Import</strong><span>Choose a ZIP of your project or game folder.</span></li>
               <li><strong>Edit</strong><span>Paint maps, edit events and draw sprites with touch tools.</span></li>
@@ -1349,6 +1354,7 @@ function AppContent() {
             </div>
           )}
         </div>
+        {showHelp && <ErrorBoundary name="The manual" onClose={() => setShowHelp(false)}><Help onClose={() => setShowHelp(false)} /></ErrorBoundary>}
       </div>
     );
   }
@@ -1418,6 +1424,9 @@ function AppContent() {
           </button>
           <button className="app-titlebar-btn" onClick={() => setToolsTab("check")} disabled={loading || saving}>
             Check
+          </button>
+          <button className="app-titlebar-btn" onClick={() => setShowHelp(true)}>
+            Help
           </button>
           {isWebApp && (
             <button className="app-titlebar-btn" onClick={() => void openReport("bug")}>
@@ -1537,6 +1546,7 @@ function AppContent() {
               onOpenScripts={() => openScripts()}
               onFind={() => setToolsTab("find")}
               onCheck={() => setToolsTab("check")}
+              onHelp={() => setShowHelp(true)}
               onOpenSprites={() => {
                 setSpriteReturnSection("projects");
                 setMobileSection("sprites");
@@ -1605,7 +1615,7 @@ function AppContent() {
             return next;
           })}
           graphicsRevision={graphicsRevision}
-          shortcutsDisabled={Boolean(mobileLayout && !mobileEditEnabled || editingEvent || walking || making || showWorld || showSavePoints || showPlugins || showGameText || showTodo || showAssets || showSprites || playtest !== null || showDatabase || showScripts || showPbs || propsMapId !== null || createMapParentId !== null || loading || saving)}
+          shortcutsDisabled={Boolean(mobileLayout && !mobileEditEnabled || editingEvent || walking || making || showWorld || showSavePoints || showPlugins || showGameText || showTodo || showHelp || showAssets || showSprites || playtest !== null || showDatabase || showScripts || showPbs || propsMapId !== null || createMapParentId !== null || loading || saving)}
           onWalkTest={(x, y) => { if (currentMapId !== null) setWalking({ mapId: currentMapId, x, y }); }}
           onMapDirty={handleMapDirty}
           onOpenEvent={mobileLayout && !mobileEditEnabled ? undefined : handleOpenEvent}
@@ -1633,7 +1643,7 @@ function AppContent() {
           />
         )}
 
-        <MobileSettings projectName={project.name} appCopy={isAndroid || isWebApp} />
+        <MobileSettings projectName={project.name} appCopy={isAndroid || isWebApp} onHelp={() => setShowHelp(true)} />
       </div>
 
       {mobileLayout && !showSprites && (
@@ -1785,6 +1795,7 @@ function AppContent() {
         </ErrorBoundary>
       )}
 
+      {showHelp && <ErrorBoundary name="The manual" onClose={() => setShowHelp(false)}><Help onClose={() => setShowHelp(false)} /></ErrorBoundary>}
       {showTodo && (
         <ErrorBoundary name="The to-do list" onClose={() => setShowTodo(false)}>
           <TodoList projectPath={project.path} mapInfos={project.map_infos} onClose={() => setShowTodo(false)}

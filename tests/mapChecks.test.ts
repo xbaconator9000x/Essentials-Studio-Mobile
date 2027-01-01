@@ -41,6 +41,9 @@ describe("places the player can't walk to", () => {
   it("says nothing of a map it knows no way into", () => {
     expect(check(ground("..#."), [event(1, 3, 0)], { mapId: 9, x: 0, y: 0 })).toEqual([]);
   });
+  it("leaves an intro alone, where the player can't move at all", () => {
+    expect(check(ground(".#.", "##."), [event(1, 2, 0)])).toEqual([]);
+  });
   it("finds a door that leaves the player stuck", () => {
     expect(check(ground(".#.", "..#"), [event(1, 0, 0, { list: [command(201, 0, 1, 2, 0, 2, 0), command(0)] })])).toEqual(["The player arrives here and can't move: 1"]);
   });

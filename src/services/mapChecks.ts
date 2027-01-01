@@ -139,7 +139,8 @@ export function checkMaps(scan: ProjectScan, tiles: ReadonlyMap<number, MapTiles
     const here = arrivals.filter(({ mapId, x, y }) => mapId === map.id && ground.inside(x, y));
     for (const { x, y, from } of here) if (from && !ground.steps(x, y).length) stuck.targets.push(from);
     const from = [...here, ...ways(map, ground, connections)];
-    if (!from.length || unsure.has(map.id)) continue;
+    // An intro has somewhere to stand and nowhere to go. It runs by itself.
+    if (unsure.has(map.id) || !from.some(({ x, y }) => ground.steps(x, y).length)) continue;
     const seen = ground.reach(from);
     const shut = map.events.filter((event) => needsPlayer(event) && !canUse(event, ground, seen));
     if (shut.length) {

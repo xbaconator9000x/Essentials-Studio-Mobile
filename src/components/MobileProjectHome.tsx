@@ -28,12 +28,13 @@ interface Props {
   onOpenSprites: () => void;
   onFind: () => void;
   onCheck: () => void;
+  onHelp: () => void;
 }
 
 /** Top of the phone project screen: back to work, and what is not saved yet. */
 export function MobileProjectHome({
   currentMapId, currentMapName, thumbnails, unsaved, busy, onContinue, onPlay, onWalkTest, onWorld, onSavePoints, onPlugins, onGameText, onAssets, onTodo, onSave,
-  onOpenPbs, onOpenDatabase, onOpenScripts, onOpenSprites, onFind, onCheck,
+  onOpenPbs, onOpenDatabase, onOpenScripts, onOpenSprites, onFind, onCheck, onHelp,
 }: Props) {
   const editors = [
     ["Game data", onOpenPbs],
@@ -44,6 +45,7 @@ export function MobileProjectHome({
     ["Scripts", onOpenScripts],
     ...(onTodo ? [["To-do list", onTodo]] as const : []),
     ...(onPlugins ? [["Plugins", onPlugins]] as const : []),
+    ["Help", onHelp],
   ] as const;
   const helpers = [["Find", onFind], ["Check", onCheck], ...(onSavePoints ? [["Save points", onSavePoints]] as const : [])] as const;
   return (
