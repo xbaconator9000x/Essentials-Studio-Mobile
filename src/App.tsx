@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ProjectInfo, MapRenderData, TilesetRenderInfo, MapProperties, RpgEvent, EventInfo } from "./types";
 import { FIRST_REGULAR_TILE } from "./types";
 import { open } from "@tauri-apps/plugin-dialog";
@@ -295,7 +295,8 @@ function AppContent() {
 
   const activeProjectPath = project?.path;
   const lastMobileProjectPathRef = useRef<string | null>(null);
-  useEffect(() => {
+  // Before it is drawn, or a quick tap on another section would be undone.
+  useLayoutEffect(() => {
     if (!activeProjectPath || !mobileLayout) return;
     if (lastMobileProjectPathRef.current === activeProjectPath) return;
     lastMobileProjectPathRef.current = activeProjectPath;
