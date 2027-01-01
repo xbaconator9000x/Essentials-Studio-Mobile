@@ -37,7 +37,6 @@
 .project-home-walk > svg { flex: 0 0 auto; width: 22px; height: 22px; fill: var(--color-accent); }
 .project-home-walk > span:last-child { display: flex; flex-direction: column; gap: 2px; }
 .project-home-walk strong { font-size: 16px; }
-.project-home-walk small { color: var(--color-subtext0); font-size: 13px; }
 .project-home-unsaved {
   display: flex;
   align-items: center;
@@ -90,15 +89,12 @@
   text-align: left;
 }
 .project-home-editors strong { font-size: 16px; }
-.project-home-editors span { color: var(--color-subtext1); font-size: 13px; }
 .project-home-helpers { display: flex; gap: 8px; }
 .project-home-helpers button { flex: 1 1 0; min-height: 46px; padding: 0 6px; border: 0; border-radius: 12px; background: var(--color-base); color: var(--color-text); font: inherit; font-size: 15px; font-weight: 600; white-space: nowrap; touch-action: manipulation; }
 .project-home-real { border-color: transparent; background: var(--color-accent); color: #fff; }
 .project-home-real > svg { fill: #fff; }
-.project-home-real small { color: inherit; opacity: .85; }
 /* Names alone, three across, so the maps below stay on the first screen. */
 @media (max-width: 600px) {
   .project-home-editors { grid-template-columns: repeat(3, 1fr); }
   .project-home-editors button { min-width: 0; min-height: 50px; padding: 6px; align-items: center; justify-content: center; text-align: center; }
-  .project-home-editors button > :nth-child(n + 2) { display: none; }
 }

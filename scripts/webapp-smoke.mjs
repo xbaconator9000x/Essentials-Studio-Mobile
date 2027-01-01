@@ -189,7 +189,7 @@ try {
   await page.locator(".plugins-row", { hasText: "Fancy Bag" }).waitFor();
   await page.goBack();
 
-  await button("World All joined together").click();
+  await button("World").click();
   await page.getByRole("dialog", { name: "World view" }).waitFor();
   await shot("world");
   await page.goBack();

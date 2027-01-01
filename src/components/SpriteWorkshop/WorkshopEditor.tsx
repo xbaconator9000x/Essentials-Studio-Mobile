@@ -501,7 +501,7 @@ export function WorkshopEditor({ projectPath, path, opened, exists, onLeave, onS
           <button type="button" className="workshop-now" aria-label={`Colours, now ${hex(colour)}`} style={{ background: hex(showShiny ? shiny?.get(colour) ?? colour : colour) }} onClick={() => setSheet(showShiny ? "shiny" : "colours")}>{over && <b>{used.length > 99 ? "99+" : used.length}</b>}</button>
           <div role="group" aria-label="Palette">
             {palette.map((one) => <button key={one} type="button" aria-label={`Draw with ${hex(one)}`} aria-pressed={one === colour} style={{ background: hex(showShiny ? shiny?.get(one) ?? one : one) }} onClick={() => { setColour(one); if (tool === "eraser") setTool("pencil"); }} />)}
-            {!palette.length && <span>Your colours gather here. Tap the big one to mix.</span>}
+            {!palette.length && <span>Tap the big square to pick a colour.</span>}
           </div>
         </div>
         <div className="workshop-tools" role="toolbar" aria-label="Tools">

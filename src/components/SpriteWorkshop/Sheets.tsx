@@ -64,11 +64,11 @@ export function GuideSheet({ settings, mirror, trace, hasFrames, onSettings, onM
   );
   return (
     <BottomSheet plain title="Guides" onClose={onClose}>
-      <Switch label="Draw with a pointer" about="Push it about with one finger and hold Draw with another, so your finger is never in the way." on={settings.pointer} onChange={(pointer) => onSettings({ ...settings, pointer })} />
+      <Switch label="Draw with a pointer" about="Move it with one finger and hold Draw with another." on={settings.pointer} onChange={(pointer) => onSettings({ ...settings, pointer })} />
       <Switch label="Mirror left and right" on={mirror.across} onChange={(across) => onMirror({ ...mirror, across })} />
       <Switch label="Mirror top and bottom" on={mirror.down} onChange={(down) => onMirror({ ...mirror, down })} />
       <Switch label="Grid" on={settings.grid} onChange={(grid) => onSettings({ ...settings, grid })} />
-      {hasFrames && <Switch label="Show the step before" about="Faintly, behind the step you are drawing." on={settings.ghost} onChange={(ghost) => onSettings({ ...settings, ghost })} />}
+      {hasFrames && <Switch label="Show the step before" about="Shows it behind the one you're drawing." on={settings.ghost} onChange={(ghost) => onSettings({ ...settings, ghost })} />}
       <h3>Trace a picture</h3>
       <div className="workshop-pair">
         <FileButton onFile={onTraceFile}>{trace ? "Choose another" : "Choose a picture"}</FileButton>
