@@ -12,6 +12,9 @@ import { useBackToClose } from "../hooks/useBackToClose";
 import { listAssets, renameAsset } from "../services/assets";
 import { loadAnimations } from "../services/battleAnimationFiles";
 import { findCapitals, type CapitalsProblem } from "../services/fileCapitals";
+import { checkMaps, loadMapTiles } from "../services/mapChecks";
+import { parseConnections } from "../services/mapConnections";
+import { pbsBaseName } from "../services/pbsFiles";
 import { isAtLeast, projectVersion } from "../services/projectVersion";
 import { loadDatabase } from "../services/tauriApi";
 import { SearchSheet } from "./shared/SearchSheet";
@@ -60,12 +63,15 @@ async function loadEverything(projectPath: string, mapInfos: Record<number, MapI
     ]);
     return findCapitals(assets, { scan, pbs, tilesets: tilesets as Parameters<typeof findCapitals>[1]["tilesets"], animations: animations ?? [] });
   };
+  const walking = async () => checkMaps(scan, await loadMapTiles(projectPath, scan.maps.map(({ id }) => id)),
+    pbs.filter(({ filename }) => pbsBaseName(filename) === "map_connections").flatMap(({ text }) => parseConnections(text)),
+    system && { mapId: system.start_map_id, x: system.start_x, y: system.start_y });
   const numbered = (names: readonly string[] | undefined) =>
     (names ?? []).map((name, id) => ({ id, name })).slice(1);
   return {
     scan, pbs,
     capitals: await capitals().catch(() => []),
-    problems: checkProject(scan, pbs, mapInfos, characters),
+    problems: [...checkProject(scan, pbs, mapInfos, characters), ...await walking().catch((): Problem[] => [])],
     names: {
       switch: numbered(system?.switches), variable: numbered(system?.variables),
       common: scan.commonEvents.map(({ id, name }) => ({ id, name })),
@@ -199,7 +205,7 @@ function CheckTab({ problems, onGo, extra }: { problems: Problem[]; onGo: (targe
     return (
       <div className="project-tools-clear">
         <strong>No problems found</strong>
-        <span>Every Pokémon, move, item, trainer, map and common event that is mentioned exists. The game can still have mistakes this can&apos;t see.</span>
+        <span>Every Pokémon, move, item, trainer, map and common event that is mentioned exists, and the player can walk to everything. The game can still have mistakes this can&apos;t see.</span>
       </div>
     );
   }

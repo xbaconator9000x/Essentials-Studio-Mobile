@@ -32,6 +32,24 @@ html.platform-android .sprite-workshop { padding-top: max(env(safe-area-inset-to
 .workshop-message { margin: 10px 0 0; padding: 11px 14px; border-radius: 12px; background: var(--color-surface0); font-size: 14px; }
 .workshop-message.is-problem { background: var(--color-red-bg); color: var(--color-red); }
 
+/* A character from two others. */
+.sprite-workshop > header .is-plain { min-height: 42px; padding: 0 14px; border: 1px solid var(--color-surface1); border-radius: 12px; background: var(--color-card); }
+.workshop-person-walk { display: flex; align-items: flex-end; justify-content: space-around; min-height: 112px; padding: 8px; border-radius: 14px; background: #8fbf7a; }
+.workshop-person-parts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.workshop-person-parts > button { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px; border: 1px solid var(--color-surface1); border-radius: 12px; background: var(--color-card); text-align: left; }
+.workshop-person-parts .workshop-file-picture { flex: 0 0 48px; width: 48px; height: 56px; }
+.workshop-person-parts > button > span:last-child { min-width: 0; }
+.workshop-person-parts small { display: block; color: var(--color-subtext0); font-size: 13px; }
+.workshop-person-parts strong { display: block; font-size: 14px; line-height: 1.25; overflow-wrap: anywhere; }
+.workshop-person-colours { display: flex; flex-wrap: wrap; gap: 8px; }
+.workshop-person-colours button { width: 42px; height: 42px; border: 2px solid var(--color-surface1); border-radius: 12px; }
+.workshop-person-colours button[aria-pressed="true"] { outline: 3px solid var(--color-accent); outline-offset: 1px; }
+.workshop-person-end { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.workshop-slide { display: flex; align-items: center; gap: 10px; min-height: 46px; font-size: 15px; }
+.workshop-slide > span { flex: 0 0 130px; }
+.workshop-slide input[type="range"] { flex: 1; min-width: 0; }
+.workshop-slide output { width: 24px; text-align: right; }
+
 /* Drawing. */
 .workshop-editor { display: flex; flex: 1; flex-direction: column; min-height: 0; }
 .workshop-editor svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
