@@ -2,7 +2,8 @@ import { useState } from "react";
 import { PICTURE_FILES } from "../../services/assets";
 import type { Area } from "../../services/workshop/pixels";
 import { addLayer, mergeDown, moveLayer, removeLayer, type Picture } from "../../services/workshop/picture";
-import type { Kind } from "../../services/workshop/kinds";
+import type { Pixels } from "../../services/pokemonArt";
+import { DIRECTIONS, frameArea, frameName, type Frames, type Kind } from "../../services/workshop/kinds";
 import type { Settings } from "../../services/workshop/settings";
 import { BottomSheet } from "../shared/BottomSheet";
 import { TextPrompt } from "../shared/TextPrompt";
@@ -159,6 +160,29 @@ export function FileSheet({ path, about, busy, onCopy, onSend, onReload, onClose
         {onCopy && <button type="button" disabled={busy} onClick={onCopy}>Save a copy</button>}
         <button type="button" disabled={busy} onClick={onSend}>Save to my files</button>
         {onReload && <button type="button" className="is-danger" disabled={busy} onClick={onReload}>Go back to the game’s</button>}
+      </div>
+    </BottomSheet>
+  );
+}
+
+/** Every step of a picture at once, a row for each way it faces. */
+export function FrameSheet({ image, frames, frame, onChoose, onClose }: {
+  image: Pixels; frames: Frames; frame: number | null; onChoose: (frame: number | null) => void; onClose: () => void;
+}) {
+  const walking = frames.down === 4 && frames.across === 4;
+  return (
+    <BottomSheet title="Choose a step" onClose={onClose}>
+      <button type="button" className="workshop-wide" aria-pressed={frame === null} onClick={() => onChoose(null)}>Work on all of them</button>
+      <div className="workshop-poses">
+        {Array.from({ length: frames.down }, (_, row) => (
+          <div key={row}>
+            {walking && <span>{DIRECTIONS[row]}</span>}
+            {Array.from({ length: frames.across }, (_, column) => {
+              const index = row * frames.across + column;
+              return <button key={index} type="button" aria-label={frameName(index, frames)} aria-pressed={frame === index} onClick={() => onChoose(index)}><Thumb image={image} area={frameArea(index, frames, image.width, image.height)} /></button>;
+            })}
+          </div>
+        ))}
       </div>
     </BottomSheet>
   );

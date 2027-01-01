@@ -94,6 +94,21 @@ describe("the sprite workshop", () => {
     expect(undo().disabled).toBe(false);
   });
 
+  it("steps through a walking sprite, and picks one from all of them", async () => {
+    files.openPicture.mockResolvedValue(opened(blank(64, 96)));
+    render(<SpriteWorkshop projectPath="/p" start="Characters/NPC.png" onClose={vi.fn()} onSaved={vi.fn()} />);
+    await screen.findByRole("application", { name: "Drawing" });
+    press("Next step");
+    press("Choose a step, now Down 1");
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Choose a step" })).getByRole("button", { name: "Up 4" }));
+    expect(screen.queryByRole("dialog", { name: "Choose a step" })).toBeNull();
+    press("Choose a step, now Up 4");
+    press("Work on all of them");
+    press("Step before");
+    press("Next step");
+    screen.getByRole("button", { name: "Choose a step, now Down 1" });
+  });
+
   it("moves what is selected and leaves nothing behind", async () => {
     const { drag } = await openEevee();
     press("Select");

@@ -63,7 +63,19 @@ html.platform-android .sprite-workshop { padding-top: max(env(safe-area-inset-to
 
 .workshop-controls { flex: 0 0 auto; padding-bottom: 4px; }
 .workshop-controls button { flex: 0 0 auto; }
-.workshop-frames { display: flex; gap: 6px; padding: 6px 8px 0; overflow-x: auto; scrollbar-width: none; }
+.workshop-bar { display: flex; align-items: center; }
+.workshop-bar .workshop-choices { flex: 1; min-width: 0; }
+.workshop-pose { display: flex; flex: 0 0 auto; margin: 6px 0 0 8px; overflow: hidden; border: 1px solid var(--color-surface1); border-radius: 11px; background: var(--color-card); }
+.workshop-pose button { display: flex; align-items: center; justify-content: center; width: 36px; height: 42px; padding: 0; border: 0; background: transparent; font-size: 22px; }
+.workshop-pose .workshop-pose-now { width: 44px; padding: 3px; border-inline: 1px solid var(--color-surface1); font-size: 14px; }
+.workshop-pose canvas, .workshop-poses canvas { width: 100%; height: 100%; object-fit: contain; }
+.workshop-poses { display: grid; gap: 6px; margin-top: 10px; }
+.workshop-poses > div { display: flex; align-items: center; gap: 6px; }
+.workshop-poses span { flex: 0 0 44px; color: var(--color-subtext0); font-size: 14px; }
+.workshop-poses button { flex: 1 1 0; min-width: 0; height: 64px; padding: 4px; border: 2px solid transparent; border-radius: 12px; background: var(--color-card); }
+.workshop-poses button[aria-pressed="true"], .workshop-wide[aria-pressed="true"] { border-color: var(--color-accent); }
+/* Only a big screen has the room to show every step all the time. */
+.workshop-frames { display: none; gap: 6px; padding: 6px 8px 0; overflow-x: auto; scrollbar-width: none; }
 .workshop-frames button { display: flex; align-items: center; justify-content: center; width: 46px; height: 46px; padding: 2px; border: 2px solid transparent; border-radius: 10px; background: var(--color-card); font-size: 14px; }
 .workshop-frames button[aria-pressed="true"] { border-color: var(--color-accent); }
 .workshop-frames canvas { max-width: 100%; max-height: 100%; width: 100%; height: 100%; object-fit: contain; }
@@ -158,16 +170,32 @@ html.platform-android .sprite-workshop { padding-top: max(env(safe-area-inset-to
   .workshop-editor { display: grid; grid-template: auto 1fr / 1fr min(320px, 44vw); }
   .workshop-editor > header { grid-column: 1 / -1; }
   .workshop-controls { box-sizing: border-box; padding: 0 0 8px; overflow-y: auto; }
-  .workshop-frames { flex-wrap: wrap; }
   .workshop-colours { align-items: flex-start; }
   .workshop-colours > div { flex-wrap: wrap; max-height: 172px; overflow-y: auto; }
 }
 @media (orientation: landscape) and (max-height: 560px) {
   .workshop-editor > header { padding-block: 0; }
-  .workshop-frames { flex-wrap: nowrap; }
   .workshop-colours > div { flex-wrap: nowrap; }
 }
+/* Two ways of facing side by side, so all sixteen steps show on a phone on its side. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .workshop-poses { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; }
+}
+@media (max-width: 340px), (orientation: landscape) and (max-height: 560px) {
+  .workshop-bar .workshop-pose ~ .workshop-choices button { padding: 0 9px; }
+}
+@media (orientation: portrait) and (max-height: 640px) {
+  .workshop-editor > header { padding-block: 0; }
+  .workshop-colours { padding-top: 4px; }
+  .workshop-now { height: 42px; }
+  .workshop-tools { padding-top: 4px; }
+  .workshop-tools button { height: 44px; }
+  .workshop-actions { padding-top: 4px; }
+  .workshop-actions button { min-height: 38px; }
+}
 @media (min-width: 901px) {
+  .workshop-frames { display: flex; flex-wrap: wrap; }
+  .workshop-pose { display: none; }
   .workshop-tools { grid-template-columns: repeat(3, 1fr); }
   .workshop-tools button { height: 56px; }
   .workshop-actions { flex-wrap: wrap; }
