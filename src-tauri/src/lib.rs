@@ -22,6 +22,7 @@ pub fn run() {
             list_stored_projects,
             delete_stored_project,
             open_update_download,
+            take_import_leftovers,
             open_report_form,
             read_todo_list,
             write_todo_list,

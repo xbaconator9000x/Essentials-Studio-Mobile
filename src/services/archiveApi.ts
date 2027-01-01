@@ -27,6 +27,14 @@ export interface AndroidDocumentImportProgress {
   bytesRead: number;
 }
 
+/** What the last import left behind in the ZIP, or null when it took everything. */
+export async function importLeftovers(): Promise<string | null> {
+  const left = await invoke<[folder: string, files: number] | null>("take_import_leftovers");
+  if (!left) return null;
+  const [folder, files] = left;
+  return `Imported “${folder.slice(folder.lastIndexOf("/") + 1)}”. ${files === 1 ? "One file" : `${files.toLocaleString()} files`} outside that folder in the ZIP ${files === 1 ? "was" : "were"} left out.`;
+}
+
 /** Hear how many files of a ZIP have been unpacked. Returns what stops it. */
 export async function onUnpacked(tell: (done: number, total: number) => void): Promise<() => void> {
   if (!isNativeApp()) return () => {};

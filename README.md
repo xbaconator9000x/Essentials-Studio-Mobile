@@ -45,7 +45,7 @@ Open the web app in Safari, tap Share, then Add to Home Screen, and use it from 
 2. Import the ZIP and make your changes.
 3. Export a new ZIP when you're done.
 
-Your original ZIP never gets changed. The app takes ZIPs up to 4 GB and the web app up to 1 GB. A finished game works too, as long as its data isn't locked inside an encrypted `Game.rgssad` file.
+Your original ZIP never gets changed. If the game is a few folders deep, or there are other files next to it, the app finds the game and tells you how many files it left out. The app takes ZIPs up to 4 GB and the web app up to 1 GB. A finished game works too, as long as its data isn't locked inside an encrypted `Game.rgssad` file.
 
 ### Which versions of Essentials work
 

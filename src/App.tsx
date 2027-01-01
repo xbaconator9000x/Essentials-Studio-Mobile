@@ -23,6 +23,7 @@ import {
 import { loadAllTilesetImages, clearImageCache } from "./services/imageLoader";
 import {
   importProjectZip,
+  importLeftovers,
   onUnpacked,
   importProjectZipFromAndroidDocument,
   exportProjectZip,
@@ -668,6 +669,8 @@ function AppContent() {
         discardFailedImport: discardFailedProjectImport,
         isActiveProject: (path) => projectRef.current?.path === path,
       }, setArchiveProgress);
+      const left = await importLeftovers().catch(() => null);
+      if (left) setArchiveOutcome(left);
     } catch (err) {
       setError(`Project ZIP import failed: ${String(err)}`);
     } finally {
