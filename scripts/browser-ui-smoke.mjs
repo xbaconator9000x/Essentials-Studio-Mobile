@@ -391,7 +391,9 @@ try {
   // One step of the walk: nothing outside it may change.
   const beforeFocusedEdit = join(temp, "before-focused-sprite.png");
   writeFileSync(beforeFocusedEdit, readFileSync(copiedSpritePath));
-  await workshop.getByRole("button", { name: "Left 2", exact: true }).click();
+  await workshop.getByRole("button", { name: "Choose a step, now all", exact: true }).click();
+  await page.getByRole("dialog", { name: "Choose a step" }).getByRole("button", { name: "Left 2", exact: true }).click();
+  await workshop.getByRole("button", { name: "Choose a step, now Left 2", exact: true }).waitFor();
   await mixRed();
   await tapDrawing();
   await workshop.getByText("Not saved").waitFor({ timeout: 10_000 });
