@@ -78,6 +78,22 @@ describe("the sprite workshop", () => {
     expect((screen.getByRole("button", { name: "Undo" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
+  it("moves the paper with one finger without drawing, until a tool or colour is chosen", async () => {
+    const { drag } = await openEevee();
+    const undo = () => screen.getByRole("button", { name: "Undo" }) as HTMLButtonElement;
+    const move = () => screen.getByRole("button", { name: "Move" }).getAttribute("aria-pressed");
+    press("Move");
+    drag([2, 2], [6, 2]);
+    expect(undo().disabled).toBe(true);
+    press("Pencil");
+    expect(move()).toBe("false");
+    press("Move");
+    press(/^Draw with/);
+    expect(move()).toBe("false");
+    drag([2, 2], [6, 2]);
+    expect(undo().disabled).toBe(false);
+  });
+
   it("moves what is selected and leaves nothing behind", async () => {
     const { drag } = await openEevee();
     press("Select");
