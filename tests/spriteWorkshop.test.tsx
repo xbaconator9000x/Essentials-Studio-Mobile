@@ -94,6 +94,20 @@ describe("the sprite workshop", () => {
     expect(undo().disabled).toBe(false);
   });
 
+  it("picks a colour up with one tap, then goes back to the tool", async () => {
+    const { canvas, at, drag } = await openEevee();
+    press("Fill");
+    press("Pick");
+    fireEvent.pointerDown(canvas, { pointerId: 1, ...at(5, 20) });
+    fireEvent.pointerUp(canvas, { pointerId: 1, ...at(5, 20) });
+    screen.getByText("Picked up #c82828.", { exact: false });
+    expect(screen.getByRole("button", { name: "Pick" }).getAttribute("aria-pressed")).toBe("false");
+    expect(screen.getByRole("button", { name: "Fill" }).getAttribute("aria-pressed")).toBe("true");
+    expect((screen.getByRole("button", { name: "Undo" }) as HTMLButtonElement).disabled).toBe(true);
+    drag([2, 2], [2, 2]);
+    expect((screen.getByRole("button", { name: "Undo" }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
   it("steps through a walking sprite, and picks one from all of them", async () => {
     files.openPicture.mockResolvedValue(opened(blank(64, 96)));
     render(<SpriteWorkshop projectPath="/p" start="Characters/NPC.png" onClose={vi.fn()} onSaved={vi.fn()} />);

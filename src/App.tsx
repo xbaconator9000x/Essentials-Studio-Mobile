@@ -1355,7 +1355,7 @@ function AppContent() {
   // ── Main UI ────────────────────────────────────────────────────────────────
 
   return (
-    <div className="app app--workspace" aria-busy={loading || saving}>
+    <div className="app app--workspace" aria-busy={loading || saving} data-view={mobileLayout ? mobileSection : "maps"}>
       {/* Title bar — * reflects all dirty editors via dirtyCount */}
       <div className="app-titlebar">
         <span className="app-title">

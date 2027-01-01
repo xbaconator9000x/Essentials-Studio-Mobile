@@ -54,6 +54,8 @@ export function WorkshopEditor({ projectPath, path, opened, exists, onLeave, onS
   const [settings, setSettings] = useState<Settings>(() => ({ ...readSettings(), ...(opened.limit ? { limit: opened.limit } : {}) }));
   const [tool, setTool] = useState<Tool>("pencil");
   const [moving, setMoving] = useState(false);
+  /** The next tap picks up a colour. The tool underneath stays as it was. */
+  const [picking, setPicking] = useState(false);
   const [size, setSize] = useState(1);
   const [shape, setShape] = useState<Shape>("line");
   const [filled, setFilled] = useState(false);
@@ -133,7 +135,8 @@ export function WorkshopEditor({ projectPath, path, opened, exists, onLeave, onS
   };
   const undo = () => { if (stroke.current) return; if (lifted) { setLifted(null); setSelection(null); return; } setSelection(null); goTo(steps.back(picture)); };
   const redo = () => { if (stroke.current || lifted) return; setSelection(null); goTo(steps.forward(picture)); };
-  const chooseTool = (next: Tool) => { settle(); setSelection(null); setMoving(false); setTool(next); };
+  const chooseTool = (next: Tool) => { settle(); setSelection(null); setMoving(false); setPicking(false); setTool(next); };
+  const choosePick = () => { settle(); setMoving(false); setPicking(!picking); };
   /** The step before or after, going round at the ends. */
   const turnFrame = (by: number) => chooseFrame(frame === null ? (by > 0 ? 0 : many - 1) : (frame + by + many) % many);
   const chooseFrame = (next: number | null) => { settle(); setSelection(null); setFrame(next); };
@@ -201,6 +204,7 @@ export function WorkshopEditor({ projectPath, path, opened, exists, onLeave, onS
     const found = colourAt(together, point.x, point.y);
     if (found === null) return;
     setColour(found);
+    setPicking(false);
     if (tool !== "pencil" && tool !== "fill" && tool !== "shape") setTool("pencil");
     setNote({ text: `Picked up ${hex(found)}.` });
   };
@@ -442,7 +446,8 @@ export function WorkshopEditor({ projectPath, path, opened, exists, onLeave, onS
       else if (key === "+" || key === "=") canvas.current?.zoomBy(1.25);
       else if (key === "-") canvas.current?.zoomBy(0.8);
       else if (key === "0") canvas.current?.fit();
-      else if (key === "h") setMoving(!moving);
+      else if (key === "h") { setPicking(false); setMoving(!moving); }
+      else if (key === "i") choosePick();
       else if (key === "[") setSize(Math.max(1, size - 1));
       else if (key === "]") setSize(Math.min(8, size + 1));
       else if ((key === "delete" || key === "backspace") && (selection || lifted)) edit("clear");
@@ -451,17 +456,6 @@ export function WorkshopEditor({ projectPath, path, opened, exists, onLeave, onS
     window.addEventListener("keydown", press);
     return () => window.removeEventListener("keydown", press);
   });
-
-  // Someone who arrives with the page already zoomed in has to be able to zoom it back out.
-  const [zoomed, setZoomed] = useState(false);
-  useEffect(() => {
-    const page = window.visualViewport;
-    if (!page) return;
-    const look = () => setZoomed(page.scale > 1.01);
-    look();
-    page.addEventListener("resize", look);
-    return () => page.removeEventListener("resize", look);
-  }, []);
 
   const row = frame === null ? 0 : Math.floor(frame / frames.across);
   const step = useStep(200, many > 1);
@@ -472,7 +466,7 @@ export function WorkshopEditor({ projectPath, path, opened, exists, onLeave, onS
   const actions: [Sheet, IconName, string][] = [["layers", "layers", "Layers"], ["edit", "edit", "Edit"], ["guides", "guides", "Guides"]];
 
   return (
-    <div className={`workshop-editor${zoomed ? " is-zoomed" : ""}`}>
+    <div className="workshop-editor">
       <header>
         <button type="button" className="workshop-close" aria-label="Leave this picture" onClick={leave}>‹</button>
         <button type="button" className="workshop-name" aria-label={`${name}, options`} onClick={() => setSheet("file")}><strong>{name}</strong><small>{dirty ? "Not saved" : kind.name}</small></button>
@@ -484,9 +478,9 @@ export function WorkshopEditor({ projectPath, path, opened, exists, onLeave, onS
       <div className="workshop-stage">
         <WorkshopCanvas ref={canvas} image={shown} area={area} frames={frames} ghost={ghost} grid={settings.grid} trace={trace} mirror={mirror} pointer={settings.pointer} moving={moving}
           selection={lifted ? { x: lifted.x, y: lifted.y, width: lifted.piece.width, height: lifted.piece.height } : selection}
-          onBegin={begin} onMove={move} onEnd={end} onCancel={cancel} onPick={pick} />
+          onBegin={picking ? () => setNote(null) : begin} onMove={move} onEnd={picking ? pick : end} onCancel={cancel} onPick={pick} />
         <div className="workshop-over">
-          <div className="workshop-zoom"><button type="button" aria-label="Zoom out" onClick={() => canvas.current?.zoomBy(0.67)}>−</button><button type="button" aria-label="Fit to the screen" onClick={() => canvas.current?.fit()}>Fit</button><button type="button" aria-label="Zoom in" onClick={() => canvas.current?.zoomBy(1.5)}>+</button><button type="button" aria-label="Move" title="Move the drawing with one finger" aria-pressed={moving} onClick={() => setMoving(!moving)}><Icon name="move" /></button></div>
+          <div className="workshop-zoom"><button type="button" aria-label="Zoom out" onClick={() => canvas.current?.zoomBy(0.67)}>−</button><button type="button" aria-label="Fit to the screen" onClick={() => canvas.current?.fit()}>Fit</button><button type="button" aria-label="Zoom in" onClick={() => canvas.current?.zoomBy(1.5)}>+</button><button type="button" aria-label="Move" title="Move the drawing with one finger" aria-pressed={moving} onClick={() => { setPicking(false); setMoving(!moving); }}><Icon name="move" /></button></div>
           {showShiny && <span className="workshop-badge">Shiny</span>}
           <button type="button" className="workshop-little" aria-label="Preview" onClick={() => { settle(); setSheet("preview"); }}><Moving image={shown} frames={frames} row={row} step={many > 1 ? step : 0} scale={little} /></button>
         </div>
@@ -524,12 +518,13 @@ export function WorkshopEditor({ projectPath, path, opened, exists, onLeave, onS
         <div className="workshop-colours">
           <button type="button" className="workshop-now" aria-label={`Colours, now ${hex(colour)}`} style={{ background: hex(showShiny ? shiny?.get(colour) ?? colour : colour) }} onClick={() => setSheet(showShiny ? "shiny" : "colours")}>{over && <b>{used.length > 99 ? "99+" : used.length}</b>}</button>
           <div role="group" aria-label="Palette">
-            {palette.map((one) => <button key={one} type="button" aria-label={`Draw with ${hex(one)}`} aria-pressed={one === colour} style={{ background: hex(showShiny ? shiny?.get(one) ?? one : one) }} onClick={() => { setColour(one); setMoving(false); if (tool === "eraser") setTool("pencil"); }} />)}
+            {palette.map((one) => <button key={one} type="button" aria-label={`Draw with ${hex(one)}`} aria-pressed={one === colour} style={{ background: hex(showShiny ? shiny?.get(one) ?? one : one) }} onClick={() => { setColour(one); setMoving(false); setPicking(false); if (tool === "eraser") setTool("pencil"); }} />)}
             {!palette.length && <span>Tap the big square to pick a colour.</span>}
           </div>
         </div>
         <div className="workshop-tools" role="toolbar" aria-label="Tools">
-          {TOOLS.map(([id, label]) => <button key={id} type="button" aria-pressed={tool === id && !moving} onClick={() => chooseTool(id)}><Icon name={id} /><span>{label}</span></button>)}
+          {TOOLS.map(([id, label]) => <button key={id} type="button" aria-pressed={tool === id && !moving && !picking} onClick={() => chooseTool(id)}><Icon name={id} /><span>{label}</span></button>)}
+          <button type="button" title="Tap the drawing to pick up its colour" aria-pressed={picking} onClick={choosePick}><Icon name="pick" /><span>Pick</span></button>
         </div>
         <div className="workshop-actions">
           {actions.map(([id, icon, label]) => <button key={id} type="button" onClick={() => { if (id === "layers") settle(); setSheet(id); }}><Icon name={icon} />{label}</button>)}

@@ -11,6 +11,11 @@ import { WebStart } from './web/WebStart.tsx'
 
 applyTheme()
 
+const page = window.visualViewport
+const noteZoom = () => document.documentElement.classList.toggle('page-zoomed', (page?.scale ?? 1) > 1.01)
+noteZoom()
+page?.addEventListener('resize', noteZoom)
+
 if (isWebApp && import.meta.env.PROD && 'serviceWorker' in navigator) {
   startWebUpdates().catch((error: unknown) => {
     console.warn('Offline use is not available:', error)

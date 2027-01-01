@@ -242,6 +242,9 @@ body,
    modal editing must also stop while Save All or ZIP export takes its snapshot.
    Cover the editor, open dialogs and titlebar; Android DocumentsUI is a
    separate native surface and remains usable. */
+/* Only the map and the drawing zoom. Pinching the buttons round them would make the whole page bigger and push the tools off the screen.
+   Someone who arrives with the page already zoomed in can still zoom it back out. */
+html:not(.page-zoomed) :is(.workshop-editor, .world-view, [data-view="maps"] :is(.map-editor, .app-mobile-workspace-bar, .app-mobile-nav)) { touch-action: pan-x pan-y; }
 .app-operation-shield {
   position: fixed;
   inset: 0;
