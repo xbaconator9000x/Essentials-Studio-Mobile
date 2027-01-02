@@ -2,9 +2,9 @@
  * Types panel with:
  * - Left list of type chips
  * - Right detail editor for weaknesses/resistances/immunities
- * - Bottom 18×18 effectiveness matrix (Canvas)
+ * - The whole type chart at the bottom, where any match-up can be tapped
  */
-import { useCallback } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useEntityEditor } from "../../../hooks/useEntityEditor";
 import { loadTypes } from "../../../services/pbsUnified";
 import { saveTypes } from "../../../services/pbsDistributor";
@@ -15,6 +15,8 @@ import { ChipListEditor } from "../shared/ChipListEditor";
 import { CheckField, Field, Row2, inp } from "../shared/form";
 import { EntityListPanel } from "../shared/EntityListPanel";
 import { TypeLabel } from "./TypeLabel";
+import { hitPatch, nextHit } from "../../../services/typeChart";
+import "./TypeChart.css";
 import { RecordIdField } from "../shared/RecordIdField";
 import { idFromName, renameNew } from "../../../services/newRecord";
 
@@ -33,6 +35,8 @@ function getEffectiveness(attacker: TypeEntry, defenders: TypeEntry[]): Map<stri
   }
   return result;
 }
+
+const HITS: Record<string, string> = { 0: "no damage", 0.5: "half damage", 1: "normal damage", 2: "double damage" };
 
 function effectivenessColor(mult: number): string {
   if (mult === 0) return "#1e1e2e";       // immune — black
@@ -53,71 +57,48 @@ function effectivenessLabel(mult: number): string {
   return String(mult);
 }
 
-function EffectivenessMatrix({ types }: { types: TypeEntry[] }) {
+/** Every match-up. Attackers go down the side and defenders along the top. Tapping one changes it. */
+function TypeChart({ types, selectedId, onChange }: { types: TypeEntry[]; selectedId: string | null; onChange: (defender: string, patch: Partial<TypeEntry>) => void }) {
+  const boxRef = useRef<HTMLDivElement>(null);
+  const [told, setTold] = useState("");
+  // Bring the type being worked on into view, without moving the rest of the screen.
+  useEffect(() => {
+    const box = boxRef.current, row = box?.querySelector<HTMLElement>("tr[data-chosen]");
+    if (box && row) box.scrollTop = row.offsetTop - box.clientHeight / 2;
+  }, [selectedId, types.length]);
+  const rows = useMemo(() => types.map((attacker) => getEffectiveness(attacker, types)), [types]);
   if (types.length === 0) return null;
-  const CELL = 28;
-  const LABEL_W = 72;
-  const LABEL_H = 72;
-
   return (
-    <div style={{ overflow: "auto", marginTop: 12 }}>
-      <div style={{ fontSize: 11, fontWeight: 600, color: "var(--color-subtext1)", marginBottom: 6 }}>
-        Effectiveness Matrix — Attacker (row) → Defender (column)
-      </div>
-      <div style={{ overflow: "auto", maxHeight: 560 }}>
-        <table style={{ borderCollapse: "collapse", tableLayout: "fixed", fontSize: 9 }}>
-          <thead>
-            <tr>
-              <th style={{ width: LABEL_W, minWidth: LABEL_W }} />
-              {types.map((t) => (
-                <th key={t.id} style={{ width: CELL, minWidth: CELL, padding: 0, height: LABEL_H }}>
-                  <div style={{
-                    transform: "rotate(-60deg) translateX(-4px)",
-                    transformOrigin: "bottom left",
-                    whiteSpace: "nowrap",
-                    fontSize: 9, fontWeight: 700, color: "var(--color-text)",
-                    width: 60,
-                  }}>
-                    {t.name}
-                  </div>
-                </th>
-              ))}
-            </tr>
-          </thead>
+    <section className="type-chart">
+      <h3>Type chart</h3>
+      <p>Moves go down the side, and the Pokémon they hit along the top. Tap a square to change it.</p>
+      <p role="status" className="type-chart-told">{told || "2 is double damage, ½ is half and 0 is none."}</p>
+      <div ref={boxRef} className="type-chart-box">
+        <table>
+          <thead><tr><td />{types.map((type) => <th key={type.id} scope="col" data-chosen={type.id === selectedId || undefined}><span>{type.name}</span></th>)}</tr></thead>
           <tbody>
-            {types.map((atk) => {
-              const row = getEffectiveness(atk, types);
-              return (
-                <tr key={atk.id}>
-                  <td style={{ padding: "1px 4px", textAlign: "right", fontSize: 9, fontWeight: 700, color: "var(--color-text)", whiteSpace: "nowrap" }}>
-                    {atk.name}
-                  </td>
-                  {types.map((def) => {
-                    const mult = row.get(def.id) ?? 1;
-                    const label = effectivenessLabel(mult);
-                    return (
-                      <td
-                        key={def.id}
-                        style={{
-                          width: CELL, height: CELL, padding: 0,
-                          background: effectivenessColor(mult),
-                          textAlign: "center", verticalAlign: "middle",
-                          color: mult === 1 ? "transparent" : "#fff",
-                          fontSize: 9, fontWeight: 700,
-                          border: "1px solid rgba(0,0,0,0.08)",
-                        }}
-                      >
-                        {label}
-                      </td>
-                    );
-                  })}
-                </tr>
-              );
-            })}
+            {types.map((attacker, i) => (
+              <tr key={attacker.id} data-chosen={attacker.id === selectedId || undefined}>
+                <th scope="row">{attacker.name}</th>
+                {types.map((defender) => {
+                  const mult = rows[i].get(defender.id) ?? 1;
+                  return (
+                    <td key={defender.id}>
+                      <button type="button" aria-label={`${attacker.name} against ${defender.name}: ${HITS[String(mult)] ?? `${mult} times`}`} style={{ background: effectivenessColor(mult) }}
+                        onClick={() => {
+                          const next = nextHit(mult);
+                          onChange(defender.id, hitPatch(defender, attacker.id, next));
+                          setTold(`${attacker.name} moves against ${defender.name}: ${HITS[String(next)]}`);
+                        }}>{effectivenessLabel(mult)}</button>
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
           </tbody>
         </table>
       </div>
-    </div>
+    </section>
   );
 }
 
@@ -208,8 +189,8 @@ export function TypesPanel() {
           </div>
         )}
 
-        {/* Full effectiveness matrix at the bottom */}
-        {!loading && <EffectivenessMatrix types={items} />}
+        {/* The whole chart at the bottom */}
+        {!loading && <TypeChart types={items} selectedId={selectedId} onChange={update} />}
       </div>
     </div>
   );

@@ -19,6 +19,8 @@ These should work, but nobody has confirmed them. If you try one, [tell me how i
 
 ## Done
 
+- [x] Scenes, counting, and one list for who learns a TM (v0.8.0)
+- [x] Every guide checked in the real game before a release (v0.8.0)
 - [x] New abilities and items that do something, without writing code (v0.7.0)
 - [x] 41 illustrated guides, in the app, on GitHub and as a PDF (v0.7.0)
 - [x] Guides and a manual, and making characters from two others (v0.6.0)

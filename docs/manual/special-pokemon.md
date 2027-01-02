@@ -14,7 +14,7 @@ For a legendary standing in a cave:
 
 <img src="../../src/manual/shots/special-pokemon-wild.webp" alt="A level 50 Mewtwo waiting in a cave" width="300">
 
-*A level 50 Mewtwo waiting in a cave. Taken in v0.7.0.*
+*A level 50 Mewtwo waiting in a cave. Taken in v0.8.0.*
 
 For someone who gives you one, choose **Gift Pokémon**. They ask first, and they only count it as given once the player has actually got it.
 
@@ -27,7 +27,7 @@ For a trade:
 
 <img src="../../src/manual/shots/special-pokemon-trade.webp" alt="Swapping a Pidgey for an Eevee" width="300">
 
-*Swapping a Pidgey for an Eevee. Taken in v0.7.0.*
+*Swapping a Pidgey for an Eevee. Taken in v0.8.0.*
 
 If you don't want the player to run from your legendary, or to black out if they lose, use the **Wild battle** recipe instead. It has boxes for both.
 

@@ -19,7 +19,7 @@ If an event is doing the wrong thing, check the page order and the conditions be
 Tap the insert button in an event to add a command. There are three tabs:
 
 - **Commands** has everything in RPG Maker XP. The ones Essentials doesn't use are marked, so you don't waste time on them.
-- **Recipes** are short forms for things like a yes or no question, a trade, a move tutor, or checking for badges.
+- **Recipes** are short forms for things like a yes or no question, a trade, a move tutor, counting things, or checking for badges.
 - **Yours** has pieces you've kept from your own events. Select some commands and choose **Save for later**, then drop them into any other event.
 
 ## Switches

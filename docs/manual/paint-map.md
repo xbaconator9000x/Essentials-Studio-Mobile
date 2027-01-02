@@ -14,7 +14,7 @@ Painting one tile at a time is fine for paths. For trees and houses it gets old 
 
 <img src="../../src/manual/shots/paint-map-more.webp" alt="Select is under More" width="300">
 
-*Select is under More. Taken in v0.7.0.*
+*Select is under More. Taken in v0.8.0.*
 
 Now for the stamp:
 
@@ -24,7 +24,7 @@ Now for the stamp:
 
 <img src="../../src/manual/shots/paint-map-select.webp" alt="The house picked out, ready to keep as a stamp" width="300">
 
-*The house picked out, ready to keep as a stamp. Taken in v0.7.0.*
+*The house picked out, ready to keep as a stamp. Taken in v0.8.0.*
 
 A stamp takes every layer with it, so the roof still goes over the player. They're also under **Stamps** later on, along with pieces the app found repeated on your maps.
 

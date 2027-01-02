@@ -16,11 +16,11 @@ You can build this out of event commands if you want to, but there's no need. Th
 
 <img src="../../src/manual/shots/person-new.webp" alt="New event is at the bottom once you're on the Events layer" width="300">
 
-*New event is at the bottom once you're on the Events layer. Taken in v0.7.0.*
+*New event is at the bottom once you're on the Events layer. Taken in v0.8.0.*
 
 <img src="../../src/manual/shots/person-form.webp" alt="A person who gives you a Potion, once" width="300">
 
-*A person who gives you a Potion, once. Taken in v0.7.0.*
+*A person who gives you a Potion, once. Taken in v0.8.0.*
 
 What you get is a normal event. Tap it on the **Events** layer and you'll see the commands, and you can change any of them.
 

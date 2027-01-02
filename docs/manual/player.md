@@ -15,11 +15,11 @@ Each choice of player is one entry in the settings, with a picture for everythin
 
 <img src="../../src/manual/shots/player-choose.webp" alt="Choosing the walking picture" width="300">
 
-*Choosing the walking picture. Taken in v0.7.0.*
+*Choosing the walking picture. Taken in v0.8.0.*
 
 <img src="../../src/manual/shots/player-pictures.webp" alt="Player 2, with a picture for each thing she can do" width="300">
 
-*Player 2, with a picture for each thing she can do. Taken in v0.7.0.*
+*Player 2, with a picture for each thing she can do. Taken in v0.8.0.*
 
 **Trainer Type** decides what they look like on the trainer card and when they throw a ball in battle. Those pictures belong to the trainer type, under **Trainers**.
 

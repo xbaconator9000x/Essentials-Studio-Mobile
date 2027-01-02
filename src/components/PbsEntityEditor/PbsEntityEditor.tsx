@@ -26,6 +26,7 @@ import { SettingsPanel } from "./panels/SettingsPanel";
 import { OtherFilesPanel } from "./panels/OtherFilesPanel";
 import { RenameRecordDialog } from "./RenameRecordDialog";
 import { NewPokemonScreen } from "./NewPokemonScreen";
+import { TeachScreen } from "./TeachScreen";
 import { NewTrainerScreen } from "../Trainers/NewTrainerScreen";
 import { findPbsRecord, selectAfterLoad } from "../../services/pbsTargets";
 import type { PbsSectionId as SectionId } from "../../services/pbsTargets";
@@ -137,6 +138,12 @@ export function PbsEntityEditor({ projectPath, mapNames, initialSection = "pokem
   }, [hasDirty, handleApply]);
   const startNewPokemon = useCallback(() => void startAdding("pokemon"), [startAdding]);
   const startNewTrainer = useCallback(() => void startAdding("trainer"), [startAdding]);
+  const [teaching, setTeaching] = useState<{ move: string; from: { kind: RecordKind; id: string } } | null>(null);
+  const startTeaching = useCallback(async (move: string, from: { kind: RecordKind; id: string }) => {
+    if (hasDirty && !(await confirmEditor("Choosing who learns a move needs your other game data edits saved first. Save them now?"))) return;
+    if (hasDirty && !(await handleApply())) return;
+    setTeaching({ move, from });
+  }, [hasDirty, handleApply]);
   const finishRename = (kind: RecordKind, id: string) => {
     setRenaming(null);
     selectAfterLoad(findPbsRecord(`${KIND_BASE[kind]}.txt`, id));
@@ -146,7 +153,7 @@ export function PbsEntityEditor({ projectPath, mapNames, initialSection = "pokem
   const isSaved = (kind: RecordKind, id: string) => pbsIndex.get(`${KIND_BASE[kind]}.txt`)?.includes(id) ?? false;
 
   return (
-    <PbsEntityContext.Provider value={{ pbsIndex, projectPath, mapNames, isSaved, onRename: startRename, onNewPokemon: startNewPokemon, onNewTrainer: startNewTrainer }}>
+    <PbsEntityContext.Provider value={{ pbsIndex, projectPath, mapNames, isSaved, onRename: startRename, onTeach: startTeaching, onNewPokemon: startNewPokemon, onNewTrainer: startNewTrainer }}>
       <div className={`pbs-entity-editor${recordsOpen ? " records-open" : ""}`}>
         {/* Header */}
         <div className="pbs-entity-header">
@@ -224,6 +231,10 @@ export function PbsEntityEditor({ projectPath, mapNames, initialSection = "pokem
             onClose={() => setRenaming(null)} onDone={(id) => finishRename(renaming.kind, id)} />
         )}
 
+        {teaching && <TeachScreen move={teaching.move} onClose={() => setTeaching(null)} onDone={() => {
+          setTeaching(null);
+          finishRename(teaching.from.kind, teaching.from.id);
+        }} />}
         {adding === "pokemon" && <NewPokemonScreen onClose={() => setAdding(null)} onDone={(id) => {
           setAdding(null);
           setRecordsOpen(false);

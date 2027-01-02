@@ -14,11 +14,11 @@ There are two sides to this. The town map needs to know where a place is, and th
 
 <img src="../../src/manual/shots/town-map-square.webp" alt="A new square with a name" width="300">
 
-*A new square with a name. Taken in v0.7.0.*
+*A new square with a name. Taken in v0.8.0.*
 
 <img src="../../src/manual/shots/town-map-fly.webp" alt="Choosing where Fly lands" width="300">
 
-*Choosing where Fly lands. Taken in v0.7.0.*
+*Choosing where Fly lands. Taken in v0.8.0.*
 
 Now the other half:
 
@@ -29,7 +29,7 @@ Now the other half:
 
 <img src="../../src/manual/shots/town-map-where.webp" alt="Telling the game where the map is" width="300">
 
-*Telling the game where the map is. Taken in v0.7.0.*
+*Telling the game where the map is. Taken in v0.8.0.*
 
 Without that, the player has no marker when they open the town map there. Remember to do it for caves and houses as well, or the marker will vanish when they walk inside.
 

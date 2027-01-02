@@ -15,7 +15,7 @@ If you need a town full of people and you can't draw, this is the quickest way I
 
 <img src="../../src/manual/shots/make-character-maker.webp" alt="A head and a body from two different characters" width="300">
 
-*A head and a body from two different characters. Taken in v0.7.0.*
+*A head and a body from two different characters. Taken in v0.8.0.*
 
 It uses the sprites that are already in your game. That means the credits for those sprites still apply, so keep them in your credits list.
 

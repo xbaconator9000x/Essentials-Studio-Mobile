@@ -15,11 +15,11 @@ A door is really two events, one on each map. Forgetting the second one is how y
 
 <img src="../../src/manual/shots/door-where.webp" alt="Picking the tile inside the house" width="300">
 
-*Picking the tile inside the house. Taken in v0.7.0.*
+*Picking the tile inside the house. Taken in v0.8.0.*
 
 <img src="../../src/manual/shots/door-form.webp" alt="The door, and the way back it worked out" width="300">
 
-*The door, and the way back it worked out. Taken in v0.7.0.*
+*The door, and the way back it worked out. Taken in v0.8.0.*
 
 For stairs, caves and doormats, use **Stairs or exit** instead. It's the same form without the door opening.
 

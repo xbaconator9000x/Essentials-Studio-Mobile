@@ -54,6 +54,9 @@ export const selfSwitch = (name: string, indent = 0) => command(123, [name, 0], 
 
 export const turnOn = (id: number, indent = 0) => command(121, [id, id, 0], indent);
 
+/** Adds to a variable. */
+export const addTo = (id: number, amount: number, indent = 0) => command(122, [id, id, 1, 0, amount], indent);
+
 export const step = (code: number, ...parameters: unknown[]): MoveCommand => ({ code, parameters });
 
 /** Moves someone and waits until they are done. -1 is the player and 0 is this event. */
@@ -69,8 +72,8 @@ export function move(who: number, steps: MoveCommand[], indent = 0): EventComman
   ];
 }
 
-export const tone = (level: number, frames: number) =>
-  command(223, [{ __class: "Tone", red: level, green: level, blue: level, gray: 0 }, frames]);
+export const tone = (level: number, frames: number, indent = 0) =>
+  command(223, [{ __class: "Tone", red: level, green: level, blue: level, gray: 0 }, frames], indent);
 
 export interface PageOptions {
   sprite?: string;

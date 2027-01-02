@@ -15,7 +15,7 @@ Make the stone first:
 
 <img src="../../src/manual/shots/mega-stone.webp" alt="The stone, with its flag" width="300">
 
-*The stone, with its flag. Taken in v0.7.0.*
+*The stone, with its flag. Taken in v0.8.0.*
 
 Then the Mega Evolution:
 
@@ -27,7 +27,7 @@ Then the Mega Evolution:
 
 <img src="../../src/manual/shots/mega-form.webp" alt="A new Mega Evolution for Bulbasaur" width="300">
 
-*A new Mega Evolution for Bulbasaur. Taken in v0.7.0.*
+*A new Mega Evolution for Bulbasaur. Taken in v0.8.0.*
 
 The player needs a Mega Ring in the bag before any of this works, and the Pokémon has to be holding its stone.
 

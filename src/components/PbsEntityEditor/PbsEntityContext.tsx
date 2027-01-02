@@ -10,6 +10,8 @@ interface PbsEntityContextType {
   isSaved: (kind: RecordKind, id: string) => boolean;
   /** Change a saved record's ID everywhere it is mentioned. */
   onRename: (kind: RecordKind, id: string) => void;
+  /** Choose which Pokémon can learn a move. The record is the one to come back to. */
+  onTeach: (move: string, from: { kind: RecordKind; id: string }) => void;
   /** Open the form for a new Pokémon. */
   onNewPokemon: () => void;
   /** Open the form for a new trainer. */
@@ -22,6 +24,7 @@ export const PbsEntityContext = createContext<PbsEntityContextType>({
   mapNames: new Map(),
   isSaved: () => false,
   onRename: () => {},
+  onTeach: () => {},
   onNewPokemon: () => {},
   onNewTrainer: () => {},
 });

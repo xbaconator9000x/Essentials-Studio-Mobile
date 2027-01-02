@@ -1,4 +1,4 @@
-import { useCallback, useState, useEffect, useRef } from "react";
+import { useCallback, useMemo, useState, useEffect, useRef } from "react";
 import { loadMetadata } from "../../../services/pbsUnified";
 import { saveMetadata } from "../../../services/pbsDistributor";
 import { usePbsEntityContext } from "../PbsEntityContext";
@@ -8,6 +8,7 @@ import { DIRECTIONS } from "../../../services/pbsOptions";
 import type { MetadataEntry, PlayerChar } from "../../../types/pbsEntityTypes";
 import { ChipListEditor } from "../shared/ChipListEditor";
 import { ProjectGraphic } from "../../shared/ProjectGraphic";
+import { MapPositionSheet, type MapPosition } from "../../EventEditor/MapPositionSheet";
 import { AssetPicker } from "../../shared/AssetPicker";
 import { Field, OptionSelect, inp } from "../shared/form";
 
@@ -79,34 +80,38 @@ function PlayerCharEditor({
             </Field>
           ))}
         </div>
-        <Field label="Home Override (Map ID, X, Y, Direction)">
+        <Field label="Where this player wakes up after losing">
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-            {([0, 1, 2] as const).map((i) => (
-              <input
-                key={i}
-                type="number"
-                value={char.home?.[i] ?? ""}
-                placeholder={["Map", "X", "Y"][i]}
-                onChange={(e) => {
-                  const h: [number, number, number, string] = [...(char.home ?? [0, 0, 0, "2"])] as [number, number, number, string];
-                  h[i] = parseInt(e.target.value, 10) || 0;
-                  onChange({ home: h });
-                }}
-                style={{ ...inp, width: 65 }}
-              />
-            ))}
-            <OptionSelect label="Direction" value={char.home?.[3]} options={DIRECTIONS} blank="—" style={{ ...inp, width: 90 }}
-              onChange={(direction) => {
-                const [map, x, y] = char.home ?? [0, 0, 0];
-                onChange({ home: [map, x, y, direction || "2"] });
-              }} />
+            <PlaceButton place={char.home ? { mapId: char.home[0], x: char.home[1], y: char.home[2] } : null} empty="Same as everyone"
+              onPick={({ mapId, x, y }) => onChange({ home: [mapId, x, y, char.home?.[3] ?? "2"] })} />
             {char.home && (
-              <button onClick={() => onChange({ home: undefined })} style={{ padding: "4px 8px", background: "none", border: "1px solid var(--color-surface0)", borderRadius: 4, cursor: "pointer", color: "var(--color-peach)", fontSize: 11 }}>Clear</button>
+              <>
+                <OptionSelect label="Direction" value={char.home[3]} options={DIRECTIONS} style={{ ...inp, width: 90 }}
+                  onChange={(direction) => { const [map, x, y] = char.home!; onChange({ home: [map, x, y, direction || "2"] }); }} />
+                <button type="button" onClick={() => onChange({ home: undefined })} style={{ padding: "4px 8px", background: "none", border: "1px solid var(--color-surface0)", borderRadius: 4, cursor: "pointer", color: "var(--color-peach)", fontSize: 11 }}>Clear</button>
+              </>
             )}
           </div>
         </Field>
       </div>
     </div>
+  );
+}
+
+/** A tile on a map, chosen by tapping the map. */
+function PlaceButton({ place, empty, onPick }: { place: MapPosition | null; empty: string; onPick: (place: MapPosition) => void }) {
+  const { projectPath, mapNames } = usePbsEntityContext();
+  const [open, setOpen] = useState(false);
+  const infos = useMemo(() => Object.fromEntries([...mapNames].map(([id, name]) => [id, { name }])), [mapNames]);
+  const known = place && mapNames.has(place.mapId);
+  return (
+    <>
+      <button type="button" className="pbs-id-button" aria-haspopup="dialog" style={{ ...inp, width: "auto", minWidth: 180, textAlign: "left" }} onClick={() => setOpen(true)}>
+        {place ? `${mapNames.get(place.mapId) ?? `Map ${place.mapId}`} (${place.x}, ${place.y})` : <span className="pbs-id-empty">{empty}</span>}
+      </button>
+      {open && <MapPositionSheet projectPath={projectPath} mapInfos={infos} onClose={() => setOpen(false)}
+        start={known ? place : { mapId: Math.min(...mapNames.keys()), x: 0, y: 0 }} onPick={(next) => { onPick(next); setOpen(false); }} />}
+    </>
   );
 }
 
@@ -116,12 +121,10 @@ function TrainerSprite({ projectPath, id }: { projectPath: string; id: string })
 }
 
 export function SettingsPanel() {
-  const { projectPath, pbsIndex, mapNames } = usePbsEntityContext();
+  const { projectPath, pbsIndex } = usePbsEntityContext();
   const trainerTypeNames = pbsIndex.get("trainer_types.txt") ?? [];
   const itemNames = pbsIndex.get("items.txt") ?? [];
 
-  // Build sorted map list for the map selector
-  const mapList = Array.from(mapNames.entries()).sort((a, b) => a[0] - b[0]);
 
   const [meta, setMeta] = useState<MetadataEntry | null>(null);
   const [dirty, setDirty] = useState(false);
@@ -235,27 +238,9 @@ export function SettingsPanel() {
       <Section title="Where the player wakes up after losing">
         <p style={{ margin: "0 0 10px", fontSize: 13, lineHeight: 1.4, color: "var(--color-subtext0)" }}>Used until they heal at a Pokémon Center. Where a new game starts is in Database, under System.</p>
         <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-          <Field label="Map">
-            <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-              <select
-                value={meta.startingMap}
-                onChange={(e) => update({ startingMap: parseInt(e.target.value, 10) || 0 })}
-                style={{ ...inp, minWidth: 180 }}
-              >
-                {mapList.map(([id, name]) => (
-                  <option key={id} value={id}>{id} — {name}</option>
-                ))}
-                {!mapNames.has(meta.startingMap) && (
-                  <option value={meta.startingMap}>{meta.startingMap} (unknown)</option>
-                )}
-              </select>
-            </div>
-          </Field>
-          <Field label="X">
-            <input type="number" value={meta.startingX} onChange={(e) => update({ startingX: parseInt(e.target.value, 10) || 0 })} style={{ ...inp, width: 70 }} />
-          </Field>
-          <Field label="Y">
-            <input type="number" value={meta.startingY} onChange={(e) => update({ startingY: parseInt(e.target.value, 10) || 0 })} style={{ ...inp, width: 70 }} />
+          <Field label="Place">
+            <PlaceButton place={meta.startingMap ? { mapId: meta.startingMap, x: meta.startingX, y: meta.startingY } : null} empty="Choose on the map"
+              onPick={({ mapId, x, y }) => update({ startingMap: mapId, startingX: x, startingY: y })} />
           </Field>
           <Field label="Direction">
             <OptionSelect value={meta.startingDirection} options={DIRECTIONS} onChange={(v) => update({ startingDirection: v })} />

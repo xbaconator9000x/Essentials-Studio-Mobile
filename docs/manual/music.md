@@ -17,11 +17,11 @@ Then put it on the map:
 
 <img src="../../src/manual/shots/music-choose.webp" alt="Picking a song. The blue button plays it" width="300">
 
-*Picking a song. The blue button plays it. Taken in v0.7.0.*
+*Picking a song. The blue button plays it. Taken in v0.8.0.*
 
 <img src="../../src/manual/shots/music-map.webp" alt="The song chosen for Route 1" width="300">
 
-*The song chosen for Route 1. Taken in v0.7.0.*
+*The song chosen for Route 1. Taken in v0.8.0.*
 
 If you go between two maps with the same song, it keeps playing and doesn't start over. That's why a town and the houses in it usually share one.
 

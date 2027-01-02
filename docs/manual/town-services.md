@@ -14,11 +14,11 @@ Both are inside maps with a couple of people in them. Make the map first, then [
 
 <img src="../../src/manual/shots/town-services-nurse.webp" alt="The nurse" width="300">
 
-*The nurse. Taken in v0.7.0.*
+*The nurse. Taken in v0.8.0.*
 
 <img src="../../src/manual/shots/town-services-shop.webp" alt="A shop that sells two things" width="300">
 
-*A shop that sells two things. Taken in v0.7.0.*
+*A shop that sells two things. Taken in v0.8.0.*
 
 If there's a counter between her and the player, its tile needs the **Counter Flag**, or they can't talk to her over it. That's in **Database**, under **Tilesets**.
 

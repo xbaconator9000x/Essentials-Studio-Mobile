@@ -3,7 +3,7 @@
  * the same commands a person would, checked against the Essentials scripts.
  */
 import type { EventCommand, EventPage } from "../types";
-import { ask, command, either, move, page, say, script, selfSwitch, step, tone, when } from "./eventMaker/commands";
+import { addTo, ask, command, either, move, page, say, script, selfSwitch, step, tone, when } from "./eventMaker/commands";
 import { count, quote, trainerCall } from "./eventMaker/makers";
 
 export type RecipeValue = string | number | boolean;
@@ -12,8 +12,10 @@ export type RecipeValues = Record<string, RecipeValue>;
 export interface RecipeField {
   key: string;
   label: string;
-  kind: "words" | "line" | "items" | "pokemon" | "trainers" | "moves" | "amount" | "options" | "switch" | "check" | "who";
+  kind: "words" | "line" | "items" | "pokemon" | "trainers" | "moves" | "amount" | "options" | "switch" | "check" | "who" | "count";
   first?: RecipeValue;
+  /** A name for a new count. */
+  suggest?: string;
   most?: number;
   options?: readonly (readonly [string | number, string])[];
   optional?: boolean;
@@ -26,7 +28,7 @@ export interface Recipe {
   id: string;
   name: string;
   about: string;
-  group: "Talking" | "Giving and taking" | "Battles" | "Scenes";
+  group: "Talking" | "Counting" | "Giving and taking" | "Battles" | "Scenes";
   fields: readonly RecipeField[];
   /** Needs an event of its own: a common event has no pages or self switches. */
   eventOnly?: boolean;
@@ -79,6 +81,21 @@ export const RECIPES: readonly Recipe[] = [
     id: "has-pokemon", name: "Needs a Pokémon", about: "Checks the party for a Pokémon", group: "Talking",
     fields: [{ key: "species", label: "Pokémon", kind: "pokemon", ...answers }, words("yes", "If it is in the party"), words("no", "If not")],
     make: (v, old) => ({ commands: either([12, `${player(old)}.has_species?(:${v.species})`], (i) => talk(v.yes, i), (i) => talk(v.no, i)) }),
+  },
+  {
+    id: "count-add", name: "Add to a count", about: "Puts a number up, such as berries found", group: "Counting",
+    fields: [{ key: "count", label: "Count", kind: "count", first: 0, suggest: "Berries found" }, amount("quantity", "Add", 1, 9999)],
+    make: (v) => ({ commands: [addTo(Number(v.count), Number(v.quantity))] }),
+  },
+  {
+    id: "count-check", name: "Check a count", about: "Says one thing with enough, and another without", group: "Counting",
+    fields: [{ key: "count", label: "Count", kind: "count", first: 0, suggest: "Berries found" }, amount("quantity", "How many is enough", 3, 9999),
+      words("yes", "With enough"), { ...words("no", "Without enough"), hint: "Write {count} where the number so far should go." }],
+    // 1 is “or more”, so going past the number still counts.
+    make: (v) => {
+      const told = (words: RecipeValue) => String(words).replace(/\{count\}/gi, `\\v[${v.count}]`);
+      return { commands: either([1, v.count, 0, v.quantity, 1], (i) => talk(told(v.yes), i), (i) => talk(told(v.no), i)) };
+    },
   },
   {
     id: "gift", name: "Give an item once", about: "Gives it the first time you talk to them", group: "Giving and taking", eventOnly: true,
@@ -208,7 +225,7 @@ export const RECIPES: readonly Recipe[] = [
   },
 ];
 
-export const RECIPE_GROUPS = ["Talking", "Giving and taking", "Battles", "Scenes"] as const;
+export const RECIPE_GROUPS = ["Talking", "Counting", "Giving and taking", "Battles", "Scenes"] as const;
 
 /** The answers a form starts with. Suggests a self switch the event does not use yet. */
 export const firstValues = (recipe: Recipe, usedLetters: readonly string[]): RecipeValues =>
@@ -217,7 +234,7 @@ export const firstValues = (recipe: Recipe, usedLetters: readonly string[]): Rec
 
 /** What still has to be filled in, or null. */
 export function recipeNeeds(recipe: Recipe, values: RecipeValues): string | null {
-  const missing = recipe.fields.find((field) => !field.optional && typeof values[field.key] === "string" && !text(values[field.key]));
+  const missing = recipe.fields.find((field) => field.kind === "count" ? !values[field.key] : !field.optional && typeof values[field.key] === "string" && !text(values[field.key]));
   return missing ? `Fill in “${missing.label}”` : null;
 }
 

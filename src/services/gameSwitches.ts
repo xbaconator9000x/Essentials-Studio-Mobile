@@ -11,13 +11,19 @@ export const nextSwitch = (names: readonly string[]) => names.reduce((last, name
 
 export const readSwitches = async (projectPath: string) => namedSwitches((await loadSystemData(projectPath)).switches);
 
+/** Variables with a name. */
+export const readVariables = async (projectPath: string) => namedSwitches((await loadSystemData(projectPath)).variables);
+
 /** Names a new switch and gives back its number. */
-export async function addSwitch(projectPath: string, name: string): Promise<number> {
+export const addSwitch = (projectPath: string, name: string) => addNamed(projectPath, "switches", name);
+export const addVariable = (projectPath: string, name: string) => addNamed(projectPath, "variables", name);
+
+async function addNamed(projectPath: string, what: "switches" | "variables", name: string): Promise<number> {
   const system = await loadSystemData(projectPath);
-  const names = [...system.switches], id = nextSwitch(names);
+  const names = [...system[what]], id = nextSwitch(names);
   while (names.length <= id) names.push("");
   names[id] = name.trim();
-  await saveSystemData(projectPath, { ...system, switches: names });
+  await saveSystemData(projectPath, { ...system, [what]: names });
   return id;
 }
 

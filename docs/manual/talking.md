@@ -14,7 +14,7 @@ A message box fits two lines. If someone has more to say than that, give them mo
 
 <img src="../../src/manual/shots/talking-text.webp" alt="A message with the player's name and a red word in it" width="300">
 
-*A message with the player's name and a red word in it. Taken in v0.7.0.*
+*A message with the player's name and a red word in it. Taken in v0.8.0.*
 
 To ask the player something, tap **+ Insert**, then **Recipes**, and choose **Yes or no question**. You write the question and both answers, and it makes the branches for you. For more than two answers, use **Show Choices** under **Commands**.
 

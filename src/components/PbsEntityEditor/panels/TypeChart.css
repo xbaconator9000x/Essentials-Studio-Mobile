@@ -1,0 +1,19 @@
+.type-chart { margin-top: 24px; }
+.type-chart h3 { margin: 0 0 4px; font-size: 15px; }
+.type-chart p { margin: 0 0 6px; color: var(--color-subtext0); font-size: 13px; }
+.type-chart .type-chart-told { min-height: 1.3em; color: var(--color-text); font-weight: 600; }
+.type-chart-box { max-height: 560px; overflow: auto; overscroll-behavior: contain; border: 1px solid var(--color-surface0); border-radius: 8px; }
+.type-chart table { border-collapse: separate; border-spacing: 0; }
+.type-chart th { background: var(--color-mantle); color: var(--color-text); font-size: 12px; font-weight: 600; }
+.type-chart thead th, .type-chart thead td { position: sticky; top: 0; z-index: 1; height: 72px; padding: 4px 0; background: var(--color-mantle); vertical-align: bottom; }
+.type-chart thead th span { writing-mode: vertical-rl; transform: rotate(180deg); }
+.type-chart tbody th, .type-chart thead td { position: sticky; left: 0; z-index: 1; min-width: 68px; padding: 0 6px; text-align: right; }
+.type-chart thead td { z-index: 2; }
+.type-chart th[data-chosen], .type-chart tr[data-chosen] th { color: var(--color-accent); }
+.type-chart tbody td { padding: 0; }
+.type-chart button { display: block; width: 32px; height: 32px; padding: 0; border: 1px solid var(--color-base); border-radius: 0; color: #fff; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; touch-action: manipulation; }
+.type-chart button:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; }
+@media (max-width: 900px) {
+  .type-chart-box { max-height: 65dvh; }
+  .type-chart button { width: 42px; height: 42px; font-size: 16px; }
+}

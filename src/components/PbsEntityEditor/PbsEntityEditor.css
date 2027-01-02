@@ -385,3 +385,7 @@
 /* What a new ability or item does */
 .pbs-effect { display: flex; flex-direction: column; gap: 12px; }
 .pbs-effect > small { margin-top: -4px; color: var(--color-subtext0); font-size: 13px; line-height: 1.4; }
+
+.pbs-evolution { display: flex; gap: 4px; }
+.pbs-evolution > * { min-width: 0; }
+@media (max-width: 900px) { .pbs-evolution { flex-wrap: wrap; gap: 6px; } .pbs-evolution > * { flex: 1 1 100% !important; } .pbs-evolution > :nth-child(n + 2) { flex-basis: calc(50% - 3px) !important; } }

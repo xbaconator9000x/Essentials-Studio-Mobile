@@ -14,7 +14,7 @@ To fix something:
 
 <img src="../../src/manual/shots/fix-text-replace.webp" alt="Changing a word everywhere at once" width="300">
 
-*Changing a word everywhere at once. Taken in v0.7.0.*
+*Changing a word everywhere at once. Taken in v0.8.0.*
 
 To translate it:
 

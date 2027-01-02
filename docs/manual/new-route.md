@@ -16,11 +16,11 @@ Do the ground first, then the edges, then the grass. If you start with the detai
 
 <img src="../../src/manual/shots/new-route-create.webp" alt="Giving the new map a name, size and tileset" width="300">
 
-*Giving the new map a name, size and tileset. Taken in v0.7.0.*
+*Giving the new map a name, size and tileset. Taken in v0.8.0.*
 
 <img src="../../src/manual/shots/new-route-painted.webp" alt="Trees on layer 2, with the ground underneath faded out" width="300">
 
-*Trees on layer 2, with the ground underneath faded out. Taken in v0.7.0.*
+*Trees on layer 2, with the ground underneath faded out. Taken in v0.8.0.*
 
 The player can walk off any edge you leave open, and if there's no map there they'll just stop. So either block it or [join another map to it](connect.md).
 

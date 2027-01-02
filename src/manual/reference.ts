@@ -94,7 +94,7 @@ If an event is doing the wrong thing, check the page order and the conditions be
 Tap the insert button in an event to add a command. There are three tabs:
 
 - **Commands** has everything in RPG Maker XP. The ones Essentials doesn't use are marked, so you don't waste time on them.
-- **Recipes** are short forms for things like a yes or no question, a trade, a move tutor, or checking for badges.
+- **Recipes** are short forms for things like a yes or no question, a trade, a move tutor, counting things, or checking for badges.
 - **Yours** has pieces you've kept from your own events. Select some commands and choose **Save for later**, then drop them into any other event.
 
 ## Switches
@@ -124,7 +124,7 @@ For the game to know where the player is, each map needs a spot on the town map 
 - **Pokémon**: stats, moves, evolutions, forms, pictures and where they sit in battle.
 - **Trainers**: trainer types, and each trainer's team.
 - **Encounters**: what's wild on each map.
-- **Moves**, **Abilities**, **Items** and **Types**.
+- **Moves**, **Abilities**, **Items** and **Types**. To choose which Pokémon learn a move from a TM or a tutor, open the move and tap **Who can learn it…**
 - **World**: what each map is like, such as its weather, whether you can ride a bike, and where Teleport goes.
 - **Town map** and **Animations**.
 - **Settings**: starting money, music and the player characters.

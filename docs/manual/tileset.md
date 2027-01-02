@@ -16,16 +16,20 @@ The picture has to be 256 pixels wide. That's eight tiles of 32 by 32. It can be
 
 <img src="../../src/manual/shots/tileset-added.webp" alt="The new picture in the Tilesets folder" width="300">
 
-*The new picture in the Tilesets folder. Taken in v0.7.0.*
+*The new picture in the Tilesets folder. Taken in v0.8.0.*
 
 <img src="../../src/manual/shots/tileset-passage.webp" alt="Water, a rock and a tree set so they can't be walked on" width="300">
 
-*Water, a rock and a tree set so they can't be walked on. Taken in v0.7.0.*
+*Water, a rock and a tree set so they can't be walked on. Taken in v0.8.0.*
+
+<img src="../../src/manual/shots/tileset-terrain.webp" alt="Water chosen from the list, then tapped onto the water" width="300">
+
+*Water chosen from the list, then tapped onto the water. Taken in v0.8.0.*
 
 The other buttons are worth knowing:
 
 - **Priority** puts a tile over the player's head. Treetops and roofs need at least 1, and it goes up the further the tile is from the ground.
-- **Terrain Tag** tells the game what the ground is. Tap a tile until it has the number you want. 1 is a ledge, 2 is tall grass and 7 is water.
+- **Terrain Tag** tells the game what the ground is. Choose something from the list, like Water, then tap every tile that is one.
 - **Bush Flag** hides the player's feet, so it goes with tall grass.
 - **Counter Flag** lets the player talk across it, like a shop counter.
 

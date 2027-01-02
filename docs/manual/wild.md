@@ -11,7 +11,7 @@ About 4 minutes.
 
 <img src="../../src/manual/shots/wild-list.webp" alt="Eevee added as the rare one on Route 1" width="300">
 
-*Eevee added as the rare one on Route 1. Taken in v0.7.0.*
+*Eevee added as the rare one on Route 1. Taken in v0.8.0.*
 
 The first number is its share, not a percentage. If you have one at 20 and one at 10, the first turns up twice as often. The app works out the actual percentage and shows it next to the number, so you don't have to make them add up to 100.
 

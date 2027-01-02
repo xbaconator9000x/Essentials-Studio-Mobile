@@ -348,6 +348,13 @@ class Parser {
       case "cooledDown?": case "cooledDownDays?": case "expired?": case "expiredDays?": return true;
       case "get_character": return new Character(asNumber(args[0]) || host.eventId);
       case "pbNoticePlayer": host.noticePlayer(args[0] instanceof Character ? args[0].id : host.eventId); return true;
+      case "pbTurnTowardEvent": {
+        const [who, other] = args.map((arg) => arg instanceof Character ? host.character(arg.id) : undefined);
+        if (!who || !other) throw new UnknownScript(name);
+        const across = other.x - who.x, down = other.y - who.y;
+        if (across || down) who.turn(Math.abs(across) > Math.abs(down) ? (across < 0 ? 4 : 6) : down < 0 ? 8 : 2);
+        return true;
+      }
       case "pbEraseThisEvent": host.character(host.eventId)?.erase(); return true;
       case "pbReceiveItem": case "pbItemBall": case "vRI": case "vFI": {
         const count = typeof args[1] === "number" && args[1] > 1 ? `${args[1]} × ` : "";

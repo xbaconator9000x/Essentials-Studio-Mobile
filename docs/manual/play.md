@@ -17,7 +17,7 @@ On Android you need [JoiPlay](https://joiplay.cyou) and its RPG Maker plugin. It
 
 <img src="../../src/manual/shots/play-place.webp" alt="Starting from a place you choose" width="300">
 
-*Starting from a place you choose. Taken in v0.7.0.*
+*Starting from a place you choose. Taken in v0.8.0.*
 
 It always runs a copy, so nothing you do in there changes your project.
 

@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import type { MapInfo, RpgEvent } from "../../types";
 import { useBackToClose } from "../../hooks/useBackToClose";
 import {
-  findCharacter, makeEvent, makeWayBack, speciesCharacter, trainerCharacter, trainerType, whyNot,
+  findCharacter, makeActor, makeEvent, makeWayBack, speciesCharacter, trainerCharacter, trainerType, whyNot,
   type MakerKind, type MakerPlan, type MakerProject, type Movement, type Place,
 } from "../../services/eventMaker/makers";
 import { listAssetFiles, loadMapEvents } from "../../services/tauriApi";
@@ -11,12 +11,12 @@ import { MapPositionSheet } from "../EventEditor/MapPositionSheet";
 import { AssetSheet } from "../shared/AssetSheet";
 import { CharacterFrame } from "../shared/CharacterFrame";
 import { NewTrainerScreen } from "../Trainers/NewTrainerScreen";
-import { Amount, Check, Choice, Options, RecordSheet, Row, SwitchRow, Words } from "./fields";
+import { Amount, Check, Choice, CountRow, Options, RecordSheet, Row, SwitchRow, Words } from "./fields";
 import { useMakerProject, type RecordBase } from "./useMakerProject";
 import "./EventMaker.css";
 
-/** An event to put on a map. The second one, if any, is the way back. */
-export interface MadeEvents { event: RpgEvent; back?: { place: Place; event: RpgEvent } }
+/** An event to put on a map, with the way back from it, or with the person it moves about. */
+export interface MadeEvents { event: RpgEvent; actor?: { place: Place; event: RpgEvent; scene: (id: number) => RpgEvent }; back?: { place: Place; event: RpgEvent } }
 
 interface Props {
   projectPath: string;
@@ -42,6 +42,7 @@ const KINDS: readonly (readonly [MakerKind, string, string])[] = [
   ["starter", "Starter Pokémon", "One of the first to choose from"],
   ["leader", "Gym leader", "Battles, then gives a badge"],
   ["guard", "Blocks the way", "Moves once something has happened"],
+  ["scene", "Scene", "Someone walks up and talks, once"],
   ["pc", "Storage PC", "Pokémon and item storage"],
   ["berry", "Berry patch", "Soil to plant berries in"],
   ["tree", "Small tree", "Cleared with Cut"],
@@ -57,7 +58,7 @@ function firstPlan(kind: MakerKind, project: MakerProject): MakerPlan {
     case "trainer": return { kind, ...someone, trainer: "", sight: 4, before: "", after: "" };
     case "door": return { kind, sprite: picture("door"), to: { mapId: 0, x: 0, y: 0 } };
     case "stairs": return { kind, facing: 0, to: { mapId: 0, x: 0, y: 0 } };
-    case "item": return { kind, item: "", quantity: 1, hidden: false };
+    case "item": return { kind, item: "", quantity: 1, hidden: false, counts: 0 };
     case "sign": return { kind, text: "" };
     case "shop": return { kind, ...someone, sprite: picture("clerk") || someone.sprite, items: [] };
     case "nurse": return { kind, ...someone, sprite: picture("nurse") || someone.sprite };
@@ -66,6 +67,7 @@ function firstPlan(kind: MakerKind, project: MakerProject): MakerPlan {
     case "starter": return { kind, sprite: picture("ball"), species: "", level: 5, text: "", taken: 0, after: "Better leave the others here." };
     case "leader": return { kind, ...someone, trainer: "", before: "", won: "", badge: 1, badgeName: "", item: "", beaten: 0, after: "" };
     case "guard": return { kind, ...someone, text: "", needs: "switch", until: 0, badges: 1, thanks: "You can go through." };
+    case "scene": return { kind, ...someone, stands: { mapId: 0, x: 0, y: 0 }, starts: "step", wide: 1, tall: 1, comes: true, text: "", trainer: "", won: "", item: "", then: "leaves", after: "", done: 0 };
     case "tree": case "rock": case "boulder": return { kind, sprite: picture(kind) };
     default: return { kind };
   }
@@ -85,7 +87,7 @@ export function EventMaker({ projectPath, mapInfos, at, onMake, onBlank, onClose
   const { project, records, need, lookAgain } = useMakerProject(projectPath);
   const [plan, setPlan] = useState<MakerPlan | null>(null);
   const [newTrainer, setNewTrainer] = useState(false);
-  const [picking, setPicking] = useState<"sprite" | "to" | "back" | RecordBase | null>(null);
+  const [picking, setPicking] = useState<"sprite" | "to" | "back" | "stands" | RecordBase | null>(null);
   const [wayBack, setWayBack] = useState(true);
   const [back, setBack] = useState<Place | null>(null);
   const [busy, setBusy] = useState(false);
@@ -101,9 +103,9 @@ export function EventMaker({ projectPath, mapInfos, at, onMake, onBlank, onClose
   };
   const kindNow = plan?.kind;
   useEffect(() => {
-    if (kindNow === "trainer" || kindNow === "leader") need("trainers");
+    if (kindNow === "trainer" || kindNow === "leader" || kindNow === "scene") need("trainers");
     if (kindNow === "pokemon" || kindNow === "gift" || kindNow === "starter") need("pokemon");
-    if (kindNow === "item" || kindNow === "shop" || kindNow === "person" || kindNow === "leader") need("items");
+    if (kindNow === "item" || kindNow === "shop" || kindNow === "person" || kindNow === "leader" || kindNow === "scene") need("items");
   }, [kindNow, need]);
 
   // The way out goes just below where a door leads, or where stairs lead. A map too short for that needs a choice.
@@ -132,6 +134,7 @@ export function EventMaker({ projectPath, mapInfos, at, onMake, onBlank, onClose
     try {
       await onMake({
         event: makeEvent(plan, project),
+        actor: plan.kind === "scene" ? { place: plan.stands, event: makeActor(plan), scene: (id) => makeEvent(plan, project, id, at) } : undefined,
         back: travels && wayBack && back ? { place: back, event: makeWayBack(plan, at) } : undefined,
       }, tryIt);
     } catch (cause) {
@@ -146,7 +149,7 @@ export function EventMaker({ projectPath, mapInfos, at, onMake, onBlank, onClose
     if (plan.kind === "shop") { if (!plan.items.includes(id)) change({ items: [...plan.items, id] }); }
     else if (kind === "items") change({ item: id });
     else if (kind === "trainers") {
-      change({ trainer: id, sprite: trainerCharacter(project.characters, trainerType(id)) || (plan.kind === "trainer" || plan.kind === "leader" ? plan.sprite : "") });
+      change({ trainer: id, sprite: trainerCharacter(project.characters, trainerType(id)) || (plan.kind === "trainer" || plan.kind === "leader" || plan.kind === "scene" ? plan.sprite : "") });
     } else if (plan.kind === "pokemon") change({ species: id, sprite: speciesCharacter(project.characters, id) || plan.sprite, text: plan.text || `${nameOf(id)}!` });
     else change({ species: id, ...(plan.kind === "gift" && !plan.text ? { text: `Would you like this ${nameOf(id)}?` }
       : plan.kind === "starter" && !plan.text ? { text: `Do you want to choose ${nameOf(id)}?` } : {}) });
@@ -183,7 +186,7 @@ export function EventMaker({ projectPath, mapInfos, at, onMake, onBlank, onClose
           <>
             <div className="event-maker-body">
               {"sprite" in plan && (
-                <Row label="Picture">
+                <Row label={plan.kind === "scene" ? "Who it's about" : "Picture"}>
                   <button type="button" className="event-maker-picture" aria-label={`Picture: ${plan.sprite || "none"}`} onClick={() => setPicking("sprite")}>
                     <CharacterFrame projectPath={projectPath} name={plan.sprite} facing={"facing" in plan ? plan.facing : 2} size={48} />
                     <span>{plan.sprite || "None"}</span>
@@ -265,6 +268,45 @@ export function EventMaker({ projectPath, mapInfos, at, onMake, onBlank, onClose
                   <Words label="Says afterwards" optional value={plan.after} onChange={(after) => change({ after })} />
                 </>
               )}
+              {plan.kind === "scene" && (
+                <>
+                  <Row label="Where they stand" hint="They walk straight for the player, so don't put anything in the way.">
+                    <Choice value={plan.stands.mapId ? `Tile ${plan.stands.x}, ${plan.stands.y}` : ""} empty="Choose a tile" onClick={() => setPicking("stands")} />
+                  </Row>
+                  <Row label="It starts">
+                    <Options<"step" | "open"> label="It starts" value={plan.starts} onChange={(starts) => change({ starts })} options={[["step", "When stepped on"], ["open", "When the map opens"]]} />
+                  </Row>
+                  {plan.starts === "step" && (
+                    <Row label="Tiles that start it" hint="Counted right and up from the tile you tapped. Cover the whole path, or they can walk around it.">
+                      <div className="event-maker-pair event-maker-size">
+                        <Amount label="Tiles across" value={plan.wide} most={50} onChange={(wide) => change({ wide })} /><span>across</span>
+                        <Amount label="Tiles up" value={plan.tall} most={50} onChange={(tall) => change({ tall })} /><span>up</span>
+                      </div>
+                    </Row>
+                  )}
+                  <Check label="Walks up to the player" checked={plan.comes} onChange={(comes) => change({ comes })} />
+                  <Words label="Says" value={plan.text} onChange={(text) => change({ text })} />
+                  <Row label="Battles with" optional>
+                    <div className="event-maker-pair">
+                      <Choice value={plan.trainer && nameOf(plan.trainer)} empty="No battle" onClick={() => setPicking("trainers")} />
+                      {plan.trainer && <button type="button" aria-label="No battle" onClick={() => change({ trainer: "" })}>×</button>}
+                    </div>
+                  </Row>
+                  {plan.trainer && <Words label="After losing" optional value={plan.won} onChange={(won) => change({ won })} />}
+                  <Row label="Gives" optional>
+                    <div className="event-maker-pair">
+                      <Choice value={plan.item && nameOf(plan.item)} empty="Nothing" onClick={() => setPicking("items")} />
+                      {plan.item && <button type="button" aria-label="Give nothing" onClick={() => change({ item: "" })}>×</button>}
+                    </div>
+                  </Row>
+                  <Row label="Then">
+                    <Options<"stays" | "leaves"> label="Then" value={plan.then} onChange={(then) => change({ then })} options={[["leaves", "They walk off"], ["stays", "They stay"]]} />
+                  </Row>
+                  {plan.then === "stays" && <Words label="Says afterwards" optional value={plan.after} onChange={(after) => change({ after })} />}
+                  <SwitchRow projectPath={projectPath} label="Switch to turn on" optional suggest="Saw the scene" value={plan.done} onChange={(done) => change({ done })}
+                    hint="Anything else that waits for this can use it." />
+                </>
+              )}
               {plan.kind === "guard" && (
                 <>
                   <Words label="Says" value={plan.text} onChange={(text) => change({ text })} />
@@ -297,6 +339,8 @@ export function EventMaker({ projectPath, mapInfos, at, onMake, onBlank, onClose
                     </div>
                   </Row>
                   <Check label="Hidden" hint="Nothing shows. An Itemfinder can still find it." checked={plan.hidden} onChange={(hidden) => change({ hidden })} />
+                  <CountRow projectPath={projectPath} label="Adds 1 to a count" optional suggest={plan.item ? `${nameOf(plan.item)} found` : "Items found"} value={plan.counts} onChange={(counts) => change({ counts })}
+                    hint="For when someone wants to know how many were found." />
                 </>
               )}
               {plan.kind === "shop" && (
@@ -352,6 +396,14 @@ export function EventMaker({ projectPath, mapInfos, at, onMake, onBlank, onClose
           change({ trainer: id, ...(sprite ? { sprite } : {}) });
         });
       }} />}
+      {plan?.kind === "scene" && picking === "stands" && (
+        <MapPositionSheet projectPath={projectPath} mapInfos={mapInfos} fixedMap start={plan.stands.mapId ? plan.stands : at}
+          onPick={(spot) => {
+            setPicking(null);
+            if (spot.x === at.x && spot.y === at.y) setProblem("That's the tile that starts the scene. They need one of their own.");
+            else change({ stands: spot });
+          }} onClose={() => setPicking(null)} />
+      )}
       {travels && picking === "to" && (
         <MapPositionSheet projectPath={projectPath} mapInfos={mapInfos} start={plan.to.mapId ? plan.to : { ...at }}
           onPick={(spot) => { change({ to: spot }); setPicking(null); }} onClose={() => setPicking(null)} />

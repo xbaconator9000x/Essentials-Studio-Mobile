@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { RpgEvent } from "../src/types";
-import { makeEvent, makeWayBack, usesOldScripts, whyNot, type MakerPlan, type MakerProject } from "../src/services/eventMaker/makers";
+import { makeActor, makeEvent, makeWayBack, usesOldScripts, whyNot, type MakerPlan, type MakerProject } from "../src/services/eventMaker/makers";
 import { wrap } from "../src/services/eventMaker/commands";
 import { WalkWorld, type WalkMap } from "../src/services/walkTest/world";
 
@@ -57,6 +57,47 @@ describe("ready-made events play the way they should", () => {
     expect(world.notes).toEqual([]);
   });
 
+  const scene = (more: Partial<Extract<MakerPlan, { kind: "scene" }>> = {}) => ({
+    kind: "scene" as const, ...person, stands: { mapId: 1, x: 3, y: 0 }, starts: "step" as const, wide: 2, tall: 1, comes: true, text: "Wait!",
+    trainer: "", won: "", item: "POTION", then: "leaves" as const, after: "", done: 5, ...more,
+  });
+  it("has someone walk over, hand something across and leave, once", async () => {
+    const plan = scene();
+    const maps = [field(1, [placed(makeActor(plan), 1, 3, 0), placed(makeEvent(plan, project, 1, { mapId: 1, x: 2, y: 4 }), 2, 2, 4)])];
+    const { world, run, walk } = await play(maps, 3, 5, 8);
+    await walk();
+    const heard: string[] = [];
+    for (let i = 0; i < 30; i++) { await run(0.5); if (world.ui) { heard.push(world.ui.text); world.answer(0); } }
+    expect(heard).toEqual(["Wait!", "Got POTION.".replace("POTION", "Potion")]);
+    expect(world.getSwitch(5)).toBe(true);
+    world.player.turn(2); await walk();
+    expect(world.ui).toBeFalsy();
+    expect(world.notes).toEqual([]);
+  });
+
+  it("covers the whole path, and reaches the player from off to the side", async () => {
+    const plan = scene({ stands: { mapId: 1, x: 6, y: 1 }, item: "", then: "stays", after: "Go on." });
+    const { world, run, walk } = await play([field(1, [placed(makeActor(plan), 1, 6, 1), placed(makeEvent(plan, project, 1, { mapId: 1, x: 2, y: 4 }), 2, 2, 4)])], 2, 5, 8);
+    await walk();
+    await run(4);
+    const who = world.eventActor(1)!;
+    expect(Math.abs(who.x - world.player.x) + Math.abs(who.y - world.player.y)).toBe(1);
+    expect(makeEvent(scene(), project, 1).name).toBe("Scene size(2,1)");
+  });
+
+  it("never traps the player in a scene that starts by itself", () => {
+    const [first] = makeEvent(scene({ starts: "open" }), project, 1).pages;
+    expect(first.trigger).toBe(3);
+    // The self switch that ends it does not wait on there being room in the bag.
+    expect(first.list.find(({ code }) => code === 123)?.indent).toBe(0);
+  });
+
+  it("counts an item only once it is in the bag", () => {
+    const { list } = makeEvent({ kind: "item", item: "ORANBERRY", quantity: 1, hidden: false, counts: 6 }, project).pages[0];
+    expect(list.slice(0, 3).map(({ code, indent }) => [code, indent])).toEqual([[111, 0], [122, 1], [123, 1]]);
+    expect(list[1].parameters).toEqual([6, 6, 1, 0, 1]);
+  });
+
   it("has a gym leader battle once, then let the one in the way go", async () => {
     const leader = makeEvent({ kind: "leader", ...person, trainer: "LEADER_Brock,Brock", before: "Ready?", won: "Well done.", badge: 1, badgeName: "Boulder Badge", item: "TM39", beaten: 9, after: "Go on, then." }, project);
     const guard = makeEvent({ kind: "guard", ...person, text: "Beat the gym first.", needs: "switch", until: 9, badges: 1, thanks: "" }, project);
@@ -108,7 +149,7 @@ describe("ready-made events play the way they should", () => {
   });
 
   it("picks up an item once and then is gone", async () => {
-    const event = makeEvent({ kind: "item", item: "POTION", quantity: 1, hidden: false }, project);
+    const event = makeEvent({ kind: "item", item: "POTION", quantity: 1, hidden: false, counts: 0 }, project);
     expect(event.pages[0].graphic.character_name).toBe("Object ball");
     const { world, talk } = await play([field(1, [placed(event, 1, 3, 2)])], 3, 3, 8);
     world.act(); expect(await talk()).not.toEqual([]);
@@ -150,7 +191,7 @@ describe("ready-made event details", () => {
 
   it("says what is missing", () => {
     expect(whyNot({ kind: "sign", text: " " })).toBe("Write what it says");
-    expect(whyNot({ kind: "item", item: "", quantity: 1, hidden: false })).toBe("Choose the item");
+    expect(whyNot({ kind: "item", item: "", quantity: 1, hidden: false, counts: 0 })).toBe("Choose the item");
     expect(whyNot({ kind: "pc" })).toBeNull();
   });
 });

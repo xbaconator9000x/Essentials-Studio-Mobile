@@ -1,396 +1,406 @@
 {
   "ability-boosts": {
-    "version": "0.7.0",
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "ability-like": {
-    "version": "0.7.0",
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "ability-script": {
-    "version": "0.7.0",
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "add-plugin-installed": {
-    "version": "0.7.0",
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "add-plugin-look": {
-    "version": "0.7.0",
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "connect-move": {
-    "version": "0.7.0",
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "counting-add": {
-    "version": "0.7.0",
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "counting-check": {
-    "version": "0.7.0",
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
-  "cutscene-empty": {
-    "version": "0.7.0",
+  "cutscene-after": {
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
-  "cutscene-notice": {
-    "version": "0.7.0",
-    "width": 540,
-    "height": 1020
-  },
-  "cutscene-trigger": {
-    "version": "0.7.0",
+  "cutscene-form": {
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "door-form": {
-    "version": "0.7.0",
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "door-where": {
-    "version": "0.7.0",
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "draw-drawing": {
-    "version": "0.7.0",
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "evolve-add": {
-    "version": "0.7.0",
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "evolve-moves": {
-    "version": "0.7.0",
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "first-changes-home": {
-    "version": "0.7.0",
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "first-changes-painted": {
-    "version": "0.7.0",
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "fix-text-replace": {
-    "version": "0.7.0",
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "fonts-added": {
-    "version": "0.7.0",
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "fonts-chosen": {
-    "version": "0.7.0",
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "guard-form": {
-    "version": "0.7.0",
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "guard-on": {
-    "version": "0.7.0",
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "gym-leader-form": {
-    "version": "0.7.0",
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "gym-leader-switch": {
-    "version": "0.7.0",
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "item-effect-heals": {
-    "version": "0.7.0",
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "item-effect-like": {
-    "version": "0.7.0",
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "item-effect-stone": {
-    "version": "0.7.0",
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "make-character-maker": {
-    "version": "0.7.0",
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "make-it-yours-start": {
-    "version": "0.7.0",
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "make-it-yours-system": {
-    "version": "0.7.0",
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "make-item-new": {
-    "version": "0.7.0",
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "make-item-wants": {
-    "version": "0.7.0",
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "make-move-effect": {
-    "version": "0.7.0",
+    "version": "0.8.0",
+    "width": 540,
+    "height": 1020
+  },
+  "make-move-learn": {
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "make-move-new": {
-    "version": "0.7.0",
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "make-move-tm": {
-    "version": "0.7.0",
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "map-feel-cave": {
-    "version": "0.7.0",
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "map-feel-weather": {
-    "version": "0.7.0",
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "mega-form": {
-    "version": "0.7.0",
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "mega-stone": {
-    "version": "0.7.0",
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "music-choose": {
-    "version": "0.7.0",
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "music-map": {
-    "version": "0.7.0",
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "new-pokemon-new": {
-    "version": "0.7.0",
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "new-route-create": {
-    "version": "0.7.0",
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "new-route-painted": {
-    "version": "0.7.0",
+    "version": "0.8.0",
+    "width": 540,
+    "height": 1020
+  },
+  "new-type-chart": {
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "new-type-made": {
-    "version": "0.7.0",
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "new-type-new": {
-    "version": "0.7.0",
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "obstacles-map": {
-    "version": "0.7.0",
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "opening-start": {
-    "version": "0.7.0",
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "opening-transfer": {
-    "version": "0.7.0",
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "opening-trigger": {
-    "version": "0.7.0",
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "opening-who": {
-    "version": "0.7.0",
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "paint-map-more": {
-    "version": "0.7.0",
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "paint-map-select": {
-    "version": "0.7.0",
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "person-form": {
-    "version": "0.7.0",
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "person-new": {
-    "version": "0.7.0",
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "play-place": {
-    "version": "0.7.0",
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "player-choose": {
-    "version": "0.7.0",
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "player-pictures": {
-    "version": "0.7.0",
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "reuse-call": {
-    "version": "0.7.0",
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "reuse-common": {
-    "version": "0.7.0",
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "special-pokemon-trade": {
-    "version": "0.7.0",
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "special-pokemon-wild": {
-    "version": "0.7.0",
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "starter-form": {
-    "version": "0.7.0",
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "starter-switch": {
-    "version": "0.7.0",
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "switches-pages": {
-    "version": "0.7.0",
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "switches-switch": {
-    "version": "0.7.0",
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "talking-text": {
-    "version": "0.7.0",
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "tileset-added": {
-    "version": "0.7.0",
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "tileset-passage": {
-    "version": "0.7.0",
+    "version": "0.8.0",
+    "width": 540,
+    "height": 1020
+  },
+  "tileset-terrain": {
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "town-map-fly": {
-    "version": "0.7.0",
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "town-map-square": {
-    "version": "0.7.0",
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "town-map-where": {
-    "version": "0.7.0",
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "town-services-nurse": {
-    "version": "0.7.0",
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "town-services-shop": {
-    "version": "0.7.0",
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "trainer-event": {
-    "version": "0.7.0",
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "trainer-team": {
-    "version": "0.7.0",
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "undo-mess-back": {
-    "version": "0.7.0",
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   },
   "wild-list": {
-    "version": "0.7.0",
+    "version": "0.8.0",
     "width": 540,
     "height": 1020
   }

@@ -15,11 +15,11 @@ Three balls on a table, and you only get one. What makes that work is one switch
 
 <img src="../../src/manual/shots/starter-switch.webp" alt="Making the switch for the first one" width="300">
 
-*Making the switch for the first one. Taken in v0.7.0.*
+*Making the switch for the first one. Taken in v0.8.0.*
 
 <img src="../../src/manual/shots/starter-form.webp" alt="The first starter, ready to go" width="300">
 
-*The first starter, ready to go. Taken in v0.7.0.*
+*The first starter, ready to go. Taken in v0.8.0.*
 
 When the player takes one, its ball disappears and the other two say to leave them alone.
 

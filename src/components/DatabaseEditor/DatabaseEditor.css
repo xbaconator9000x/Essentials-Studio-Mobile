@@ -499,3 +499,6 @@
   .db-frames > button { width: 44px !important; height: 44px !important; border-radius: 8px !important; font-size: 14px !important; }
   .db-mobile-category { min-height: 40px !important; font-size: 16px !important; }
 }
+
+.tile-brush { width: 100%; min-height: 36px; margin-bottom: 8px; padding: 0 10px; border: 1px solid var(--color-surface1); border-radius: 8px; background: var(--color-card); color: var(--color-text); font: inherit; }
+@media (max-width: 900px) { .tile-brush { min-height: 48px; border-radius: 12px; font-size: 16px; } }

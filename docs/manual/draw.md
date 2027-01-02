@@ -14,7 +14,7 @@ About 6 minutes.
 
 <img src="../../src/manual/shots/draw-drawing.webp" alt="All sixteen steps of a walking sprite" width="300">
 
-*All sixteen steps of a walking sprite. Taken in v0.7.0.*
+*All sixteen steps of a walking sprite. Taken in v0.8.0.*
 
 A few things worth knowing:
 

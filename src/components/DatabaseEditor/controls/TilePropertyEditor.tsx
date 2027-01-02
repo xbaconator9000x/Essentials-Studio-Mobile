@@ -4,10 +4,10 @@
  * Matches the original RMXP editor's 6 property modes:
  * - passage:      simple ○ (passable) / ✕ (impassable) toggle
  * - passage_4dir: per-direction passability (↑↓←→ arrows)
- * - priorities:   integer 0-5
+ * - priorities:   integer 0-5, chosen first and then tapped onto tiles
  * - bush_flag:    boolean on/off
  * - counter_flag: boolean on/off
- * - terrain_tags: integer 0-7
+ * - terrain_tags: what the ground is, chosen the same way
  *
  * Autotile slots (IDs 0-383) are shown as one cell per slot (8 total),
  * since all 48 patterns share the same property value.
@@ -18,8 +18,11 @@ import { renderAutotilePattern } from "../../../services/autotileData";
 import { loadImage } from "../../../services/imageLoader";
 import { useGraphic } from "../../../hooks/useGraphic";
 import { usePhoneLayout } from "../../../hooks/usePhoneLayout";
+import { USUAL_TAGS, readTerrainTags, type TerrainTag } from "../../../services/terrainTags";
 
 export type PropertyMode = "passage" | "passage_4dir" | "priorities" | "bush_flag" | "counter_flag" | "terrain_tags";
+
+type ToggleMode = Exclude<PropertyMode, "priorities" | "terrain_tags">;
 
 interface Props {
   /** Flat i16 data array from the Table */
@@ -50,26 +53,12 @@ const PRIORITY_COLORS: Record<number, string> = {
   3: "#df8e1d", 4: "#fe640b", 5: "#d20f39",
 };
 
-// Pokémon Essentials v21.1 defines terrain tags 0-17:
-// 0=None, 1=Ledge, 2=Grass, 3=Sand, 4=Rock, 5=DeepWater, 6=StillWater,
-// 7=Water, 8=Waterfall, 9=WaterfallCrest, 10=TallGrass, 11=UnderwaterGrass,
-// 12=Ice, 13=Neutral, 14=SootGrass, 15=Bridge, 16=Puddle, 17=NoEffect
-const MAX_TERRAIN_TAG = 17;
-
 const TAG_COLORS: Record<number, string> = {
   0: "#bcc0cc",  1: "#1e66f5",  2: "#40a02b",  3: "#df8e1d",
   4: "#fe640b",  5: "#d20f39",  6: "#8839ef",  7: "#179299",
   8: "#209fb5",  9: "#04a5e5", 10: "#b4befe", 11: "#40a02b",
   12: "#5c5f77", 13: "#8c8fa1", 14: "#dd7878", 15: "#eba0ac",
   16: "#7f849c", 17: "#acb0be",
-};
-
-const TAG_LABELS: Record<number, string> = {
-  0: "None", 1: "Ledge", 2: "Grass", 3: "Sand", 4: "Rock",
-  5: "DeepWater", 6: "StillWater", 7: "Water", 8: "Waterfall",
-  9: "WfCrest", 10: "TallGrass", 11: "UWGrass", 12: "Ice",
-  13: "Neutral", 14: "SootGrass", 15: "Bridge", 16: "Puddle",
-  17: "NoEffect",
 };
 
 /* ─── Overlay badges ──────────────────────────────────────────── */
@@ -154,36 +143,36 @@ function FlagBadge({ value, onColor }: { value: number; onColor: string }) {
   );
 }
 
-function TagBadge({ value }: { value: number }) {
+function TagBadge({ value, name }: { value: number; name: string }) {
   return (
     <div style={{
       position: "absolute", inset: 0,
       display: "flex", flexDirection: "column",
       alignItems: "center", justifyContent: "center",
-      background: `${TAG_COLORS[value] ?? "#bcc0cc"}55`,
-      color: TAG_COLORS[value] ?? "var(--color-subtext0)",
+      background: `${TAG_COLORS[value] ?? "#8839ef"}55`,
+      color: TAG_COLORS[value] ?? "#8839ef",
       fontWeight: 700,
       textShadow: "0 1px 2px rgba(0,0,0,0.8), 0 0 4px rgba(0,0,0,0.6)",
       pointerEvents: "none",
     }}>
       <span style={{ fontSize: 12, lineHeight: 1 }}>{value}</span>
       {value > 0 && (
-        <span style={{ fontSize: 5, lineHeight: 1, marginTop: 1, opacity: 0.85 }}>
-          {TAG_LABELS[value] ?? ""}
+        <span style={{ maxWidth: "100%", overflow: "hidden", fontSize: 8, lineHeight: 1, marginTop: 1, whiteSpace: "nowrap" }}>
+          {name}
         </span>
       )}
     </div>
   );
 }
 
-function Badge({ mode, value }: { mode: PropertyMode; value: number }) {
+function Badge({ mode, value, tags }: { mode: PropertyMode; value: number; tags: readonly TerrainTag[] }) {
   switch (mode) {
     case "passage":      return <PassageBadge value={value} />;
     case "passage_4dir": return <Passage4DirBadge value={value} />;
     case "priorities":   return <PriorityBadge value={value} />;
     case "bush_flag":    return <FlagBadge value={value} onColor="var(--color-green)" />;
     case "counter_flag": return <FlagBadge value={value} onColor="var(--color-blue)" />;
-    case "terrain_tags": return <TagBadge value={value} />;
+    case "terrain_tags": return <TagBadge value={value} name={tags.find(({ id }) => id === value)?.name.split(" ")[0] ?? ""} />;
   }
 }
 
@@ -192,11 +181,19 @@ function Badge({ mode, value }: { mode: PropertyMode; value: number }) {
 const HINT_TEXT: Record<PropertyMode, string> = {
   passage:      "Tap a tile to block or open it. ○ can be walked on, ✕ cannot.",
   passage_4dir: "Tap near an edge of a tile to block or open that side.",
-  priorities:   "Tap to raise the priority, from 0 to 5. Above 0 draws over the player.",
+  priorities:   "Choose how high, then tap the tiles. Tap one again to clear it.",
   bush_flag:    "Tap tiles that hide the player's feet, such as tall grass.",
   counter_flag: "Tap tiles the player can talk across, such as shop counters.",
-  terrain_tags: "Tap to go to the next terrain tag.",
+  terrain_tags: "Choose what the ground is, then tap the tiles. Tap one again to clear it.",
 };
+
+/** The modes where you choose what to put down. */
+const HEIGHTS: readonly TerrainTag[] = [
+  { id: 1, name: "1, just over the player" }, { id: 2, name: "2" }, { id: 3, name: "3" }, { id: 4, name: "4" }, { id: 5, name: "5, the highest" }, { id: 0, name: "0, under the player" },
+];
+
+/** What a tap leaves when a value has been chosen: that value, or nothing if it was there already. */
+export const putDown = (chosen: number, value: number) => value === chosen ? 0 : chosen;
 
 /** The passage bit for the side of a tile nearest a point measured from its centre. */
 export function tappedSide(x: number, y: number): number {
@@ -205,19 +202,17 @@ export function tappedSide(x: number, y: number): number {
 }
 
 /** Forward-cycle a value for left-click. The higher passage bits are the bush and counter flags, so they stay. */
-export function cycleForward(mode: PropertyMode, val: number): number {
+export function cycleForward(mode: ToggleMode, val: number): number {
   switch (mode) {
     case "passage":      return (val & 0x0F) === 0x0F ? val & ~0x0F : val | 0x0F;
     case "passage_4dir": return (val & 0x0F) === 0x0F ? val & ~0x0F : val | 0x0F; // toggle all
-    case "priorities":   return ((val ?? 0) + 1) % 6;
     case "bush_flag":    return val ? 0 : 1;
     case "counter_flag": return val ? 0 : 1;
-    case "terrain_tags": return ((val ?? 0) + 1) % (MAX_TERRAIN_TAG + 1);
   }
 }
 
 /** Backward-cycle a value for right-click */
-function cycleBackward(mode: PropertyMode, val: number): number {
+function cycleBackward(mode: ToggleMode, val: number): number {
   switch (mode) {
     case "passage":      return (val & 0x0F) === 0x0F ? val & ~0x0F : val | 0x0F;
     case "passage_4dir": {
@@ -228,10 +223,8 @@ function cycleBackward(mode: PropertyMode, val: number): number {
       const idx = cycle.indexOf(val & 0x0F);
       return (val & ~0x0F) | cycle[(idx + 1) % cycle.length];
     }
-    case "priorities":   return ((val ?? 0) - 1 + 6) % 6;
     case "bush_flag":    return val ? 0 : 1;
     case "counter_flag": return val ? 0 : 1;
-    case "terrain_tags": return ((val ?? 0) - 1 + MAX_TERRAIN_TAG + 1) % (MAX_TERRAIN_TAG + 1);
   }
 }
 
@@ -302,6 +295,17 @@ function AutotileCanvas({ img, size }: { img: HTMLImageElement | null; size: num
 
 export function TilePropertyEditor({ data, mode, projectPath, tilesetName, autotileNames, onChange }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const [tags, setTags] = useState(USUAL_TAGS);
+  useEffect(() => {
+    if (!projectPath) return;
+    let current = true;
+    void readTerrainTags(projectPath).then((found) => { if (current) setTags(found); });
+    return () => { current = false; };
+  }, [projectPath]);
+  const [brush, setBrush] = useState({ priorities: 1, terrain_tags: 2 });
+  const chosen = mode === "priorities" || mode === "terrain_tags" ? brush[mode] : null;
+  // A tag this game's scripts don't have may still be on a tile.
+  const choices = mode === "priorities" ? HEIGHTS : tags;
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
   const rows = Math.ceil(data.length / COLS);
@@ -329,9 +333,17 @@ export function TilePropertyEditor({ data, mode, projectPath, tilesetName, autot
 
   /** What a tap does to one tile. For directions it flips the side that was tapped. */
   const tapped = useCallback((event: React.MouseEvent, value: number) => {
+    if (mode === "priorities" || mode === "terrain_tags") return putDown(brush[mode], value);
     if (mode !== "passage_4dir") return cycleForward(mode, value);
     const box = event.currentTarget.getBoundingClientRect();
     return value ^ tappedSide(event.clientX - box.left - box.width / 2, event.clientY - box.top - box.height / 2);
+  }, [mode, brush]);
+
+  /** A right click goes back, or picks up what is already there. */
+  const other = useCallback((value: number) => {
+    if (mode !== "priorities" && mode !== "terrain_tags") return cycleBackward(mode, value);
+    setBrush((before) => ({ ...before, [mode]: value }));
+    return value;
   }, [mode]);
 
   /** Left-click handler for regular tiles */
@@ -345,9 +357,9 @@ export function TilePropertyEditor({ data, mode, projectPath, tilesetName, autot
   const handleRightClick = useCallback((e: React.MouseEvent, index: number) => {
     e.preventDefault();
     const copy = [...data];
-    copy[index] = cycleBackward(mode, copy[index] ?? 0);
+    copy[index] = other(copy[index] ?? 0);
     onChange(copy);
-  }, [data, mode, onChange]);
+  }, [data, other, onChange]);
 
   /** Left-click for autotile slots — updates all 48 entries */
   const handleAutotileClick = useCallback((event: React.MouseEvent, slot: number) => {
@@ -365,12 +377,12 @@ export function TilePropertyEditor({ data, mode, projectPath, tilesetName, autot
     e.preventDefault();
     const copy = [...data];
     const startIdx = slot * AUTOTILE_SLOT_SIZE;
-    const newVal = cycleBackward(mode, copy[startIdx] ?? 0);
+    const newVal = other(copy[startIdx] ?? 0);
     for (let i = startIdx; i < startIdx + AUTOTILE_SLOT_SIZE && i < copy.length; i++) {
       copy[i] = newVal;
     }
     onChange(copy);
-  }, [data, mode, onChange]);
+  }, [data, other, onChange]);
 
   if (data.length === 0) {
     return <div style={{ fontSize: 11, color: "var(--color-overlay0)", padding: 4 }}>No tile data available</div>;
@@ -381,8 +393,15 @@ export function TilePropertyEditor({ data, mode, projectPath, tilesetName, autot
   return (
     <div>
       <div style={{ fontSize: phone ? 14 : 11, color: "var(--color-subtext0)", marginBottom: 6 }}>
-        {HINT_TEXT[mode]}{!phone && (mode === "priorities" || mode === "terrain_tags") ? " Right-click goes back." : ""}
+        {HINT_TEXT[mode]}{!phone && (mode === "priorities" || mode === "terrain_tags") ? " Right-click one to pick up what it has." : ""}
       </div>
+      {chosen !== null && (
+        <select className="tile-brush" aria-label={mode === "priorities" ? "How high" : "What the ground is"} value={chosen}
+          onChange={(event) => setBrush((before) => ({ ...before, [mode]: Number(event.target.value) }))}>
+          {!choices.some(({ id }) => id === chosen) && <option value={chosen}>{chosen}</option>}
+          {choices.map(({ id, name }) => <option key={id} value={id}>{mode === "terrain_tags" ? `${id} · ${name}` : name}</option>)}
+        </select>
+      )}
       <div
         ref={containerRef}
         style={{
@@ -427,7 +446,7 @@ export function TilePropertyEditor({ data, mode, projectPath, tilesetName, autot
                   }}
                 >
                   <AutotileCanvas img={atImage} size={cell} />
-                  <Badge mode={mode} value={val} />
+                  <Badge mode={mode} value={val} tags={tags} />
                 </div>
                 <div style={{
                   fontSize: 10, color: "var(--color-subtext0)",
@@ -504,7 +523,7 @@ export function TilePropertyEditor({ data, mode, projectPath, tilesetName, autot
                         boxSizing: "border-box",
                       }}
                     >
-                      <Badge mode={mode} value={val} />
+                      <Badge mode={mode} value={val} tags={tags} />
                     </div>
                   );
                 })}

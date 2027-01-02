@@ -13,7 +13,7 @@ If ten bus stops all do the same thing, don't make it ten times. Make a common e
 
 <img src="../../src/manual/shots/reuse-common.webp" alt="A common event for a bus stop" width="300">
 
-*A common event for a bus stop. Taken in v0.7.0.*
+*A common event for a bus stop. Taken in v0.8.0.*
 
 Then wherever you want it:
 
@@ -23,7 +23,7 @@ Then wherever you want it:
 
 <img src="../../src/manual/shots/reuse-call.webp" alt="Each bus stop just runs the same one" width="300">
 
-*Each bus stop just runs the same one. Taken in v0.7.0.*
+*Each bus stop just runs the same one. Taken in v0.8.0.*
 
 Common events don't have self switches, because they don't belong to one place on a map. If something should only happen once, either keep that part in the event itself or use a normal switch.
 

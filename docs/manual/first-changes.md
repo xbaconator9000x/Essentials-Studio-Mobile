@@ -16,11 +16,11 @@ Start here if you've just installed it. You'll bring your game in, change one th
 
 <img src="../../src/manual/shots/first-changes-home.webp" alt="Maps is at the bottom" width="300">
 
-*Maps is at the bottom. Taken in v0.7.0.*
+*Maps is at the bottom. Taken in v0.8.0.*
 
 <img src="../../src/manual/shots/first-changes-painted.webp" alt="One path tile painted, and the Save button" width="300">
 
-*One path tile painted, and the Save button. Taken in v0.7.0.*
+*One path tile painted, and the Save button. Taken in v0.8.0.*
 
 Your original ZIP never gets touched, so if you don't like what you did, you can import it again and start over.
 

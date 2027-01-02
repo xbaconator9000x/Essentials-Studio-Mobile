@@ -1236,7 +1236,14 @@ export class WalkWorld {
       case 7: return slide(-1, -1, 4, 8);
       case 8: return slide(1, -1, 6, 8);
       case 9: return this.step(actor, ([2, 4, 6, 8] as const)[Math.floor(this.random() * 4)]);
-      case 10: return this.step(actor, this.toward(actor));
+      case 10: {
+        const first = this.toward(actor);
+        if (this.step(actor, first)) return true;
+        // With that way blocked, the game tries the other one.
+        const dx = this.player.x - actor.x, dy = this.player.y - actor.y;
+        if (first === 4 || first === 6 ? !dy : !dx) return false;
+        return this.step(actor, first === 4 || first === 6 ? (dy < 0 ? 8 : 2) : dx < 0 ? 4 : 6);
+      }
       case 11: return this.step(actor, opposite(this.toward(actor)));
       case 12: return this.step(actor, actor.direction);
       case 13: return this.step(actor, opposite(actor.direction), false);
