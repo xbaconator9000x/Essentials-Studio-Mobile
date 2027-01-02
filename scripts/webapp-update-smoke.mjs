@@ -23,10 +23,10 @@ const server = createServer((request, response) => {
   response.writeHead(200, { "content-type": TYPES[extname(file)] ?? "application/octet-stream", "cache-control": "max-age=600" }).end(readFileSync(file));
 });
 await new Promise((done) => server.listen(4181, "127.0.0.1", done));
-let context;
+let context, page;
 try {
   context = await launch(join(temporary, "profile"));
-  const page = context.pages()[0] ?? await context.newPage();
+  page = context.pages()[0] ?? await context.newPage();
   page.setDefaultTimeout(20_000);
   const button = (name) => page.getByRole("button", { name, exact: true });
   await page.goto("http://127.0.0.1:4181/");
@@ -52,6 +52,9 @@ try {
   await page.getByText("Game data").first().waitFor({ timeout: 30_000 });
   assert.equal(await page.getByText("A new version is ready").count(), 0);
   console.log(JSON.stringify({ status: "update found, applied by button, project kept", browser: process.env.SMOKE_BROWSER ?? "chrome" }));
+} catch (error) {
+  console.error("On screen:", (await page?.locator("body").innerText().catch(() => ""))?.slice(0, 900));
+  throw error;
 } finally {
   await context?.close();
   server.close();

@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, expect, it, vi } from "vitest";
 vi.mock("../src/services/runtime", () => ({ isWebApp: true, isNativeApp: () => false }));
 import { SaveFileSheet } from "../src/components/shared/SaveFileSheet";
-import { newerRelease } from "../src/services/appUpdate";
+import { newerRelease, startWebUpdates, updateState } from "../src/services/appUpdate";
 import { giveFile } from "../src/services/giveFile";
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
@@ -43,4 +43,26 @@ it("says what an import left out of the ZIP", async () => {
   expect(await importLeftovers()).toBe("Imported “Game”. One file outside that folder in the ZIP was left out.");
   expect(await importLeftovers()).toBeNull();
   ask.mockRestore();
+});
+
+it("does not take the first copy of the web app for an update, and does take the next", async () => {
+  const worker = () => Object.assign(new EventTarget(), { state: "installing" });
+  const one = worker(), two = worker();
+  const registration = Object.assign(new EventTarget(), { installing: one as unknown, waiting: null as unknown, active: null as unknown });
+  const all = { controller: null as unknown, register: async () => registration };
+  vi.stubGlobal("navigator", { serviceWorker: all });
+  const started = startWebUpdates();
+  await Promise.resolve();
+  // Safari can show it waiting when the page already has it.
+  Object.assign(registration, { installing: null, waiting: one });
+  all.controller = one; one.state = "installed";
+  await new Promise((done) => setTimeout(done));
+  one.dispatchEvent(new Event("statechange"));
+  await started;
+  expect(updateState().stage).toBe("unknown");
+  Object.assign(registration, { installing: two, waiting: null, active: one });
+  registration.dispatchEvent(new Event("updatefound"));
+  Object.assign(registration, { installing: null, waiting: two }); two.state = "installed";
+  two.dispatchEvent(new Event("statechange"));
+  await waitFor(() => expect(updateState().stage).toBe("ready"));
 });
