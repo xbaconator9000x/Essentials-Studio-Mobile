@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useEntityEditor } from "../../../hooks/useEntityEditor";
 import { loadMoves } from "../../../services/pbsUnified";
 import { saveMoves } from "../../../services/pbsDistributor";
@@ -7,8 +7,9 @@ import type { MoveEntry } from "../../../types/pbsEntityTypes";
 import { EntityListPanel } from "../shared/EntityListPanel";
 import { TypeChip } from "../shared/TypeChip";
 import { ChipListEditor } from "../shared/ChipListEditor";
-import { Field, IdInput, Row2, inp } from "../shared/form";
+import { Field, IdInput, IdSheet, OptionSelect, Row2, inp } from "../shared/form";
 import { RecordIdField } from "../shared/RecordIdField";
+import { idFromName, renameNew } from "../../../services/newRecord";
 
 const getId = (m: MoveEntry) => m.id;
 
@@ -18,42 +19,14 @@ const CATEGORY_ICONS: Record<string, string> = {
   Status: "◯",
 };
 
-const FUNCTION_CODES = [
-  "None","AddGhostTypeToTarget","AddGrassTypeToTarget","AddMoneyGainedFromBattle","AddSpikesToFoeSide","AddStealthRocksToFoeSide","AddStickyWebToFoeSide","AddToxicSpikesToFoeSide",
-  "AlwaysCriticalHit","AttackAndSkipNextTurn","AttackerFaintsIfUserFaints","AttackTwoTurnsLater","AttractTarget","BadPoisonTarget","BindTarget","BurnTarget","BurnFlinchTarget",
-  "ConfuseTarget","CrashDamageIfFailsUnusableInGravity","CureUserBurnPoisonParalysis","CureUserPartyStatus","DisableTargetLastMoveUsed","FlinchTarget","FlinchTargetDoublePowerIfTargetInSky",
-  "FixedDamage20","FixedDamage40","FixedDamageHalfTargetHP","FixedDamageUserLevel","FreezeTarget","HealTargetHalfOfTotalHP","HealUserByHalfOfDamageDone","HealUserFullyAndFallAsleep",
-  "HealUserHalfOfTotalHP","HitTwoTimes","HitTwoToFiveTimes","HitTwoToFiveTimesOrThreeForAshGreninja","OHKO","OHKOHitsUndergroundTarget","OHKOIce",
-  "ParalyzeTarget","ParalyzeTargetAlwaysHitsInRainHitsTargetInSky","PoisonTarget","ProtectUser","RecoilHalfOfDamageDealt","RecoilQuarterOfDamageDealt","RecoilThirdOfDamageDealt",
-  "RecoilThirdOfDamageDealtBurnTarget","RecoilThirdOfDamageDealtParalyzeTarget","RemoveScreens","SleepTarget","SleepTargetNextTurn","StartRainWeather","StartSandstormWeather",
-  "StartSunWeather","StartHailWeather","TransformUserIntoTarget","TwoTurnAttack","TwoTurnAttackBurnTarget","TwoTurnAttackFlinchTarget","TwoTurnAttackInvulnerableInSky",
-  "TwoTurnAttackInvulnerableUnderground","TwoTurnAttackInvulnerableUnderwater","TwoTurnAttackOneTurnInSun","TwoTurnAttackParalyzeTarget",
-  "UserFaintsExplosive","UserFaintsFixedDamageUserHP","UserFaintsHealAndCureReplacement","UserMakeSubstitute","UserLosesHalfOfTotalHP",
-  "DoublePowerIfTargetStatusProblem","DoublePowerIfTargetAsleepCureTarget","DoublePowerIfTargetParalyzedCureTarget","DoublePowerIfTargetHPLessThanHalf",
-  "PowerHigherWithUserHP","PowerHigherWithTargetHP","PowerLowerWithUserHP","PowerHigherWithUserHappiness","PowerLowerWithUserHappiness",
-  "RaiseUserAttack1","RaiseUserAttack2","RaiseUserAttack3IfTargetFaints","RaiseUserDefense1","RaiseUserDefense2","RaiseUserDefense3",
-  "RaiseUserSpAtk1","RaiseUserSpAtk2","RaiseUserSpAtk3","RaiseUserSpeed1","RaiseUserSpeed2","RaiseUserAtkDef1","RaiseUserAtkSpAtk1",
-  "RaiseUserMainStats1","RaiseUserEvasion1","RaiseUserEvasion2MinimizeUser","RaiseUserCriticalHitRate2",
-  "LowerTargetAttack1","LowerTargetAttack2","LowerTargetDefense1","LowerTargetDefense2","LowerTargetSpAtk1","LowerTargetSpAtk2","LowerTargetSpDef1","LowerTargetSpDef2",
-  "LowerTargetSpeed1","LowerTargetSpeed2","LowerTargetAccuracy1","LowerTargetAtkDef1","LowerTargetAtkSpAtk1",
-  "LowerUserDefense1","LowerUserSpeed1","LowerUserSpAtk2","LowerUserAtkDef1","LowerUserDefSpDef1",
-  "StartElectricTerrain","StartGrassyTerrain","StartMistyTerrain","StartPsychicTerrain","StartGravity",
-  "StartLeechSeedTarget","StartHealUserEachTurn","StartPerishCountsForAllBattlers","StartPreventCriticalHitsAgainstUserSide",
-  "TypeDependsOnUserIVs","TypeDependsOnUserPlate","TypeDependsOnUserDrive","TypeDependsOnUserMemory","TypeIsUserFirstType",
-  "SwitchOutUserDamagingMove","SwitchOutUserStatusMove","SwitchOutTargetDamagingMove","SwitchOutTargetStatusMove",
-  "HitsTargetInSky","HitsTargetInSkyGroundsTarget","DoublePowerIfTargetInSky","FlinchTargetDoublePowerIfTargetInSky",
-  "BindTarget","TrapTargetInBattle","TrapUserAndTargetInBattle","RemoveUserBindingAndEntryHazards",
-  "UseRandomMove","UseRandomUserMoveIfAsleep","UseLastMoveUsed","UseLastMoveUsedByTarget",
-  "GivePoisonTypeToTarget","CategoryDependsOnHigherDamageIgnoreTargetAbility","CategoryDependsOnHigherDamagePoisonTarget",
-  "SetUserTypesToTargetTypes","SetUserTypesToUserMoveType","SetUserTypesToResistLastAttack","SetTargetTypesToWater","SetTargetTypesToPsychic",
-  "InvertTargetStatStages","ResetTargetStatStages","ResetAllBattlersStatStages","UserCopyTargetStatStages","UserStealTargetPositiveStatStages",
-  "UserSwapBaseAtkDef","UserTargetSwapAbilities","UserTargetSwapItems","UserTargetSwapStatStages","UserTargetSwapBaseSpeed","UserTargetAverageHP",
-  "PowerHigherWithConsecutiveUse","PowerHigherWithLessPP","PowerHigherWithTargetWeight","PowerHigherWithUserHeavierThanTarget",
-  "HitOncePerUserTeamMember","RandomlyDamageOrHealTarget","CounterPhysicalDamage","CounterSpecialDamage","CounterDamagePlusHalf",
-] as const;
+/** Both are fixed by the game's scripts. The side ones are for moves like Reflect and Spikes. */
+const TARGETS = ["NearOther","Other","NearAlly","UserOrNearAlly","AllAllies","UserAndAllies","User","NearFoe","RandomNearFoe","AllNearFoes","Foe","AllFoes","AllNearOthers","AllBattlers","UserSide","FoeSide","BothSides","None"];
+
+/** Sorted, without repeats: what the moves in this game already use, so the game knows all of it. */
+const used = (values: readonly string[]) => [...new Set(values.filter(Boolean))].sort();
 
 export function MovesPanel() {
-  const { projectPath, pbsIndex } = usePbsEntityContext();
+  const { projectPath, pbsIndex, isSaved } = usePbsEntityContext();
   const typeNames = pbsIndex.get("types.txt") ?? [];
 
   const loadFn = useCallback(() => loadMoves(projectPath), [projectPath]);
@@ -62,13 +35,24 @@ export function MovesPanel() {
   const { items, selectedId, selected, loading, error, select, update, add, remove } =
     useEntityEditor("pbs-moves", getId, loadFn, saveFn);
 
+  const codes = useMemo(() => used(items.map((move) => move.functionCode)), [items]);
+  const flags = useMemo(() => used(items.flatMap((move) => move.flags)), [items]);
+  const [copying, setCopying] = useState(false);
+  const copyEffect = (id: string) => {
+    setCopying(false);
+    const from = items.find((move) => move.id === id);
+    if (selected && from) update(selected.id, { functionCode: from.functionCode, effectChance: from.effectChance, target: from.target });
+  };
+
   const handleAdd = () => {
+    // Tackle has no effect of its own, and how that is written differs between versions.
+    const plain = items.find((move) => move.id === "TACKLE");
     add({
-      id: `MOVE_${Date.now()}`, name: "New Move",
+      id: idFromName("New Move", items.map(getId)), name: "New Move",
       type: "NORMAL", category: "Physical",
       power: 40, accuracy: 100, pp: 35,
       target: "NearOther", priority: 0, effectChance: 0,
-      functionCode: "000", flags: [], description: "",
+      functionCode: plain?.functionCode ?? "None", flags: (plain?.flags ?? []).filter((flag) => flag !== "Contact" && flag !== "a"), description: "",
     });
   };
 
@@ -104,7 +88,7 @@ export function MovesPanel() {
             <Row2>
               <RecordIdField kind="move" id={selected.id} taken={items.map(getId)} onChange={(id) => update(selected.id, { id })} />
               <Field label="Name">
-                <input value={selected.name} onChange={(e) => update(selected.id, { name: e.target.value })} style={inp} />
+                <input value={selected.name} onChange={(e) => update(selected.id, renameNew(selected, e.target.value, items.map(getId), isSaved("move", selected.id)))} style={inp} />
               </Field>
             </Row2>
 
@@ -141,14 +125,10 @@ export function MovesPanel() {
 
             <Row2>
               <Field label="Target">
-                <select value={selected.target} onChange={(e) => update(selected.id, { target: e.target.value })} style={inp}>
-                  {["NearOther","Other","NearAlly","UserOrNearAlly","UserAndAllies","User","AllNearFoes","AllNearOthers","AllBattlers","NearFoe","RandomNearFoe","AllFoes","None"].map((t) => (
-                    <option key={t} value={t}>{t}</option>
-                  ))}
-                </select>
+                <OptionSelect label="Target" value={selected.target} options={TARGETS} onChange={(target) => update(selected.id, { target })} />
               </Field>
               <Field label="Function Code">
-                <IdInput label="Function code" options={FUNCTION_CODES} value={selected.functionCode} onChange={(value) => update(selected.id, { functionCode: value })} style={inp} />
+                <IdInput label="Function code" options={codes} value={selected.functionCode} onChange={(value) => update(selected.id, { functionCode: value })} style={inp} />
               </Field>
               <Field label="Effect Chance (%)">
                 <input
@@ -160,11 +140,15 @@ export function MovesPanel() {
               </Field>
             </Row2>
 
+            <button type="button" className="pbs-quiet-button" onClick={() => setCopying(true)}>Same effect as another move…</button>
+            {copying && <IdSheet title="Same effect as" options={items.map(getId)} value="" onPick={copyEffect} onClose={() => setCopying(false)} />}
+
             <Field label="Flags">
               <ChipListEditor
+                options={flags}
                 values={selected.flags}
                 onChange={(v) => update(selected.id, { flags: v })}
-                placeholder="e.g. HighCriticalHitRate, Contact…"
+                placeholder="Add a flag…"
               />
             </Field>
 

@@ -1,4 +1,4 @@
-//! The pictures and sounds of a project: list them, and add, replace or delete one.
+//! The pictures, sounds and fonts of a project: list them, and add, replace or delete one.
 
 use crate::commands::save_points::checked_project;
 use crate::platform::canonicalize;
@@ -10,6 +10,7 @@ use std::path::{Path, PathBuf};
 
 const PICTURES: [&str; 5] = ["png", "gif", "jpg", "jpeg", "bmp"];
 const SOUNDS: [&str; 6] = ["ogg", "mp3", "wav", "mid", "midi", "wma"];
+const FONTS: [&str; 2] = ["ttf", "otf"];
 const MOST_BYTES: usize = 64 * 1024 * 1024;
 
 #[derive(serde::Serialize, Debug)]
@@ -23,6 +24,7 @@ fn extensions(base: &str) -> Option<&'static [&'static str]> {
     match base {
         "Graphics" => Some(&PICTURES),
         "Audio" => Some(&SOUNDS),
+        "Fonts" => Some(&FONTS),
         _ => None,
     }
 }
@@ -31,11 +33,11 @@ fn extension(name: &str) -> String {
     name.rsplit_once('.').map(|(_, ext)| ext.to_lowercase()).unwrap_or_default()
 }
 
-/// The folder and file name for a path under Graphics or Audio, once it is known to stay there.
+/// The folder and file name for a path under Graphics, Audio or Fonts, once it is known to stay there.
 fn located(project: &Path, path: &str) -> Result<(PathBuf, String), String> {
     let parts: Vec<&str> = path.split('/').collect();
-    let base = extensions(parts[0]).ok_or("Only files under Graphics or Audio can be changed here")?;
-    let (Some(name), true) = (parts.last(), parts.len() >= 3) else { return Err("Choose a folder for it first".into()) };
+    let base = extensions(parts[0]).ok_or("Only files under Graphics, Audio or Fonts can be changed here")?;
+    let (Some(name), true) = (parts.last(), parts.len() >= if parts[0] == "Fonts" { 2 } else { 3 }) else { return Err("Choose a folder for it first".into()) };
     for part in &parts {
         validate_asset_name(part)?;
         if part.starts_with('.') || part.ends_with([' ', '.']) || part.len() > 150
@@ -68,6 +70,7 @@ fn is_what_it_says(name: &str, bytes: &[u8]) -> bool {
         "wav" => bytes.starts_with(b"RIFF") && bytes.get(8..12) == Some(b"WAVE"),
         "mid" | "midi" => bytes.starts_with(b"MThd") || bytes.starts_with(b"RIFF"),
         "wma" => bytes.starts_with(&[0x30, 0x26, 0xb2, 0x75]),
+        "ttf" | "otf" => [&b"\0\x01\0\0"[..], b"OTTO", b"true"].iter().any(|start| bytes.starts_with(start)),
         _ => false,
     }
 }
@@ -82,12 +85,12 @@ fn same_name(folder: &Path, name: &str, kinds: &[&str]) -> Result<Vec<PathBuf>, 
         .map(|entry| entry.path()).collect())
 }
 
-/// Every picture and sound in the project.
+/// Every picture, sound and font in the project.
 #[tauri::command]
 pub async fn list_assets(project_path: String) -> Result<Vec<Asset>, String> {
     let project = checked_project(&project_path)?;
     let mut found = Vec::new();
-    for base in ["Graphics", "Audio"] {
+    for base in ["Graphics", "Audio", "Fonts"] {
         let kinds = extensions(base).unwrap_or_default();
         let mut folders = vec![project.join(base)];
         while let Some(folder) = folders.pop() {
@@ -209,7 +212,7 @@ mod tests {
     async fn nothing_goes_outside_or_pretends() {
         let (root, path) = project("safe");
         for at in ["Data/Map001.png", "Graphics/../Data/x.png", "Graphics/x.png", "Graphics/Items/x.rb", "Graphics/Items/.png",
-            "Graphics//x.png", "Graphics/Items/a:b.png", "/Graphics/Items/x.png", "Graphics\\Items\\x.png", "Audio/BGM/x.png"] {
+            "Graphics//x.png", "Graphics/Items/a:b.png", "/Graphics/Items/x.png", "Graphics\\Items\\x.png", "Audio/BGM/x.png", "Fonts/x.png"] {
             assert!(write_asset(path.clone(), at.into(), STANDARD.encode(PNG), true).await.is_err(), "{at}");
         }
         assert!(write_asset(path.clone(), "Graphics/Items/x.png".into(), STANDARD.encode(b"GIF89a"), true).await.is_err());

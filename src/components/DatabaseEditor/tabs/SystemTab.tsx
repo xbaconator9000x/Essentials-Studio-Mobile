@@ -1,3 +1,4 @@
+import { GameName } from "../controls/GameName";
 import { useState, useEffect, useCallback, useRef } from "react";
 import type { RpgSystemData, RpgAudioFile } from "../../../types/rpgTypes";
 import { loadSystemData, saveSystemData } from "../../../services/tauriApi";
@@ -156,6 +157,7 @@ export function SystemTab({ projectPath, mapInfos }: Props) {
       <div className="db-detail-panel" style={{ maxWidth: "100%" }}>
         <div className="db-columns">
           <div className="db-column">
+            <GameName projectPath={projectPath} />
             <div className="db-section">
               <div className="db-section-title">Where the game starts</div>
               <div className="db-field"><span className="db-field-label wide">Map</span>

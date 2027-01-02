@@ -28,6 +28,7 @@ pub fn run() {
             write_todo_list,
             list_assets,
             rename_asset,
+            rename_game,
             read_battle_animations,
             write_battle_animation,
             write_asset,

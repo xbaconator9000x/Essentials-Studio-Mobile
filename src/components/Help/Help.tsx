@@ -1,9 +1,21 @@
 import { useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useBackToClose } from "../../hooks/useBackToClose";
+import { shotOf } from "../../manual/shots";
 import { findPages, PAGES, readBlocks, SECTIONS, type Page, type Piece } from "../../manual/pages";
 import { isNativeApp } from "../../services/runtime";
 import "./Help.css";
+
+/** A screenshot, with the version it shows. */
+function Shot({ name, about }: { name: string; about: string }) {
+  const shot = shotOf(name);
+  return shot && (
+    <figure>
+      <img src={shot.url} alt={about} width={shot.width} height={shot.height} loading="lazy" />
+      <figcaption>{about}. <span>Taken in v{shot.version}.</span></figcaption>
+    </figure>
+  );
+}
 
 /** The manual. It is part of the app, so it works without a connection. */
 export function Help({ onClose }: { onClose: () => void }) {
@@ -45,7 +57,7 @@ export function Help({ onClose }: { onClose: () => void }) {
           <article>
             <h1>{page.title}</h1>
             {page.minutes && <p className="help-minutes">About {page.minutes} minutes</p>}
-            {readBlocks(page.text).map((block, index) => !("items" in block) ? block.kind === "heading" ? <h3 key={index}>{pieces(block.pieces)}</h3> : <p key={index}>{pieces(block.pieces)}</p>
+            {readBlocks(page.text).map((block, index) => block.kind === "shot" ? <Shot key={index} name={block.name} about={block.about} /> : !("items" in block) ? block.kind === "heading" ? <h3 key={index}>{pieces(block.pieces)}</h3> : <p key={index}>{pieces(block.pieces)}</p>
               : block.kind === "steps" ? <ol key={index}>{block.items.map((item, at) => <li key={at}>{pieces(item)}</li>)}</ol>
               : <ul key={index}>{block.items.map((item, at) => <li key={at}>{pieces(item)}</li>)}</ul>)}
             {next && <button type="button" className="help-next" onClick={() => { setTrail([...trail.slice(0, -1), next.id]); scroll(0); }}><span>Next</span><strong>{next.title}</strong></button>}

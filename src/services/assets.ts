@@ -43,6 +43,8 @@ export function toBase64(blob: Blob): Promise<string> {
 }
 
 export const isSound = (path: string) => path.startsWith("Audio/");
+export const isFont = (path: string) => path.startsWith("Fonts/");
+export const FONT_FILES = ".ttf,.otf,font/ttf,font/otf";
 export const PICTURE_FILES = "image/png,image/gif,image/jpeg,image/bmp";
 export const SOUND_FILES = ".ogg,.mp3,.wav,.mid,.midi,.wma,audio/*,application/ogg";
 
@@ -68,6 +70,7 @@ const FOLDERS: Record<string, [name: string, about: string]> = {
   "Graphics/Fogs": ["Fogs", "Pictures that drift over a map."],
   "Graphics/Pictures": ["Pictures", "Shown by events with Show Picture."],
   "Graphics/Titles": ["Titles", "The title screen and the pictures before it."],
+  "Fonts": ["Fonts", "TTF or OTF files. The game only uses one once its name is in the scripts."],
 };
 const FIRST = Object.keys(FOLDERS);
 
@@ -80,7 +83,7 @@ export function assetFolders(assets: readonly Asset[]): AssetFolder[] {
     const folder = path.slice(0, path.lastIndexOf("/"));
     counts.set(folder, (counts.get(folder) ?? 0) + 1);
   }
-  return [...counts].filter(([path]) => path.includes("/")).map(([path, count]) => {
+  return [...counts].filter(([path]) => path.includes("/") || path === "Fonts").map(([path, count]) => {
     const [name, about] = FOLDERS[path] ?? [path.replace(/^(Graphics|Audio)\//, "").replaceAll("/", ", "), ""];
     return { path, name, about, count };
   }).sort((a, b) => (FIRST.indexOf(a.path) + 1 || 99) - (FIRST.indexOf(b.path) + 1 || 99) || a.path.localeCompare(b.path));

@@ -1,6 +1,8 @@
 /** The parts of a short form that makes event commands. */
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { addSwitch, readSwitches, type GameSwitch } from "../../services/gameSwitches";
 import { SearchSheet } from "../shared/SearchSheet";
+import { TextPrompt } from "../shared/TextPrompt";
 import type { MakerRecord, RecordBase } from "./useMakerProject";
 
 const WHAT: Record<RecordBase, string> = { items: "an item", pokemon: "a Pokémon", trainers: "a trainer", moves: "a move" };
@@ -13,8 +15,8 @@ export function RecordSheet({ kind, records = [], onPick, onClose }: { kind: Rec
   );
 }
 
-export function Row({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
-  return <div className="event-maker-row"><span className="event-maker-label">{label}</span>{children}{hint && <small>{hint}</small>}</div>;
+export function Row({ label, optional, hint, children }: { label: string; optional?: boolean; hint?: string; children: ReactNode }) {
+  return <div className="event-maker-row"><span className="event-maker-label">{label}{optional && <em> optional</em>}</span>{children}{hint && <small>{hint}</small>}</div>;
 }
 
 export function Choice({ value, empty, onClick }: { value: string; empty: string; onClick: () => void }) {
@@ -60,5 +62,34 @@ export function Check({ label, hint, checked, onChange }: { label: string; hint?
       <span>{label}{hint && <small>{hint}</small>}</span>
       <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} />
     </label>
+  );
+}
+
+/** One of the game's switches, by name, or a new one named on the spot. */
+export function SwitchRow({ projectPath, label, hint, suggest, optional, value, onChange }: {
+  projectPath: string; label: string; hint?: string; /** A name for a new one. */ suggest: string; optional?: boolean; value: number; onChange: (id: number) => void;
+}) {
+  const [switches, setSwitches] = useState<GameSwitch[]>([]);
+  const [open, setOpen] = useState<"pick" | "new" | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  useEffect(() => {
+    let current = true;
+    readSwitches(projectPath).then((found) => { if (current) setSwitches(found); }, (cause) => { if (current) setProblem(String(cause)); });
+    return () => { current = false; };
+  }, [projectPath]);
+  const name = switches.find(({ id }) => id === value)?.name;
+  return (
+    <Row label={label} optional={optional} hint={problem ?? hint}>
+      <div className="event-maker-pair">
+        <Choice value={value ? name ?? `Switch ${value}` : ""} empty={optional ? "None" : "Choose a switch"} onClick={() => setOpen("pick")} />
+        {optional && value > 0 && <button type="button" aria-label="No switch" onClick={() => onChange(0)}>×</button>}
+      </div>
+      <button type="button" className="event-maker-add" onClick={() => setOpen("new")}>+ New switch</button>
+      {open === "pick" && <SearchSheet title="Choose a switch" items={switches} value={value} onPick={(id) => { onChange(id); setOpen(null); }} onClose={() => setOpen(null)} />}
+      {open === "new" && <TextPrompt title="New switch" label="What it means when it's on" value={suggest} action="Add switch" allowSame onClose={() => setOpen(null)} onSubmit={(text) => {
+        setOpen(null);
+        addSwitch(projectPath, text).then((id) => { setSwitches((now) => [...now, { id, name: text }]); setProblem(null); onChange(id); }, (cause) => setProblem(cause instanceof Error ? cause.message : String(cause)));
+      }} />}
+    </Row>
   );
 }

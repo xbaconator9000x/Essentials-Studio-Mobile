@@ -4,17 +4,19 @@ import { join } from "node:path";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Help } from "../src/components/Help/Help";
+import { GUIDES as FLOWS } from "../scripts/manual-guides.mjs";
+import { shotOf } from "../src/manual/shots";
 import { findPages, PAGES, readBlocks, SECTIONS, type Block, type Piece } from "../src/manual/pages";
 
 afterEach(cleanup);
 const COPY = "docs/MANUAL.md";
-const pieces = (block: Block): Piece[] => "items" in block ? block.items.flat() : block.pieces;
+const pieces = (block: Block): Piece[] => block.kind === "shot" ? [] : "items" in block ? block.items.flat() : block.pieces;
 const everything = PAGES.flatMap((page) => readBlocks(page.text).flatMap(pieces).map((piece) => ({ page: page.id, piece })));
 
 /** The same pages as one file, to read on GitHub. Run with UPDATE_MANUAL=1 after changing them. */
 function markdown(): string {
   const contents = SECTIONS.map(({ title, pages }) => `**${title}**\n\n${pages.map((page) => `- [${page.title}](#${page.id})`).join("\n")}`);
-  const pagesOf = SECTIONS.map(({ title, pages }) => `# ${title}\n\n${pages.map((page) => `<a id="${page.id}"></a>\n\n## ${page.title}\n\n${page.text.trim().replace(/^## /gm, "### ")}`).join("\n\n")}`);
+  const pagesOf = SECTIONS.map(({ title, pages }) => `# ${title}\n\n${pages.map((page) => `<a id="${page.id}"></a>\n\n## ${page.title}\n\n${page.text.trim().replace(/^## /gm, "### ").replace(/^!\[([^\]]+)\]\(([\w-]+)\)$/gm, (_, about, name) => `<img src="../src/manual/shots/${name}.webp" alt="${about}" width="300">\n\n*${about}. Taken in v${shotOf(name)?.version}.*`)}`).join("\n\n")}`);
   return `# Essentials Studio Mobile manual\n\nThis is the same manual that's in the app under Help, where it works offline. It's written for the phone layout.\n\n${contents.join("\n\n")}\n\n${pagesOf.join("\n\n")}\n`;
 }
 
@@ -35,6 +37,18 @@ describe("the manual", () => {
     expect(broken).toEqual([]);
   });
 
+  it("shows screenshots that were taken, and keeps no others", () => {
+    const shown = PAGES.flatMap((page) => readBlocks(page.text).flatMap((block) => block.kind === "shot" ? [block.name] : []));
+    expect(shown.filter((name) => !shotOf(name))).toEqual([]);
+    expect(readdirSync("src/manual/shots").filter((file) => file.endsWith(".webp")).map((file) => file.replace(".webp", "")).filter((name) => !shown.includes(name))).toEqual([]);
+  });
+
+  it("has every illustrated guide followed step by step by scripts/manual-shots.mjs", () => {
+    const shown = PAGES.filter((page) => readBlocks(page.text).some(({ kind }) => kind === "shot")).map(({ id }) => id);
+    expect(shown.filter((id) => !(id in FLOWS))).toEqual([]);
+    expect(Object.keys(FLOWS).filter((id) => !shown.includes(id))).toEqual([]);
+  });
+
   it("has a copy to read on GitHub that says the same", () => {
     if (process.env.UPDATE_MANUAL) writeFileSync(COPY, markdown());
     expect(existsSync(COPY) && readFileSync(COPY, "utf8") === markdown(), "Run UPDATE_MANUAL=1 npx vitest run tests/manual.test.tsx").toBe(true);
@@ -42,7 +56,7 @@ describe("the manual", () => {
 
   it("finds a page by what someone would type", () => {
     expect(findPages("door")[0].page.id).toBe("door");
-    expect(findPages("grass")[0].page.id).toMatch(/wild|words/);
+    expect(findPages("grass")[0].page.id).toMatch(/wild|words|new-route/);
     expect(findPages("wild pokémon")[0].page.id).toBe("wild");
     expect(findPages("zzz")).toEqual([]);
   });

@@ -6,7 +6,11 @@ import type { EventPage } from "../../types";
 export function duplicateEventPage(pages: EventPage[], index: number): EventPage[] {
   if (!Number.isInteger(index) || index < 0 || index >= pages.length) return pages;
   const result = [...pages];
-  result.splice(index + 1, 0, structuredClone(pages[index]));
+  const copy = structuredClone(pages[index]);
+  // Where each part came from in the file. Only one of the two can be the one that was there.
+  delete copy.source_index;
+  for (const command of copy.list) delete command.source_index;
+  result.splice(index + 1, 0, copy);
   return result;
 }
 

@@ -8,11 +8,12 @@ import { EntityListPanel } from "../shared/EntityListPanel";
 import { ChipListEditor } from "../shared/ChipListEditor";
 import { Field } from "../shared/form";
 import { RecordIdField } from "../shared/RecordIdField";
+import { idFromName, renameNew } from "../../../services/newRecord";
 
 const getId = (a: AbilityEntry) => a.id;
 
 export function AbilitiesPanel() {
-  const { projectPath } = usePbsEntityContext();
+  const { projectPath, isSaved } = usePbsEntityContext();
 
   const loadFn = useCallback(() => loadAbilities(projectPath), [projectPath]);
   const saveFn = useCallback((items: AbilityEntry[]) => saveAbilities(projectPath, items), [projectPath]);
@@ -21,7 +22,7 @@ export function AbilitiesPanel() {
     useEntityEditor("pbs-abilities", getId, loadFn, saveFn);
 
   const handleAdd = () => {
-    const id = `ABILITY_${Date.now()}`;
+    const id = idFromName("New Ability", items.map(getId));
     add({ id, name: "New Ability", description: "", flags: [] });
   };
 
@@ -57,7 +58,7 @@ export function AbilitiesPanel() {
             <Field label="Name">
               <input
                 value={selected.name}
-                onChange={(e) => update(selected.id, { name: e.target.value })}
+                onChange={(e) => update(selected.id, renameNew(selected, e.target.value, items.map(getId), isSaved("ability", selected.id)))}
                 style={inputStyle}
               />
             </Field>

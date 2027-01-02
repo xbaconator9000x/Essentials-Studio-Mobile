@@ -885,7 +885,7 @@ export function EventEditor({
               aria-label="Add event page"
               title="Add a new page"
             >
-              +
+              + Page
             </button>
             <button className="event-page-tab" type="button"
               onClick={handleDuplicateEventPage}

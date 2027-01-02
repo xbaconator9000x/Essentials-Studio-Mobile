@@ -355,8 +355,8 @@
   .pbs-table-head > .pbs-table-remove { margin-left: auto; }
   .pbs-density input { box-sizing: border-box; width: 78px !important; min-height: 40px; border-radius: 8px !important; font-size: 16px !important; }
   .pbs-mobile-category-picker { min-height: 40px !important; border-radius: 10px !important; font-size: 16px !important; }
-  .pbs-pokemon-tabs { gap: 2px; padding: 4px 6px 0 !important; }
-  .pbs-pokemon-tabs > button { flex: 1 1 auto !important; min-width: 0 !important; min-height: 44px !important; padding: 4px 2px !important; font-size: 14px !important; }
+  .pbs-entity-panels .pbs-pokemon-tabs { gap: 0; padding: 4px 4px 0 !important; }
+  .pbs-entity-panels .pbs-pokemon-tabs > button { flex: 1 0 auto !important; min-width: 0 !important; min-height: 44px !important; padding: 4px 3px !important; font-size: 13px !important; }
   .pbs-pokemon-sprite-header img { width: 56px !important; height: 56px !important; }
   /* The save bar already says so. */
   .pbs-entity-dirty-badge { display: none; }
@@ -372,3 +372,12 @@
 }
 /* A laptop window can be shorter than this, and the buttons are at the bottom. */
 @media (min-width: 901px) { .pbs-entity-editor { max-height: 88vh; } }
+
+/* What a type looks like in the game */
+.pbs-type-label { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; color: var(--color-subtext0); font-size: 13px; }
+.pbs-type-label img { width: 96px; image-rendering: pixelated; }
+.pbs-type-label label { display: flex; align-items: center; gap: 8px; }
+.pbs-type-label input[type="color"] { width: 52px !important; height: 40px !important; min-width: 52px; padding: 2px; border: 1px solid var(--color-surface1); border-radius: 10px; background: none; }
+.pbs-type-label + small, .pbs-type-label-error { color: var(--color-subtext0); font-size: 13px; line-height: 1.4; }
+.pbs-type-label-error { color: var(--color-red) !important; }
+.pbs-form-pictures summary { padding: 12px 0; color: var(--color-accent); font-size: 14px; font-weight: 600; cursor: pointer; }

@@ -19,6 +19,7 @@ These should work, but nobody has confirmed them. If you try one, [tell me how i
 
 ## Done
 
+- [x] Illustrated guides for everything the usual tutorials cover, and the tools that were missing for them (v0.7.0)
 - [x] Guides and a manual, and making characters from two others (v0.6.0)
 - [x] Importing big games, and ones without `Game.rxproj` (v0.5.1)
 - [x] To-do list for your game, and reporting problems from inside the app (v0.5.0)

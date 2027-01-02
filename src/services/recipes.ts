@@ -12,7 +12,7 @@ export type RecipeValues = Record<string, RecipeValue>;
 export interface RecipeField {
   key: string;
   label: string;
-  kind: "words" | "line" | "items" | "pokemon" | "trainers" | "moves" | "amount" | "options" | "switch" | "check";
+  kind: "words" | "line" | "items" | "pokemon" | "trainers" | "moves" | "amount" | "options" | "switch" | "check" | "who";
   first?: RecipeValue;
   most?: number;
   options?: readonly (readonly [string | number, string])[];
@@ -40,6 +40,9 @@ const words = (key: string, label: string, more: Partial<RecipeField> = {}): Rec
 const maybe = (key: string, label: string, more: Partial<RecipeField> = {}) => words(key, label, { optional: true, ...more });
 const amount = (key: string, label: string, first: number, most: number, more: Partial<RecipeField> = {}): RecipeField => ({ key, label, kind: "amount", first, most, ...more });
 const remember: RecipeField = { key: "letter", label: "Remember it with self switch", kind: "switch", first: "A" };
+/** 0 is the event itself, -1 the player, and anything else another event on the map. */
+const who: RecipeField = { key: "who", label: "Who", kind: "who", first: 0 };
+const character = (id: RecipeValue) => Number(id) === -1 ? "$game_player" : Number(id) > 0 ? `get_character(${Number(id)})` : "get_self";
 const isOn = (letter: RecipeValue) => [2, letter, 0];
 
 const bag = (old: boolean) => old ? { has: "$PokemonBag.pbHasItem?", take: "$PokemonBag.pbDeleteItem" } : { has: "$bag.has?", take: "$bag.remove" };
@@ -166,8 +169,13 @@ export const RECIPES: readonly Recipe[] = [
   },
   {
     id: "exclaim", name: "Surprise", about: "Shows an exclamation mark", group: "Scenes",
-    fields: [{ key: "who", label: "Who", kind: "options", first: "self", options: [["self", "This event"], ["player", "The player"]] }],
-    make: (v) => ({ commands: script(`pbExclaim(${v.who === "player" ? "$game_player" : "get_self"})`) }),
+    fields: [who],
+    make: (v) => ({ commands: script(`pbExclaim(${character(v.who)})`) }),
+  },
+  {
+    id: "notice", name: "Walk up to the player", about: "Notices them, then comes over to talk", group: "Scenes",
+    fields: [{ ...who, label: "Who walks over", kind: "who", hint: "They need a straight line to the player." }, maybe("words", "Says")],
+    make: (v) => ({ commands: [...script(`pbNoticePlayer(${character(v.who)})`), ...talk(v.words)] }),
   },
   {
     id: "cry", name: "Pokémon cry", about: "Plays a cry, with a message if you like", group: "Scenes",
@@ -176,7 +184,7 @@ export const RECIPES: readonly Recipe[] = [
   },
   {
     id: "walk", name: "Walk somewhere", about: "Moves someone and waits until they get there", group: "Scenes",
-    fields: [{ key: "who", label: "Who", kind: "options", first: 0, options: [[0, "This event"], [-1, "The player"]] },
+    fields: [who,
       { key: "way", label: "Direction", kind: "options", first: 1, options: [[1, "Down"], [2, "Left"], [3, "Right"], [4, "Up"]] },
       amount("steps", "Steps", 3, 50)],
     make: (v) => ({ commands: move(Number(v.who), Array.from({ length: Number(v.steps) }, () => step(Number(v.way)))) }),

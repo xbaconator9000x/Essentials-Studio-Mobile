@@ -11,7 +11,7 @@ import { MapPositionSheet } from "../EventEditor/MapPositionSheet";
 import { AssetSheet } from "../shared/AssetSheet";
 import { CharacterFrame } from "../shared/CharacterFrame";
 import { NewTrainerScreen } from "../Trainers/NewTrainerScreen";
-import { Amount, Check, Choice, Options, RecordSheet, Row, Words } from "./fields";
+import { Amount, Check, Choice, Options, RecordSheet, Row, SwitchRow, Words } from "./fields";
 import { useMakerProject, type RecordBase } from "./useMakerProject";
 import "./EventMaker.css";
 
@@ -39,6 +39,9 @@ const KINDS: readonly (readonly [MakerKind, string, string])[] = [
   ["shop", "Shop", "Sells what you choose"],
   ["pokemon", "Wild Pokémon", "Stands there until battled"],
   ["gift", "Gift Pokémon", "Someone offers a Pokémon"],
+  ["starter", "Starter Pokémon", "One of the first to choose from"],
+  ["leader", "Gym leader", "Battles, then gives a badge"],
+  ["guard", "Blocks the way", "Moves once something has happened"],
   ["pc", "Storage PC", "Pokémon and item storage"],
   ["berry", "Berry patch", "Soil to plant berries in"],
   ["tree", "Small tree", "Cleared with Cut"],
@@ -60,6 +63,9 @@ function firstPlan(kind: MakerKind, project: MakerProject): MakerPlan {
     case "nurse": return { kind, ...someone, sprite: picture("nurse") || someone.sprite };
     case "pokemon": return { kind, sprite: "", facing: 2, species: "", level: 20, text: "" };
     case "gift": return { kind, ...someone, species: "", level: 5, text: "", after: "" };
+    case "starter": return { kind, sprite: picture("ball"), species: "", level: 5, text: "", taken: 0, after: "Better leave the others here." };
+    case "leader": return { kind, ...someone, trainer: "", before: "", won: "", badge: 1, badgeName: "", item: "", beaten: 0, after: "" };
+    case "guard": return { kind, ...someone, text: "", needs: "switch", until: 0, badges: 1, thanks: "You can go through." };
     case "tree": case "rock": case "boulder": return { kind, sprite: picture(kind) };
     default: return { kind };
   }
@@ -93,9 +99,12 @@ export function EventMaker({ projectPath, mapInfos, at, onMake, onBlank, onClose
     setWayBack(true);
     setBack(null);
   };
-  const base = plan?.kind === "trainer" ? "trainers" : plan?.kind === "pokemon" || plan?.kind === "gift" ? "pokemon"
-    : plan?.kind === "item" || plan?.kind === "shop" || plan?.kind === "person" ? "items" : null;
-  useEffect(() => { if (base) need(base); }, [base, need]);
+  const kindNow = plan?.kind;
+  useEffect(() => {
+    if (kindNow === "trainer" || kindNow === "leader") need("trainers");
+    if (kindNow === "pokemon" || kindNow === "gift" || kindNow === "starter") need("pokemon");
+    if (kindNow === "item" || kindNow === "shop" || kindNow === "person" || kindNow === "leader") need("items");
+  }, [kindNow, need]);
 
   // The way out goes just below where a door leads, or where stairs lead. A map too short for that needs a choice.
   const travels = plan?.kind === "door" || plan?.kind === "stairs";
@@ -137,9 +146,10 @@ export function EventMaker({ projectPath, mapInfos, at, onMake, onBlank, onClose
     if (plan.kind === "shop") { if (!plan.items.includes(id)) change({ items: [...plan.items, id] }); }
     else if (kind === "items") change({ item: id });
     else if (kind === "trainers") {
-      change({ trainer: id, sprite: trainerCharacter(project.characters, trainerType(id)) || (plan.kind === "trainer" ? plan.sprite : "") });
+      change({ trainer: id, sprite: trainerCharacter(project.characters, trainerType(id)) || (plan.kind === "trainer" || plan.kind === "leader" ? plan.sprite : "") });
     } else if (plan.kind === "pokemon") change({ species: id, sprite: speciesCharacter(project.characters, id) || plan.sprite, text: plan.text || `${nameOf(id)}!` });
-    else change({ species: id, ...(plan.kind === "gift" && !plan.text ? { text: `Would you like this ${nameOf(id)}?` } : {}) });
+    else change({ species: id, ...(plan.kind === "gift" && !plan.text ? { text: `Would you like this ${nameOf(id)}?` }
+      : plan.kind === "starter" && !plan.text ? { text: `Do you want to choose ${nameOf(id)}?` } : {}) });
   };
 
   const place = (where: Place) => `${mapInfos[where.mapId]?.name ?? `Map ${where.mapId}`}, tile ${where.x}, ${where.y}`;
@@ -180,13 +190,13 @@ export function EventMaker({ projectPath, mapInfos, at, onMake, onBlank, onClose
                   </button>
                 </Row>
               )}
-              {plan.kind === "trainer" && (
-                <Row label="Trainer" >
+              {(plan.kind === "trainer" || plan.kind === "leader") && (
+                <Row label={plan.kind === "leader" ? "Leader" : "Trainer"}>
                   <Choice value={plan.trainer && nameOf(plan.trainer)} empty="Choose a trainer" onClick={() => setPicking("trainers")} />
                   <button type="button" className="event-maker-add" onClick={() => setNewTrainer(true)}>+ New trainer</button>
                 </Row>
               )}
-              {(plan.kind === "pokemon" || plan.kind === "gift") && (
+              {(plan.kind === "pokemon" || plan.kind === "gift" || plan.kind === "starter") && (
                 <Row label="Pokémon">
                   <div className="event-maker-pair">
                     <Choice value={plan.species && nameOf(plan.species)} empty="Choose a Pokémon" onClick={() => setPicking("pokemon")} />
@@ -224,6 +234,49 @@ export function EventMaker({ projectPath, mapInfos, at, onMake, onBlank, onClose
                   </Row>
                   <Words label="Before the battle" value={plan.before} onChange={(before) => change({ before })} />
                   <Words label="After losing" value={plan.after} optional onChange={(after) => change({ after })} />
+                </>
+              )}
+              {plan.kind === "starter" && (
+                <>
+                  <Words label="Asks" value={plan.text} onChange={(text) => change({ text })} />
+                  <SwitchRow projectPath={projectPath} label="Switch they all share" suggest="Chose a starter" value={plan.taken} onChange={(taken) => change({ taken })}
+                    hint="It turns on when one is taken. Use the same switch for each starter, so the player only gets one." />
+                  <Words label="Once another is taken" value={plan.after} onChange={(after) => change({ after })} />
+                </>
+              )}
+              {plan.kind === "leader" && (
+                <>
+                  <Words label="Before the battle" value={plan.before} onChange={(before) => change({ before })} />
+                  <Words label="After losing" optional value={plan.won} onChange={(won) => change({ won })} />
+                  <Row label="Badge" hint="The number is its place on the trainer card.">
+                    <div className="event-maker-pair">
+                      <input type="text" aria-label="Badge name" placeholder="Boulder Badge" value={plan.badgeName} onChange={(event) => change({ badgeName: event.target.value })} />
+                      <Amount label="Badge number" value={plan.badge} most={16} onChange={(badge) => change({ badge })} />
+                    </div>
+                  </Row>
+                  <Row label="Gives as well">
+                    <div className="event-maker-pair">
+                      <Choice value={plan.item && nameOf(plan.item)} empty="Nothing" onClick={() => setPicking("items")} />
+                      {plan.item && <button type="button" aria-label="Give nothing" onClick={() => change({ item: "" })}>×</button>}
+                    </div>
+                  </Row>
+                  <SwitchRow projectPath={projectPath} label="Switch to turn on" suggest={plan.badgeName.trim() ? `Has the ${plan.badgeName.trim()}` : "Beat the gym"} optional value={plan.beaten} onChange={(beaten) => change({ beaten })}
+                    hint="Anything else that waits for this battle can use it." />
+                  <Words label="Says afterwards" optional value={plan.after} onChange={(after) => change({ after })} />
+                </>
+              )}
+              {plan.kind === "guard" && (
+                <>
+                  <Words label="Says" value={plan.text} onChange={(text) => change({ text })} />
+                  <Row label="Lets the player past">
+                    <Options<"switch" | "badges"> label="Lets the player past" value={plan.needs} onChange={(needs) => change({ needs })} options={[["switch", "Once a switch is on"], ["badges", "With enough badges"]]} />
+                  </Row>
+                  {plan.needs === "switch"
+                    ? <SwitchRow projectPath={projectPath} label="Switch" suggest="" value={plan.until} onChange={(until) => change({ until })} hint="They are gone as soon as it is on." />
+                    : <>
+                      <Row label="Badges needed"><Amount label="Badges needed" value={plan.badges} most={16} onChange={(badges) => change({ badges })} /></Row>
+                      <Words label="Says as they go" optional value={plan.thanks} onChange={(thanks) => change({ thanks })} />
+                    </>}
                 </>
               )}
               {(plan.kind === "sign" || plan.kind === "pokemon") && (

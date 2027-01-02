@@ -114,6 +114,10 @@ export function DatabaseEditor({ projectPath, mapInfos, initialCommonEvent, onCl
           const target = event.target as HTMLElement;
           if (recordsOpen && target.closest(".db-list-item") && !target.closest("button")) setRecordsOpen(false);
         }}
+        onClick={(event) => {
+          // A new one opens, rather than waiting at the end of the list.
+          if (recordsOpen && (event.target as HTMLElement).closest(".db-list-add")) setRecordsOpen(false);
+        }}
         onKeyDownCapture={(event) => {
           if (recordsOpen && (event.key === "Enter" || event.key === " ") &&
               (event.target as HTMLElement).closest(".db-list-item")) setRecordsOpen(false);

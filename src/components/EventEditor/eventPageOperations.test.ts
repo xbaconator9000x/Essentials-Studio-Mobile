@@ -10,6 +10,13 @@ const page = (name: string) => ({
 }) as unknown as EventPage;
 
 describe("RMXP event page priority operations", () => {
+  it("gives a copy no claim to the page it was made from, or the event could not be saved", () => {
+    const loaded = { ...page("A"), source_index: 0, list: page("A").list.map((command, source_index) => ({ ...command, source_index })) };
+    const [first, copy] = duplicateEventPage([loaded], 0);
+    expect(first).toBe(loaded);
+    expect([copy, ...copy.list].some((one) => "source_index" in one)).toBe(false);
+  });
+
   it("duplicates a full page immediately after the original without sharing nested state", () => {
     const original = [page("A"), page("B")];
     const result = duplicateEventPage(original, 0);

@@ -103,6 +103,7 @@ fn run(command: &str, mut args: Value) -> Result<Value, String> {
         list_assets(project_path);
         take_import_leftovers();
         rename_asset(project_path, path, name);
+        rename_game(project_path, title);
         read_battle_animations(project_path);
         read_todo_list(project_path);
         write_todo_list(project_path, text);

@@ -10,6 +10,7 @@ import { ChipListEditor } from "../shared/ChipListEditor";
 import { ProjectGraphic } from "../../shared/ProjectGraphic";
 import { CheckField, Field, IdInput, OptionSelect, Row2, inp } from "../shared/form";
 import { RecordIdField } from "../shared/RecordIdField";
+import { idFromName, renameNew } from "../../../services/newRecord";
 
 const getId = (it: ItemEntry) => it.id;
 
@@ -19,7 +20,7 @@ function ItemIcon({ projectPath, id }: { projectPath: string; id: string }) {
 }
 
 export function ItemsPanel() {
-  const { projectPath, pbsIndex } = usePbsEntityContext();
+  const { projectPath, pbsIndex, isSaved } = usePbsEntityContext();
   const moveNames = pbsIndex.get("moves.txt") ?? [];
 
   const loadFn = useCallback(() => loadItems(projectPath), [projectPath]);
@@ -32,7 +33,7 @@ export function ItemsPanel() {
 
   const handleAdd = () => {
     add({
-      id: `ITEM_${Date.now()}`, name: "New Item", namePlural: "New Items",
+      id: idFromName("New Item", items.map(getId)), name: "New Item", namePlural: "New Items",
       pocket: pockets[0][0], price: 0, description: "", flags: [],
     });
   };
@@ -68,7 +69,7 @@ export function ItemsPanel() {
             <Row2>
               <RecordIdField kind="item" id={selected.id} taken={items.map(getId)} onChange={(id) => update(selected.id, { id })} />
               <Field label="Name">
-                <input value={selected.name} onChange={(e) => update(selected.id, { name: e.target.value })} style={inp} />
+                <input value={selected.name} onChange={(e) => update(selected.id, renameNew(selected, e.target.value, items.map(getId), isSaved("item", selected.id)))} style={inp} />
               </Field>
             </Row2>
 
@@ -123,7 +124,7 @@ export function ItemsPanel() {
             </Field>
 
             <Field label="Flags">
-              <ChipListEditor values={selected.flags} onChange={(v) => update(selected.id, { flags: v })} placeholder="e.g. ImportantItem, KeyItem…" />
+              <ChipListEditor options={[...new Set(items.flatMap((item) => item.flags))].sort()} values={selected.flags} onChange={(v) => update(selected.id, { flags: v })} placeholder="Add a flag…" />
             </Field>
           </div>
         )}

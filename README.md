@@ -21,7 +21,7 @@ RPG Maker XP only runs on Windows, so if you're away from your PC you can't real
 |---|---|---|---|
 | ![Home screen on a phone](docs/phone_home.png) | ![A map on a phone](docs/phone_map.png) | ![Drawing a sprite on a phone](docs/phone_sprite_workshop.png) | ![Making a new Pokémon on a phone](docs/phone_new_pokemon.png) |
 
-If you're not sure where to start, there's a [manual with step by step guides](docs/MANUAL.md). It's in the app too, under Help.
+If you're not sure where to start, there's a [manual with 34 step by step guides](docs/MANUAL.md), with screenshots. It's in the app too, under Help.
 
 ## Get it
 

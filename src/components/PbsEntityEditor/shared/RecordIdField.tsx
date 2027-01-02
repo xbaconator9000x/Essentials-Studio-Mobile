@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { KIND_BASE } from "../../../services/pbsReferences";
 import type { RecordKind } from "../../../services/pbsReferences";
 import { usePbsEntityContext } from "../PbsEntityContext";
 import { Field, inp } from "./form";
@@ -15,9 +14,8 @@ export function RecordIdField({ kind, id, taken, onChange }: {
   taken: readonly string[];
   onChange: (id: string) => void;
 }) {
-  const { pbsIndex, onRename } = usePbsEntityContext();
-  const saved = pbsIndex.get(`${KIND_BASE[kind]}.txt`)?.includes(id) ?? false;
-  if (saved) {
+  const { isSaved, onRename } = usePbsEntityContext();
+  if (isSaved(kind, id)) {
     return (
       <Field label="Internal ID">
         <span className="pbs-record-id">

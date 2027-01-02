@@ -46,6 +46,37 @@ describe("ready-made events play the way they should", () => {
     expect(world.notes).toEqual([]);
   });
 
+  const shared = (kind: "one" | "two") => makeEvent({ kind: "starter", sprite: "Object ball", species: kind === "one" ? "BULBASAUR" : "SQUIRTLE", level: 5, text: `Take ${kind}?`, taken: 7, after: "Leave the rest." }, project);
+  it("lets the player have one starter and no more", async () => {
+    const { world, talk } = await play([field(1, [placed(shared("one"), 1, 3, 2), placed(shared("two"), 2, 4, 3)])], 3, 3, 8);
+    world.act(); expect((await talk())[0]).toBe("Take one?");
+    world.player.turn(6); world.act();
+    expect(await talk()).toEqual(["Leave the rest."]);
+    world.player.turn(8); world.act();
+    expect(await talk()).toEqual([]);
+    expect(world.notes).toEqual([]);
+  });
+
+  it("has a gym leader battle once, then let the one in the way go", async () => {
+    const leader = makeEvent({ kind: "leader", ...person, trainer: "LEADER_Brock,Brock", before: "Ready?", won: "Well done.", badge: 1, badgeName: "Boulder Badge", item: "TM39", beaten: 9, after: "Go on, then." }, project);
+    const guard = makeEvent({ kind: "guard", ...person, text: "Beat the gym first.", needs: "switch", until: 9, badges: 1, thanks: "" }, project);
+    const { world, talk } = await play([field(1, [placed(leader, 1, 3, 2), placed(guard, 2, 4, 3)])], 3, 3, 6);
+    world.act(); expect(await talk()).toEqual(["Beat the gym first."]);
+    world.player.turn(8); world.act();
+    const heard = (await talk()).join("|");
+    expect(heard).toContain("Ready?"); expect(heard).toContain("Well done."); expect(heard).toContain("Boulder Badge");
+    world.act(); expect(await talk()).toEqual(["Go on, then."]);
+    world.player.turn(6); world.act(); expect(await talk()).toEqual([]);
+    expect(JSON.stringify(leader.pages[0].list)).toContain("$player.badges[0] = true");
+  });
+
+  it("asks for what those need", () => {
+    const starter = { kind: "starter", sprite: "", species: "BULBASAUR", level: 5, text: "?", taken: 0, after: "" } as const;
+    expect(whyNot(starter)).toMatch(/switch/); expect(whyNot({ ...starter, taken: 3 })).toBeNull();
+    const guard = { kind: "guard", ...person, text: "No.", needs: "badges", until: 0, badges: 2, thanks: "" } as const;
+    expect(whyNot(guard)).toBeNull(); expect(whyNot({ ...guard, needs: "switch" })).toMatch(/switch/);
+  });
+
   it("has trainers see the player, battle once and remember it", async () => {
     const event = makeEvent({ kind: "trainer", sprite: "trainer_CAMPER", facing: 2, trainer: 'CAMPER,Li "Ace" Am,1', sight: 4, before: "Hey!", after: "You're good." }, project);
     expect(event.name).toBe("Trainer(4)");

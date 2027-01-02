@@ -3,6 +3,7 @@ import type { EventCommand } from "../../../types";
 import { getCommandDef, summarizeCommand } from "../../../services/eventCommands";
 import { CommandParamEditor, hasParamEditor } from "../CommandParamEditor";
 import { ScriptInserts } from "../CommandParamEditor/editors/script";
+import { TextInserts } from "./TextInserts";
 import type { PbsIndex } from "../../../services/pbsIndex";
 import { getTextLines } from "../../../services/eventTextLines";
 import { getCommandIcon, type VisualBlock } from "./commandHelpers";
@@ -378,6 +379,7 @@ export function MultiLineBlock({
             }}
             onChange={e => { setDraftLineCount(e.currentTarget.value.split("\n").length); onDraftChange(); }}
           />
+          {block.cmd.code === 101 && <TextInserts onInsert={insertText} />}
           {block.cmd.code === 355 && <ScriptInserts pbsIndex={pbsIndex} onInsert={insertText} />}
         </div>
       </div>

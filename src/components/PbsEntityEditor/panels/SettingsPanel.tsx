@@ -250,7 +250,8 @@ export function SettingsPanel() {
       </div>
       {error && <div role="alert" style={{ color: "var(--color-red)", fontSize: 12, marginBottom: 12 }}>{error}</div>}
 
-      <Section title="Starting Position">
+      <Section title="Where the player wakes up after losing">
+        <p style={{ margin: "0 0 10px", fontSize: 13, lineHeight: 1.4, color: "var(--color-subtext0)" }}>Used until they heal at a Pokémon Center. Where a new game starts is in Database, under System.</p>
         <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
           <Field label="Map">
             <div style={{ display: "flex", gap: 6, alignItems: "center" }}>

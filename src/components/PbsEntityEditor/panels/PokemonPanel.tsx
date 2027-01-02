@@ -36,7 +36,7 @@ const getId = (p: PokemonEntry) => p.id;
 type PokemonTab = "base" | "pictures" | "stats" | "moves" | "evolutions" | "forms" | "metrics";
 
 export function PokemonPanel() {
-  const { projectPath, pbsIndex, onNewPokemon } = usePbsEntityContext();
+  const { projectPath, pbsIndex, isSaved, onNewPokemon } = usePbsEntityContext();
   const moveNames = pbsIndex.get("moves.txt") ?? [];
   const typeNames = pbsIndex.get("types.txt") ?? [];
   const abilityNames = pbsIndex.get("abilities.txt") ?? [];
@@ -59,7 +59,7 @@ export function PokemonPanel() {
     { id: "stats", label: "Stats" },
     { id: "moves", label: "Moves" },
     { id: "evolutions", label: phone ? "Evolve" : "Evolutions" },
-    { id: "forms", label: `Forms${selected?.forms?.length ? ` (${selected.forms.length})` : ""}` },
+    { id: "forms", label: "Forms" },
     { id: "metrics", label: "Metrics" },
   ];
 
@@ -289,6 +289,7 @@ export function PokemonPanel() {
               {tab === "forms" && (
                 <FormsTab
                   key={selected.id}
+                  projectPath={projectPath} base={selected} saved={isSaved("species", selected.id)}
                   forms={selected.forms ?? []}
                   typeNames={typeNames}
                   abilityNames={abilityNames}

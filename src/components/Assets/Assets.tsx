@@ -1,6 +1,6 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useBackToClose } from "../../hooks/useBackToClose";
-import { assetFolders, cleanName, deleteAsset, isSound, listAssets, PICTURE_FILES, SOUND_FILES, toBase64, writeAsset, type Asset } from "../../services/assets";
+import { assetFolders, cleanName, deleteAsset, FONT_FILES, isFont, isSound, listAssets, PICTURE_FILES, SOUND_FILES, toBase64, writeAsset, type Asset } from "../../services/assets";
 import { confirmEditor } from "../../services/editorDialog";
 import { formatBytes } from "../../services/formatBytes";
 import { previewAudio, stopAudio } from "../../services/tauriApi";
@@ -74,7 +74,8 @@ export function Assets({ projectPath, onDrawn, onClose }: { projectPath: string;
     setNote(null);
     previewAudio(projectPath, base.toLowerCase(), stemOf(name), 0.8).catch((cause) => setNote({ text: cause instanceof Error ? cause.message : String(cause), bad: true }));
   };
-  const accept = folder?.startsWith("Audio") ? SOUND_FILES : PICTURE_FILES;
+  const acceptFor = (path: string) => path.startsWith("Audio") ? SOUND_FILES : path.startsWith("Fonts") ? FONT_FILES : PICTURE_FILES;
+  const accept = acceptFor(folder ?? "");
 
   return (
     <div className="assets" role="dialog" aria-modal="true" aria-label="Art and sound">
@@ -88,9 +89,9 @@ export function Assets({ projectPath, onDrawn, onClose }: { projectPath: string;
         <input type="search" aria-label="Search files" placeholder={folder ? "Search here" : "Search every picture and sound"} value={query} onChange={(event) => { setQuery(event.target.value); setLimit(STEP); }} />
         {(busy || note) && <p className={`assets-note${note?.bad && !busy ? " is-problem" : ""}`} role={note?.bad ? "alert" : "status"}>{busy ?? note!.text}</p>}
         {!assets && !note && <p className="assets-status" role="status">Looking…</p>}
-        {assets && !folder && !search && (["Graphics", "Audio"] as const).map((base) => (
+        {assets && !folder && !search && (["Graphics", "Audio", "Fonts"] as const).map((base) => (
           <section key={base}>
-            <h3>{base === "Audio" ? "Sound" : "Art"}</h3>
+            <h3>{base === "Audio" ? "Sound" : base === "Fonts" ? "Text" : "Art"}</h3>
             <div className="assets-folders">
               {folders.filter(({ path }) => path.startsWith(base)).map(({ path, name, count }) => (
                 <button key={path} type="button" onClick={() => { setFolder(path); setNote(null); setLimit(STEP); }}><strong>{name}</strong><span>{count.toLocaleString()}</span></button>
@@ -106,6 +107,7 @@ export function Assets({ projectPath, onDrawn, onClose }: { projectPath: string;
                 <button key={asset.path} type="button" onClick={() => setOpen(asset)}>
                   <span className="assets-thumb">{isSound(asset.path)
                     ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12M9 18a3 3 0 1 1-3-3 3 3 0 0 1 3 3zM19 16a3 3 0 1 1-3-3 3 3 0 0 1 3 3z" /></svg>
+                    : isFont(asset.path) ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19l7-14 7 14M8 14h8" /></svg>
                     : <ProjectGraphic key={version} projectPath={projectPath} path={asset.path.replace("Graphics/", "")} style={{ width: "100%", height: "100%" }} />}</span>
                   <span className="assets-name">{stemOf(nameOf(asset.path))}</span>
                 </button>
@@ -119,11 +121,11 @@ export function Assets({ projectPath, onDrawn, onClose }: { projectPath: string;
       {open && (
         <BottomSheet title={nameOf(open.path)} onClose={() => { setOpen(null); void stopAudio().catch(() => {}); }}>
           {isSound(open.path) ? <button type="button" className="assets-play" onClick={() => play(open.path)}>▶ Play</button>
-            : <div className="assets-preview"><ProjectGraphic key={version} projectPath={projectPath} path={open.path.replace("Graphics/", "")} /></div>}
+            : isFont(open.path) ? null : <div className="assets-preview"><ProjectGraphic key={version} projectPath={projectPath} path={open.path.replace("Graphics/", "")} /></div>}
           <p className="assets-about">{open.path} · {formatBytes(open.size)}</p>
-          {!isSound(open.path) && <button type="button" className="assets-play" onClick={() => { setDrawing(open.path.replace("Graphics/", "")); setOpen(null); setNote(null); }}>Draw on it</button>}
+          {!isSound(open.path) && !isFont(open.path) && <button type="button" className="assets-play" onClick={() => { setDrawing(open.path.replace("Graphics/", "")); setOpen(null); setNote(null); }}>Draw on it</button>}
           <div className="assets-actions">
-            <label>Replace<input type="file" accept={isSound(open.path) ? SOUND_FILES : PICTURE_FILES} aria-label="Replace with" onChange={(event) => { const file = event.target.files?.[0]; if (file) void put([file], open); }} /></label>
+            <label>Replace<input type="file" accept={acceptFor(open.path)} aria-label="Replace with" onChange={(event) => { const file = event.target.files?.[0]; if (file) void put([file], open); }} /></label>
             <button type="button" className="is-danger" onClick={() => void remove(open)}>Delete</button>
           </div>
         </BottomSheet>

@@ -14,7 +14,9 @@ import { TypeChip } from "../shared/TypeChip";
 import { ChipListEditor } from "../shared/ChipListEditor";
 import { CheckField, Field, Row2, inp } from "../shared/form";
 import { EntityListPanel } from "../shared/EntityListPanel";
+import { TypeLabel } from "./TypeLabel";
 import { RecordIdField } from "../shared/RecordIdField";
+import { idFromName, renameNew } from "../../../services/newRecord";
 
 const getId = (t: TypeEntry) => t.id;
 
@@ -120,7 +122,7 @@ function EffectivenessMatrix({ types }: { types: TypeEntry[] }) {
 }
 
 export function TypesPanel() {
-  const { projectPath } = usePbsEntityContext();
+  const { projectPath, isSaved } = usePbsEntityContext();
 
   const loadFn = useCallback(() => loadTypes(projectPath), [projectPath]);
   const saveFn = useCallback((items: TypeEntry[]) => saveTypes(projectPath, items), [projectPath]);
@@ -130,8 +132,8 @@ export function TypesPanel() {
 
   const handleAdd = () => {
     add({
-      id: `NEWTYPE_${Date.now()}`, name: "New Type",
-      iconPosition: 0, isSpecial: false,
+      id: idFromName("New Type", items.map(getId)), name: "New Type",
+      iconPosition: Math.max(-1, ...items.map((type) => type.iconPosition ?? 0)) + 1, isSpecial: false,
       weaknesses: [], resistances: [], immunities: [],
       color: "#888888",
     });
@@ -168,7 +170,7 @@ export function TypesPanel() {
             <Row2>
               <RecordIdField kind="type" id={selected.id} taken={items.map(getId)} onChange={(id) => update(selected.id, { id })} />
               <Field label="Name">
-                <input value={selected.name} onChange={(e) => update(selected.id, { name: e.target.value })} style={inp} />
+                <input value={selected.name} onChange={(e) => update(selected.id, renameNew(selected, e.target.value, items.map(getId), isSaved("type", selected.id)))} style={inp} />
               </Field>
             </Row2>
 
@@ -186,6 +188,9 @@ export function TypesPanel() {
                 <CheckField label="Special (Gen 3 style games only)" checked={selected.isSpecial} onChange={(v) => update(selected.id, { isSpecial: v })} />
               </div>
             </div>
+
+            <TypeLabel key={selected.id} projectPath={projectPath} name={selected.name} position={selected.iconPosition ?? 0}
+              like={items.find(({ id }) => id === "NORMAL")?.iconPosition ?? 0} onMade={(iconPosition) => update(selected.id, { iconPosition })} />
 
             <Field label="Flags">
               <ChipListEditor values={selected.flags ?? []} onChange={(v) => update(selected.id, { flags: v.length ? v : undefined })} placeholder="e.g. AffectedByMagicRoom…" />

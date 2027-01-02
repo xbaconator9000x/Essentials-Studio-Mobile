@@ -1,11 +1,16 @@
 import { useState } from "react";
-import type { PokemonForm } from "../../../../types/pbsEntityTypes";
+import type { PokemonEntry, PokemonForm } from "../../../../types/pbsEntityTypes";
+import { PicturesTab } from "./PokemonPictures";
 import { ChipListEditor } from "../../shared/ChipListEditor";
 import { Field, IdInput, evInp, inp } from "../../shared/form";
 
 export function FormsTab({
-  forms, typeNames, abilityNames, itemNames, onChange,
+  projectPath, base, saved, forms, typeNames, abilityNames, itemNames, onChange,
 }: {
+  projectPath: string;
+  base: PokemonEntry;
+  /** Whether the Pokémon is in the files yet, so that its forms can have pictures. */
+  saved: boolean;
   forms: PokemonForm[];
   typeNames: string[];
   abilityNames: string[];
@@ -22,8 +27,12 @@ export function FormsTab({
     onChange(next);
   };
 
-  const addForm = () => {
-    const next = [...forms, { formNumber: Math.max(0, ...forms.map((f) => f.formNumber)) + 1, formName: "New form" }];
+  const addForm = (mega: boolean) => {
+    const formNumber = Math.max(0, ...forms.map((f) => f.formNumber)) + 1;
+    const next: PokemonForm[] = [...forms, mega
+      // The hidden ability is given too, or a Pokémon that has its own would keep it.
+      ? { formNumber, formName: `Mega ${base.name}`, type1: base.type1, type2: base.type2, baseStats: { ...base.baseStats }, abilities: base.abilities.slice(0, 1), hiddenAbility: base.abilities[0] }
+      : { formNumber, formName: "New form" }];
     onChange(next);
     setSelectedIdx(next.length - 1);
   };
@@ -33,8 +42,6 @@ export function FormsTab({
     onChange(next);
     setSelectedIdx(next.length > 0 ? Math.min(idx, next.length - 1) : null);
   };
-
-  
 
   return (
     <div className="pbs-forms" style={{ display: "flex", gap: 12, minHeight: 300 }}>
@@ -59,7 +66,8 @@ export function FormsTab({
           ))}
         </div>
         <div style={{ padding: "4px 6px", borderTop: "1px solid var(--color-surface0)" }}>
-          <button className="pbs-add-button" onClick={addForm} style={{ width: "100%", padding: "3px 0", fontSize: 10, background: "var(--color-blue)", color: "#fff", border: "none", borderRadius: 3, cursor: "pointer" }}>+ Add Form</button>
+          <button className="pbs-add-button" onClick={() => addForm(false)} style={{ width: "100%", padding: "3px 0", fontSize: 10, background: "var(--color-blue)", color: "#fff", border: "none", borderRadius: 3, cursor: "pointer" }}>+ Add Form</button>
+          <button className="pbs-add-button" onClick={() => addForm(true)} style={{ marginTop: 4, width: "100%", padding: "3px 0", fontSize: 10, background: "var(--color-blue)", color: "#fff", border: "none", borderRadius: 3, cursor: "pointer" }}>+ Mega Evolution</button>
         </div>
       </div>
 
@@ -95,7 +103,7 @@ export function FormsTab({
                   <Field key={k} label={k.toUpperCase()}>
                     <input type="number" min={1} max={255}
                       value={selected.baseStats?.[k] ?? ""}
-                      onChange={(e) => updateForm({ baseStats: { ...(selected.baseStats ?? { hp:45, atk:45, def:45, spa:45, spd:45, spe:45 }), [k]: parseInt(e.target.value,10)||1 } })}
+                      onChange={(e) => updateForm({ baseStats: { ...(selected.baseStats ?? base.baseStats), [k]: parseInt(e.target.value,10)||1 } })}
                       style={{ ...evInp, width: 52 }}
                     />
                   </Field>
@@ -106,7 +114,7 @@ export function FormsTab({
               </div>
             </div>
           ) : (
-            <button onClick={() => updateForm({ baseStats: { hp:45, atk:45, def:45, spa:45, spd:45, spe:45 } })}
+            <button onClick={() => updateForm({ baseStats: { ...base.baseStats } })}
               style={{ alignSelf: "flex-start", fontSize: 10, padding: "3px 10px", background: "none", border: "1px dashed var(--color-surface0)", borderRadius: 3, cursor: "pointer", color: "var(--color-overlay0)" }}>
               + Override Base Stats
             </button>
@@ -127,11 +135,17 @@ export function FormsTab({
           <Field label="Pokédex Entry">
             <textarea value={selected.pokedex ?? ""} onChange={(e) => updateForm({ pokedex: e.target.value || undefined })} rows={2} style={{ ...inp, resize: "vertical", fontFamily: "inherit", fontSize: 11 }} />
           </Field>
+          {saved && (
+            <details className="pbs-form-pictures">
+              <summary>Its pictures</summary>
+              <PicturesTab key={selected.formNumber} projectPath={projectPath} id={`${base.id}_${selected.formNumber}`} onSaved={() => {}} />
+            </details>
+          )}
         </div>
       )}
 
       {!selected && forms.length === 0 && (
-        <div style={{ color: "var(--color-overlay0)", fontSize: 12, alignSelf: "center" }}>No forms. Click "+ Add Form" to add one.</div>
+        <div style={{ color: "var(--color-overlay0)", fontSize: 12, alignSelf: "center" }}>A form is another version of this Pokémon. Whatever you leave empty stays the same as the original.</div>
       )}
     </div>
   );
