@@ -38,11 +38,13 @@ const settled = ({ installing }: ServiceWorkerRegistration) => new Promise<void>
   if (!installing) { resolve(); return; }
   installing.addEventListener("statechange", () => { if (installing.state !== "installing") resolve(); });
 });
-/** The first copy ever has nothing to take over from, so it is not an update. */
-const webReady = () => Boolean(registration?.waiting && navigator.serviceWorker.controller);
+/** The first copy ever has nothing to take over from, so it is not an update. It can still be seen waiting for a moment as it starts. */
+let first: ServiceWorker | null = null;
+const webReady = () => Boolean(registration?.waiting && registration.waiting !== first && navigator.serviceWorker.controller);
 
 export async function startWebUpdates(): Promise<void> {
   registration = await navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`);
+  if (!registration.active) first = registration.installing ?? registration.waiting;
   const look = async () => { await settled(registration!); if (webReady()) set({ stage: "ready" }); };
   registration.addEventListener("updatefound", () => void look());
   await look();
