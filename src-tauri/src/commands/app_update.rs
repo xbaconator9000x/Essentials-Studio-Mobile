@@ -25,9 +25,12 @@ fn is_report(url: &str) -> bool {
     })
 }
 
+/// The guide as a PDF, for someone who would rather read it somewhere else.
+const GUIDE: &str = "https://github.com/xbaconator9000x/Essentials-Studio-Mobile/raw/main/docs/Essentials-Studio-Mobile-Guide.pdf";
+
 #[tauri::command]
 pub async fn open_report_form(url: String) -> Result<(), String> {
-    if !is_report(&url) { return Err("That is not this app's report form".into()); }
+    if !is_report(&url) && url != GUIDE { return Err("That is not this app's report form".into()); }
     #[cfg(target_os = "android")]
     return open_in_browser(&url);
     #[cfg(not(target_os = "android"))]

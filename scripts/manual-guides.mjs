@@ -201,10 +201,13 @@ export const GUIDES = {
     await tap(page.getByText("Choose", { exact: true }).first()); await choose("old letter"); await page.getByLabel("If they have it").last().fill("That's for me! Thank you."); await page.getByLabel("If not").last().fill("I'm waiting for a letter."); await shot("wants"); await tap("Add to event", 700); await tap("Save & close", 1200);
   },
   ability: async ({ page, tap, shot, add, field, home, save, wait }) => {
-    await add("Abilities"); await field("Name").fill("Sea Legs"); await field("Description").fill("Powers up Water-type moves."); await shot("new"); await save();
-    await home(); await tap("Scripts", 1500); await tap("Find text in all scripts"); await page.getByPlaceholder("Search all scripts…").fill(":STEELWORKER"); await shot("find", { ms: 5000 });
-    await tap("Close search"); await tap("New script"); await page.keyboard.type("My abilities"); await page.keyboard.press("Enter"); await wait(600); await page.getByText("My abilities", { exact: true }).last().click(); await wait(900);
-    await page.locator(".cm-content").click(); await page.keyboard.insertText("Battle::AbilityEffects::DamageCalcFromUser.add(:SEALEGS, proc { |ability, user, target, move, mults, power, type| mults[:attack_multiplier] *= 1.5 if type == :WATER })"); await shot("script"); await save();
+    await add("Abilities"); await field("Name").fill("Sea Legs"); await field("Description").fill("Powers up Water-type moves.");
+    await field("What it does").selectOption("boosts"); await tap(field("Type of move")); await page.getByRole("searchbox").last().fill("WATER"); await tap(page.getByText("WATER", { exact: true }).last());
+    await page.getByText("Type of move").scrollIntoViewIfNeeded(); await shot("boosts"); await save();
+    await tap("Browse PBS records"); await tap("+ Add", 700); await field("Name").fill("Hover"); await field("What it does").selectOption("like"); await tap(field("Works like")); await page.getByRole("searchbox").last().fill("LEVITATE"); await tap(page.getByText("LEVITATE", { exact: true }).last());
+    await page.getByText("Works like", { exact: true }).last().scrollIntoViewIfNeeded(); await shot("like"); await save();
+    await home(); await tap("Scripts", 1500); await tap("New script"); await page.keyboard.type("My abilities"); await page.keyboard.press("Enter"); await wait(600); await page.getByText("My abilities", { exact: true }).last().click(); await wait(900);
+    await page.locator(".cm-content").click(); await page.keyboard.insertText("Battle::AbilityEffects::DamageCalcFromUser.add(:LASTSTAND, proc { |ability, user, target, move, mults, power, type| mults[:attack_multiplier] *= 2 if user.hp == 1 })"); await shot("script"); await save();
   },
   "new-type": async ({ page, tap, shot, add, field, save }) => {
     await add("Types", "+ Add Type"); await field("Name").fill("Cosmic"); await tap("Make a label…"); await shot("new", { mark: "Add it to the pictures" });
@@ -256,4 +259,45 @@ export const GUIDES = {
   "fix-text": async ({ page, tap, shot }) => { await tap("Game text", 2000); await tap("Replace", 700); await shot("replace"); },
   "undo-mess": async ({ page, tap, shot, home, openMap, pickTile, tapTile }) => { await tap("Save points", 900); await page.getByLabel("Name").last().fill("Before the gym"); await tap("Make one", 1500);
     await openMap("Lappet Town"); await pickTile(1, 0); await tapTile(8, 5); await tap("Save all changes", 900); await home(); await tap("Save points", 900); await tap(page.getByText("Before the gym").last(), 1500); await shot("back"); },
+  "item-effect": async ({ page, tap, shot, add, field, save, data }) => {
+    const choose = async (box, id) => { await tap(field(box)); await page.getByRole("searchbox").last().fill(id); await tap(page.getByText(id, { exact: true }).last()); };
+    await add("Items"); await field("Name").fill("Big Potion"); await field("Pocket").selectOption({ label: "Medicine" }); await field("Buy Price").fill("900");
+    await field("What it does").selectOption("heals"); await field("HP restored").fill("75"); await page.getByText("HP restored").scrollIntoViewIfNeeded(); await shot("heals"); await save();
+    await add("Items"); await field("Name").fill("Lucky Ball"); await field("Pocket").selectOption({ label: "Poké Balls" }); await field("What it does").selectOption("like"); await choose("Works like", "ULTRABALL"); await page.getByText("Works like", { exact: true }).last().scrollIntoViewIfNeeded(); await shot("like"); await save();
+    await add("Items"); await field("Name").fill("Wind Stone"); await field("Field Use").selectOption("OnPokemon"); await choose("Flags", "EvolutionStone"); await shot("stone"); await save();
+  },
+  evolve: async ({ page, tap, shot, data, save }) => {
+    const choose = async (what, text) => { await tap(what); await page.getByRole("searchbox").last().fill(text); await tap(page.getByText(text, { exact: true }).last()); };
+    await data("Pokémon"); await tap("Evolve"); await tap("+ Add Evolution"); await choose("Pokémon: none", "VENUSAUR"); await choose(page.getByRole("button", { name: "Method: Level" }).last(), "Item"); await page.getByLabel("Level, item or other detail").last().fill("LEAFSTONE"); await shot("add"); await save();
+    await tap("Moves"); await page.locator("input[type=number]").locator("visible=true").nth(2).fill("5"); await choose("Move: VINEWHIP", "LEAFAGE"); await shot("moves"); await save();
+  },
+  player: async ({ page, tap, shot, data, save }) => {
+    await data("Settings"); await page.getByText("Player 2").scrollIntoViewIfNeeded(); await page.mouse.move(180, 400); await page.mouse.wheel(0, 260); await page.waitForTimeout(600);
+    await tap("Walk Charset: trainer_POKEMONTRAINER_Leaf", 900); await shot("choose"); await tap(page.getByText("villager", { exact: true }).last()); await shot("pictures"); await save();
+  },
+  opening: async ({ page, tap, shot, home, newEvent, recipe, database, save }) => {
+    await tap("Create new map", 600); await page.getByLabel("Name").last().fill("Opening"); await tap("Create", 1500); await tap("Edit map");
+    await newEvent(5, 5); await tap(page.getByText("Blank event"), 900); await tap("Properties"); await page.getByText("Trigger").first().scrollIntoViewIfNeeded(); await page.locator("select").last().selectOption({ label: "Autorun" }); await shot("trigger"); await tap("Commands");
+    await tap("+ Insert"); await tap(page.getByText("Show Text", { exact: true }).last(), 700); await page.getByLabel("Show Text dialogue lines").fill("Welcome to the world of Pokémon!"); await tap("OK");
+    await recipe("Who the player is"); await shot("who"); await tap("Add to event", 700);
+    await tap(page.getByText("+ Add command").last()); await tap(page.getByText("Transfer Player", { exact: true }).last(), 900); await tap("Choose on map", 1000);
+    await tap(page.getByLabel(/Choose another map/).last(), 500); await tap(page.locator("button", { hasText: "Your House" }).last(), 1200); await page.locator("canvas").last().click({ position: { x: 85, y: 100 } }); await tap("Use", 700); await shot("transfer", { mark: "Done" }); await tap("Done"); await tap("Save & close", 1200);
+    await database("System"); await page.getByLabel("Starting map").selectOption({ label: "007: Opening" }); await page.getByLabel("Starting X").fill("2"); await page.getByLabel("Starting Y").fill("2"); await shot("start"); await save();
+  },
+  counting: async ({ page, tap, shot, openMap, newEvent, choose, openEvent }) => {
+    await openMap("Lappet Town"); await newEvent(3, 8, "Item"); await tap("Choose an item"); await choose("bluk"); await tap("Make it", 1200);
+    await openEvent("Lappet Town", 3, 8); await tap(page.getByText("+ Add command").first()); await tap(page.getByText("Control Variables", { exact: true }).last(), 900); await tap("Variable: Temp Pokémon choice"); await choose("Coins found");
+    await page.locator("select").filter({ hasText: "+=" }).last().selectOption("+="); await page.locator("input[type=number]").locator("visible=true").last().fill("1"); await shot("add", { mark: "Done" }); await tap("Done"); await tap("Save & close", 1200);
+    await newEvent(3, 7); await tap(page.getByText("Blank event"), 900); await tap("+ Insert"); await tap(page.getByText("Conditional Branch", { exact: true }).last(), 900); await page.locator("select").filter({ hasText: "Variable" }).last().selectOption({ label: "Variable" }); await tap("Variable: Temp Pokémon choice"); await choose("Coins found");
+    await page.locator("select").filter({ hasText: ">=" }).last().selectOption(">="); await page.locator("input[type=number]").locator("visible=true").last().fill("3"); await shot("check", { mark: "Done" }); await tap("Done");
+    await tap(page.getByText("+ Add command").first()); await tap(page.getByText("Show Text", { exact: true }).last(), 700); await page.getByLabel("Show Text dialogue lines").fill("You found \\v[6] of them!"); await tap("OK"); await tap("Save & close", 1200);
+  },
+  reuse: async ({ page, tap, shot, database, save, openMap, newEvent, choose }) => {
+    await database("Common Events"); await tap("+ New", 900); await page.locator(".db-detail-panel .db-field input").locator("visible=true").first().fill("Bus stop"); await tap(page.getByText("+ Add command").last()); await tap(page.getByText("Show Text", { exact: true }).last(), 700); await page.getByLabel("Show Text dialogue lines").fill("The next bus is in ten minutes."); await tap("OK"); await shot("common"); await save();
+    await openMap("Lappet Town"); await newEvent(3, 8); await tap(page.getByText("Blank event"), 900); await tap("+ Insert"); await page.getByPlaceholder("Search commands...").fill("common"); await tap(page.getByText("Call Common Event", { exact: true }).last(), 900); await tap("Common event: Fishing"); await choose("Bus stop"); await shot("call", { mark: "Done" }); await tap("Done"); await tap("Save & close", 1200);
+  },
+  fonts: async ({ page, tap, shot, database, home }) => {
+    await tap("Art and sound", 900); await tap(page.locator("button", { hasText: "Fonts" }).first()); await page.locator("input[type=file]").last().setInputFiles(`${FILES}/ComicRelief.ttf`); await shot("added", { ms: 900 });
+    await database("System"); await page.getByLabel("Font for messages and menus").selectOption("Comic Relief"); await shot("chosen", { ms: 900 });
+  },
 };

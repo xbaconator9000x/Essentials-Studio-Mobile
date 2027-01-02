@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { useBackToClose } from "../../hooks/useBackToClose";
 import { shotOf } from "../../manual/shots";
 import { findPages, PAGES, readBlocks, SECTIONS, type Page, type Piece } from "../../manual/pages";
+import { openGuidePdf } from "../../services/report";
 import { isNativeApp } from "../../services/runtime";
 import "./Help.css";
 
@@ -67,6 +68,7 @@ export function Help({ onClose }: { onClose: () => void }) {
             <input type="search" aria-label="Search the manual" placeholder="Search" value={query} onChange={(event) => setQuery(event.target.value)} />
             {found ? found.length ? <ul className="help-list">{found.map(({ page: one, snippet }) => entry(one, snippet))}</ul> : <p className="help-none">Nothing matches. Try one word, like “door”.</p>
               : SECTIONS.map(({ title, pages }) => <section key={title}><h3>{title}</h3><ul className="help-list">{pages.map((one) => entry(one))}</ul></section>)}
+            {!found && <button type="button" className="help-next" onClick={() => void openGuidePdf().catch(() => {})}><span>To read somewhere else</span><strong>Get all of this as a PDF</strong></button>}
           </>
         )}
       </div>

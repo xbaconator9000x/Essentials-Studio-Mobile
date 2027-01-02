@@ -1,10 +1,10 @@
 {
-  "ability-find": {
+  "ability-boosts": {
     "version": "0.7.0",
     "width": 540,
     "height": 1020
   },
-  "ability-new": {
+  "ability-like": {
     "version": "0.7.0",
     "width": 540,
     "height": 1020
@@ -25,6 +25,16 @@
     "height": 1020
   },
   "connect-move": {
+    "version": "0.7.0",
+    "width": 540,
+    "height": 1020
+  },
+  "counting-add": {
+    "version": "0.7.0",
+    "width": 540,
+    "height": 1020
+  },
+  "counting-check": {
     "version": "0.7.0",
     "width": 540,
     "height": 1020
@@ -59,6 +69,16 @@
     "width": 540,
     "height": 1020
   },
+  "evolve-add": {
+    "version": "0.7.0",
+    "width": 540,
+    "height": 1020
+  },
+  "evolve-moves": {
+    "version": "0.7.0",
+    "width": 540,
+    "height": 1020
+  },
   "first-changes-home": {
     "version": "0.7.0",
     "width": 540,
@@ -70,6 +90,16 @@
     "height": 1020
   },
   "fix-text-replace": {
+    "version": "0.7.0",
+    "width": 540,
+    "height": 1020
+  },
+  "fonts-added": {
+    "version": "0.7.0",
+    "width": 540,
+    "height": 1020
+  },
+  "fonts-chosen": {
     "version": "0.7.0",
     "width": 540,
     "height": 1020
@@ -90,6 +120,21 @@
     "height": 1020
   },
   "gym-leader-switch": {
+    "version": "0.7.0",
+    "width": 540,
+    "height": 1020
+  },
+  "item-effect-heals": {
+    "version": "0.7.0",
+    "width": 540,
+    "height": 1020
+  },
+  "item-effect-like": {
+    "version": "0.7.0",
+    "width": 540,
+    "height": 1020
+  },
+  "item-effect-stone": {
     "version": "0.7.0",
     "width": 540,
     "height": 1020
@@ -194,6 +239,26 @@
     "width": 540,
     "height": 1020
   },
+  "opening-start": {
+    "version": "0.7.0",
+    "width": 540,
+    "height": 1020
+  },
+  "opening-transfer": {
+    "version": "0.7.0",
+    "width": 540,
+    "height": 1020
+  },
+  "opening-trigger": {
+    "version": "0.7.0",
+    "width": 540,
+    "height": 1020
+  },
+  "opening-who": {
+    "version": "0.7.0",
+    "width": 540,
+    "height": 1020
+  },
   "paint-map-more": {
     "version": "0.7.0",
     "width": 540,
@@ -215,6 +280,26 @@
     "height": 1020
   },
   "play-place": {
+    "version": "0.7.0",
+    "width": 540,
+    "height": 1020
+  },
+  "player-choose": {
+    "version": "0.7.0",
+    "width": 540,
+    "height": 1020
+  },
+  "player-pictures": {
+    "version": "0.7.0",
+    "width": 540,
+    "height": 1020
+  },
+  "reuse-call": {
+    "version": "0.7.0",
+    "width": 540,
+    "height": 1020
+  },
+  "reuse-common": {
     "version": "0.7.0",
     "width": 540,
     "height": 1020

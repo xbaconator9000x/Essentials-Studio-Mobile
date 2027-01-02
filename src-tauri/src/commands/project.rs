@@ -124,6 +124,12 @@ pub async fn open_project(path: String) -> Result<ProjectInfo, String> {
 
     let name = project_title(&project_path);
 
+    // Before v0.7.0, a command added to a common event was saved in a way that stops the game from starting.
+    let common = project_path.join("Data").join("CommonEvents.rxdata");
+    if let Ok(mut events) = marshal::load_file(&common) {
+        if events.name_plain_commands() { marshal::dump_file(&common, &events).map_err(|e| format!("Could not repair the common events: {e}"))?; }
+    }
+
     // Load MapInfos.rxdata
     let map_infos_path = project_path.join("Data").join("MapInfos.rxdata");
     let map_infos = load_map_infos(&map_infos_path)?;

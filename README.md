@@ -21,7 +21,15 @@ RPG Maker XP only runs on Windows, so if you're away from your PC you can't real
 |---|---|---|---|
 | ![Home screen on a phone](docs/phone_home.png) | ![A map on a phone](docs/phone_map.png) | ![Drawing a sprite on a phone](docs/phone_sprite_workshop.png) | ![Making a new Pokémon on a phone](docs/phone_new_pokemon.png) |
 
-If you're not sure where to start, there's a [manual with 34 step by step guides](docs/MANUAL.md), with screenshots. It's in the app too, under Help.
+## The guide
+
+There are 41 step by step guides with screenshots, from importing your game to making your own Mega Evolutions. You can read them three ways:
+
+- **In the app**, under Help. It works offline.
+- **[Here on GitHub](docs/MANUAL.md)**, with a page for each chapter. Tap the one you want.
+- **[As a PDF](docs/Essentials-Studio-Mobile-Guide.pdf)**, if you'd rather have it open next to you or print it.
+
+If you've never used it before, start with [importing a game and making your first change](docs/manual/first-changes.md). If you know Essentials already, [these are the chapters on abilities, moves, types and the rest](docs/MANUAL.md#pokémon-and-battles).
 
 ## Get it
 
@@ -63,9 +71,9 @@ World view puts all of your connected maps on one screen. Drag a map until its e
 
 ### Events
 
-You can make a normal event with any RPG Maker XP command, but for the common ones you don't have to. Tap a tile, choose what you want (a trainer, item, door, shop, nurse, gift Pokémon and so on), fill in a short form, and it writes the event. It's an ordinary event after that, so you can still open it up and change it.
+You can make a normal event with any RPG Maker XP command, but for the common ones you don't have to. Tap a tile, choose what you want (a trainer, item, door, shop, nurse, starter, gym leader and so on), fill in a short form, and it writes the event. It's an ordinary event after that, so you can still open it up and change it.
 
-There are also recipes for smaller things to drop into an event, like a trade or a move tutor, and you can save parts of your own events to use again.
+There are also recipes for smaller things to drop into an event, like a trade, a move tutor, or someone walking up to the player, and you can save parts of your own events to use again.
 
 ### Pokémon, trainers and game data
 
@@ -73,13 +81,15 @@ To make a new Pokémon you only need one picture. It removes the background if i
 
 Trainers can be made from start to finish, including their sprites and team. The team builder shows which moves each Pokémon would know at that level and what the team is weak to.
 
-Moves, abilities, items, types, encounters and the rest of the PBS files have their own editors, so you don't have to do it all in a text file. If your project is on v22, you can also watch its battle animations and copy one for your own move, then change the colours, speed, size, timing and sounds. It's not a full timeline editor though.
+Moves, abilities, items, types, encounters and the rest of the PBS files have their own editors, so you don't have to do it all in a text file. New moves can borrow the effect of one that's already there. New abilities and items can do the same, or you can choose what they do, like powering up a type or restoring HP. None of that needs any code.
+
+If your project is on v22, you can also watch its battle animations and copy one for your own move, then change the colours, speed, size, timing and sounds. It's not a full timeline editor though.
 
 ### Art, sound and text
 
 The sprite workshop can draw or edit any picture in the game. It has layers, shading, and a picture to trace, and you can see how a sprite looks in battle or walking around before you save it. If you want your sprites to match GBA or DS style, there are colour limits for both. You can also make a new character out of two you already have, by putting one's head on the other's body.
 
-You can also go through all of the pictures and sounds in the game, and add, replace or delete them. Game text puts every line the player reads on one screen, which helps with fixing typos. It can go out as a spreadsheet and come back in if you're translating.
+You can also go through all of the pictures and sounds in the game, and add, replace or delete them, and choose which font the game uses. Game text puts every line the player reads on one screen, which helps with fixing typos. It can go out as a spreadsheet and come back in if you're translating.
 
 ### Testing your game
 

@@ -55,3 +55,10 @@ export function findPages(query: string): { page: Page; snippet: string }[] {
     return { page, score, snippet: `${from ? "…" : ""}${text.slice(from, from + 120).trim()}…` };
   }).filter((one) => one !== null).sort((a, b) => b.score - a.score);
 }
+
+/** A short mark of what the pages say, to tell whether the PDF was made from the same words. */
+export function manualStamp(): string {
+  let hash = 2166136261;
+  for (const letter of PAGES.map(({ id, title, text }) => `${id}\n${title}\n${text}`).join("\n")) hash = Math.imul(hash ^ letter.codePointAt(0)!, 16777619) >>> 0;
+  return `guide-${hash.toString(16).padStart(8, "0")}`;
+}

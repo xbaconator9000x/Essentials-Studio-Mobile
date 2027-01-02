@@ -70,7 +70,7 @@ const FOLDERS: Record<string, [name: string, about: string]> = {
   "Graphics/Fogs": ["Fogs", "Pictures that drift over a map."],
   "Graphics/Pictures": ["Pictures", "Shown by events with Show Picture."],
   "Graphics/Titles": ["Titles", "The title screen and the pictures before it."],
-  "Fonts": ["Fonts", "TTF or OTF files. The game only uses one once its name is in the scripts."],
+  "Fonts": ["Fonts", "TTF or OTF files. Choose which one the game uses in Database, under System."],
 };
 const FIRST = Object.keys(FOLDERS);
 

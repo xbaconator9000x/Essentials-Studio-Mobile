@@ -42,6 +42,51 @@ The rest is in **Game data**, under **Settings**:
 
 The demo maps can go whenever you like, but don't delete one until nothing leads to it. Tap **Check** after you've deleted a few and it'll list any door that goes nowhere.` },
 
+  { id: "player", title: "Change what the player looks like", minutes: 5, text: `
+Each choice of player is one entry in the settings, with a picture for everything they can do.
+
+1. Get your pictures into the game first. They go in **Art and sound** under **Characters**, and each one is four steps across and four directions down.
+2. On **Projects**, tap **Game data** and choose **Settings**.
+3. Scroll down to the player you want to change.
+4. Tap **Walk Charset** and choose the picture for walking.
+5. Do the same for **Run**, **Cycle**, **Surf** and the rest. If you leave one empty, the game uses the walking one.
+6. Tap **Save**.
+
+![Choosing the walking picture](player-choose)
+
+![Player 2, with a picture for each thing she can do](player-pictures)
+
+**Trainer Type** decides what they look like on the trainer card and when they throw a ball in battle. Those pictures belong to the trainer type, under **Trainers**.
+
+Use **+ Add Player Character** for a third one. The number matters, because that's how your opening picks who the player is. [That's the next guide](#opening).
+
+A save you already have keeps the player it was made with, so start a new game to check.` },
+
+  { id: "opening", title: "Make the opening of your game", minutes: 10, text: `
+The opening is a small map with one event on it. The game starts there, the event runs by itself, and then it sends the player to their bedroom.
+
+1. On **Projects**, tap **New map** and call it something like Opening. It can stay empty.
+2. Tap **Edit map**, choose the **Events** layer, tap **New event** and then any tile. Choose **Blank event**.
+3. Tap **Properties**, scroll to **Trigger** and choose Autorun.
+4. Go back to **Commands** and add a **Show Text** for your welcome.
+5. Tap **+ Insert**, then **Recipes**, then **Who the player is**. It asks which character they are, then lets them type a name.
+6. Tap **+ Add command** and choose **Transfer Player**. Tap **Choose on map** and pick where they wake up.
+7. Tap **Done**, then **Save & close**.
+
+![The event runs as soon as the game starts](opening-trigger)
+
+![Choosing a character and a name](opening-who)
+
+![Off to their bedroom](opening-transfer)
+
+Now make the game start there. In **Database**, under **System**, set **Where the game starts** to your new map and tap **Save**.
+
+![The game starts on the Opening map](opening-start)
+
+Always finish with the transfer. An Autorun event goes again and again until the player leaves the map or something turns it off, so without it they'd never get out.
+
+The player can't run and doesn't have a Pokédex until you say so. When someone gives them those, add a **Script** command to that event. For v20 and newer it's \`$player.has_running_shoes = true\` and \`$player.has_pokedex = true\`.` },
+
   { id: "play", title: "Play your game on your phone", minutes: 5, text: `
 **Walk test** and **Play the game** are two different things. Walk test is quick and it's built in, but there are no battles or menus. Play the game runs the actual game.
 
@@ -140,7 +185,7 @@ The picture has to be 256 pixels wide. That's eight tiles of 32 by 32. It can be
 The other buttons are worth knowing:
 
 - **Priority** puts a tile over the player's head. Treetops and roofs need at least 1, and it goes up the further the tile is from the ground.
-- **Terrain Tag** tells the game what the ground is. Tap a tile until it has the number you want. 2 is tall grass and 7 is water.
+- **Terrain Tag** tells the game what the ground is. Tap a tile until it has the number you want. 1 is a ledge, 2 is tall grass and 7 is water.
 - **Bush Flag** hides the player's feet, so it goes with tall grass.
 - **Counter Flag** lets the player talk across it, like a shop counter.
 
@@ -346,6 +391,56 @@ To send them back where they came from, add **Walk somewhere** before the self s
 
 If the path is two tiles wide, you need the scene on both of them, or the player can walk right past it. Use the same switch for both, not a self switch, or it'll happen twice.` },
 
+  { id: "counting", title: "Count things, like finding three berries", minutes: 7, text: `
+A switch can only be on or off. If you need to know how many, you want a variable, which is a number the game remembers.
+
+First, make something that adds to it:
+
+1. Put an item on the map. Choose **Item** when you make the event.
+2. Open it. You'll see **Control Self Switch** inside the part that gives the item.
+3. Tap the **+ Add command** just under that one, and choose **Control Variables**.
+4. Choose a variable, change **Op** to +=, and set **Value** to 1.
+5. Tap **Done**, then **Save & close**. Do the same for the others.
+
+![Each one found adds 1](counting-add)
+
+It has to go inside that part. If you put it at the end, it would count even when the bag was full.
+
+Then make someone check it:
+
+1. Make a **Blank event** for them, and choose their picture under **Properties**.
+2. Add a **Conditional Branch**. Change **Type** to Variable and choose yours.
+3. Change == to >= and set the number to 3, then tap **Done**.
+4. Tap the **+ Add command** inside it, and add what they say when you've found them all.
+
+![Checking for three or more](counting-check)
+
+Always use >= here. If you use == and the player somehow finds a fourth, it'll never be true again.
+
+You can put the number in a message too. Write \`\\v[6]\` and the game shows what variable 6 is up to.` },
+
+  { id: "reuse", title: "Use the same event in lots of places", minutes: 4, text: `
+If ten bus stops all do the same thing, don't make it ten times. Make a common event once and have the others run it. Then when you want to change it, you change it once.
+
+1. On **Projects**, tap **Database** and choose **Common Events**.
+2. Tap **+ New** and give it a name.
+3. Leave **Trigger** on None, so it only runs when something asks for it.
+4. Add the commands, the same way you would in any event, then tap **Save**.
+
+![A common event for a bus stop](reuse-common)
+
+Then wherever you want it:
+
+1. Make an event on the map and tap **+ Insert**.
+2. Search for common and choose **Call Common Event**.
+3. Choose yours and tap **Done**.
+
+![Each bus stop just runs the same one](reuse-call)
+
+Common events don't have self switches, because they don't belong to one place on a map. If something should only happen once, either keep that part in the event itself or use a normal switch.
+
+If you only want a copy to start from, and you'll change each one, use **Save for later** instead. Those turn up under **Yours**.` },
+
   { id: "town-services", title: "Make a Pokémon Center and a shop", minutes: 8, text: `
 Both are inside maps with a couple of people in them. Make the map first, then [put a door on it](#door).
 
@@ -443,6 +538,26 @@ The back, shinies and icon it makes are only there to get you going. The back is
 
 Now it needs somewhere to live, so have a look at the wild Pokémon guide.` },
 
+  { id: "evolve", title: "Change how a Pokémon evolves, and what it learns", minutes: 5, text: `
+1. On **Projects**, tap **Game data**. It opens on Pokémon.
+2. Tap **Records** and choose the one that evolves, not the one it turns into.
+3. Tap **Evolve**, then **+ Add Evolution**.
+4. Choose what it evolves into, then the method.
+5. Fill in the last box. For Level that's the level. For Item it's the ID of the item, like \`LEAFSTONE\`.
+6. Tap **Save**.
+
+![A second way to evolve, with a Leaf Stone](evolve-add)
+
+You can add more than one. If two of them could happen at the same time, the game uses the first one on the list.
+
+Its moves are on the **Moves** tab. Change a level or tap a move to choose a different one. A move at level 0 is learned when it evolves into that Pokémon.
+
+![Leafage at level 5](evolve-moves)
+
+TMs and move tutors are somewhere else. They're both under **Tutor Moves** on the **Base** tab.
+
+A Pokémon that's already in someone's party keeps the moves it has. So if you're testing this, get a new one.` },
+
   { id: "wild", title: "Choose which wild Pokémon live on a map", minutes: 4, text: `
 1. On **Projects**, tap **Game data** and choose **Encounters** from the list at the top.
 2. Tap **Records** and choose the map. If it isn't there, use **+ Add Map**.
@@ -528,7 +643,7 @@ Nobody can learn it yet. Open each Pokémon that should, and add the move to **T
 It also needs an animation, or the game will use a plain one for its type.` },
 
   { id: "make-item", title: "Make a new item", minutes: 5, text: `
-There are two kinds of items. Some are only there so the game can check whether you have them, and you can make those without any code. Others do something when you use them, and that takes a script.
+There are two kinds of items. Some are only there so the game can check whether you have them, which is what this guide is for. Others [do something when you use them](#item-effect).
 
 Say you want a letter to deliver:
 
@@ -551,39 +666,77 @@ Then somebody has to want it:
 
 Its picture goes in **Art and sound**, under **Item icons**. It's 48 by 48, and its name is the item's ID.
 
-If you want it to work like something that already exists, such as a better Potion, have a look at what the [ability guide](#ability) does with the script. It's the same idea.` },
+If you want it to do something when the player uses it, like a better Potion, [that's the next guide](#item-effect).` },
 
-  { id: "ability", title: "Make a new ability", minutes: 8, text: `
-I'll be honest, this is one of the few things you can't do without touching a script. You can usually get away with one line though, by copying an ability that's already there.
+  { id: "item-effect", title: "Make an item that does something", minutes: 8, text: `
+If an item only needs to be in the bag, [this is the guide you want](#make-item). This one is for items that do something when they're used.
 
-First, the part everyone sees:
+Start the same way for all of them. On **Projects**, tap **Game data**, choose **Items**, tap **Records**, then **+ Add**, and give it a name.
+
+For a potion of your own:
+
+1. Set **Pocket** to Medicine and give it a **Buy Price**.
+2. Under **What it does**, choose **Restores HP**.
+3. Set how much under **HP restored**, then tap **Save**.
+
+![A potion that restores 75 HP](item-effect-heals)
+
+For something that works like an item you already have:
+
+1. Choose **The same as another item**.
+2. Tap **Works like** and choose it. How it can be used and its flags come along too.
+3. Change the name, price and description to suit, then tap **Save**.
+
+![A ball that catches as well as an Ultra Ball](item-effect-like)
+
+That works for potions, Poké Balls, berries, repels and most held items.
+
+For a new evolution stone:
+
+1. Set **Field Use** to OnPokemon.
+2. Under **Flags**, tap **Add a flag…** and choose EvolutionStone.
+3. Tap **Save**, then [set up who evolves with it](#evolve).
+
+![An evolution stone only needs a flag](item-effect-stone)
+
+The flag is all a stone needs. The evolutions themselves are on the Pokémon, not on the item.
+
+Anything that does a completely new thing still needs a script. What you make here is kept in the Essentials Studio effects plugin, so use **Play the game** to test it. A walk test doesn't have a bag.` },
+
+  { id: "ability", title: "Make a new ability", minutes: 6, text: `
+An ability is a name and a description, plus something in the scripts that makes it work. People usually get the first half done and wonder why nothing happens. The app can do the second half for the common ones.
 
 1. On **Projects**, tap **Game data** and choose **Abilities**.
-2. Tap **Records**, then **+ Add**. Give it a name and a description, then tap **Save**.
+2. Tap **Records**, then **+ Add**. Give it a name and a description.
+3. Under **What it does**, choose what you want.
+4. Tap **Save**, then give the ability to some Pokémon on their **Base** tab.
 
-![The name and description](ability-new)
+There are three to choose from:
 
-It's in the game now, but it doesn't do anything. So find one that does nearly what you want. Steelworker powers up Steel moves, so it's a good start for one that powers up Water moves:
+- **Powers up moves of a type** makes them do half as much damage again. Tick the box underneath if it should only work on low HP, like Blaze does.
+- **Heals from moves of a type** works like Water Absorb, for any type you choose.
+- **The same as another ability** copies one that's already in the game.
 
-1. Close that, tap **Scripts**, then tap the magnifying glass.
-2. Search for the ID of the ability with a colon in front, like \`:STEELWORKER\`.
-3. Tap the result in Battle_AbilityEffects to read it.
+![Sea Legs powers up Water moves](ability-boosts)
 
-![Everywhere the scripts mention Steelworker](ability-find)
+![Hover does whatever Levitate does](ability-like)
 
-Then add yours:
+What you choose goes into a plugin called Essentials Studio effects, and the game sets it up the next time you playtest. Leave the other abilities on **Only what the game's scripts say**, because they already work.
 
-1. Go back to the list of scripts and tap **+**. Call it something like My abilities.
-2. Tap it and write your version. This one is from v21.1, and it's one line: \`Battle::AbilityEffects::DamageCalcFromUser.add(:SEALEGS, proc { |ability, user, target, move, mults, power, type| mults[:attack_multiplier] *= 1.5 if type == :WATER })\`
-3. Tap **Save**.
+## If it needs to do something else
 
-![The script for the new ability](ability-script)
+Then it needs a bit of script. Leave **What it does** alone for that one.
 
-If you want exactly the same effect under a new name, it's even shorter: \`Battle::AbilityEffects::DamageCalcFromUser.copy(:STEELWORKER, :SEALEGS)\`
+1. On **Projects**, tap **Scripts**, then the magnifying glass. Search for an ability that's close, with a colon in front, like \`:STEELWORKER\`.
+2. Read how that one is written.
+3. Go back to the list and tap **+**. Call the new script something like My abilities.
+4. Write yours in it, then tap **Save**.
 
-Keep your own code in your own script. If you change the ones that came with Essentials, you'll have to do it all again when you update.
+This one is for v21.1. It doubles the damage while the Pokémon has 1 HP left: \`Battle::AbilityEffects::DamageCalcFromUser.add(:LASTSTAND, proc { |ability, user, target, move, mults, power, type| mults[:attack_multiplier] *= 2 if user.hp == 1 })\`
 
-Some abilities are spread over a few places, so copying one line won't always get you all of it. Test it in a battle before you give it to anyone.` },
+![The script for an ability called Last Stand](ability-script)
+
+Keep your code in a script of its own. If you change the ones that came with Essentials, you'll have to do it all again when you update.` },
 
   { id: "new-type", title: "Add a new type", minutes: 7, text: `
 The chart is the easy part. What people forget is the pictures, so the game shows a blank space where the name should be. The app can draw those for you.
@@ -667,6 +820,22 @@ If you need a town full of people and you can't draw, this is the quickest way I
 It uses the sprites that are already in your game. That means the credits for those sprites still apply, so keep them in your credits list.
 
 It works best with sprites in the same style. Long hair and big hats can leave a stray pixel or two, which is why it opens in the editor before it's saved.` },
+
+  { id: "fonts", title: "Use your own font", minutes: 3, text: `
+1. On **Projects**, tap **Art and sound**, then **Fonts**.
+2. Tap **Add** and choose a TTF or OTF file.
+3. Go to **Database** and choose **System**.
+4. Under **Font**, choose it for **Messages and menus**. This one saves straight away.
+
+![The font is in the game](fonts-added)
+
+![Now the game uses it](fonts-chosen)
+
+Use **Play the game** to have a proper look at it. A font made for books will be too thin or too small, so go for something chunky that was made for games. Check that it has an é as well, or every Pokémon and Poké Ball will have a hole in it.
+
+If the text sits too high or too low, that's a number in the scripts. Search **Scripts** for FONT_Y_OFFSET.
+
+Fonts have licences. Plenty of free ones don't let you hand them out with a game, so read it before you share yours.` },
 
   { id: "fix-text", title: "Fix typos, or translate your game", minutes: 5, text: `
 **Game text** puts everything the player reads in one place, so you don't have to open events one at a time to find a spelling mistake.

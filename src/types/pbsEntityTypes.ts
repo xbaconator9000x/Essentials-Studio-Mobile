@@ -8,6 +8,8 @@
 
 /** PE v21.1 stat order in CSV: HP, Atk, Def, Spe, SpAtk, SpDef */
 /** Records can come from an extra file, such as pokemon_Gen_9_Pack.txt. */
+import type { Effect } from "../services/effects";
+
 export interface FromPbsFile {
   /** Unset for the main file. New records go there. */
   sourceFile?: string;
@@ -118,6 +120,8 @@ export interface MoveEntry extends FromPbsFile {
 // ── Abilities ─────────────────────────────────────────────────────────────────
 
 export interface AbilityEntry extends FromPbsFile {
+  /** Kept apart from the PBS file (see services/effects). */
+  effect?: Effect;
   id: string;
   name: string;
   description: string;
@@ -127,6 +131,8 @@ export interface AbilityEntry extends FromPbsFile {
 // ── Items ─────────────────────────────────────────────────────────────────────
 
 export interface ItemEntry extends FromPbsFile {
+  /** Kept apart from the PBS file (see services/effects). */
+  effect?: Effect;
   id: string;
   name: string;
   namePlural: string;

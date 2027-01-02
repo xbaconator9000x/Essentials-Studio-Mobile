@@ -15,6 +15,7 @@ export const SERIAL_PROJECT_COMMANDS = new Set([
   "save_event",
   "save_events",
   "write_asset",
+  "write_effects",
   "delete_asset",
   "rename_asset",
   "rename_game",

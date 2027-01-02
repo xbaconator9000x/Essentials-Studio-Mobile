@@ -381,3 +381,7 @@
 .pbs-type-label + small, .pbs-type-label-error { color: var(--color-subtext0); font-size: 13px; line-height: 1.4; }
 .pbs-type-label-error { color: var(--color-red) !important; }
 .pbs-form-pictures summary { padding: 12px 0; color: var(--color-accent); font-size: 14px; font-weight: 600; cursor: pointer; }
+
+/* What a new ability or item does */
+.pbs-effect { display: flex; flex-direction: column; gap: 12px; }
+.pbs-effect > small { margin-top: -4px; color: var(--color-subtext0); font-size: 13px; line-height: 1.4; }

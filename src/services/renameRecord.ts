@@ -1,4 +1,5 @@
 import type { PbsFileText } from "./pbsFiles";
+import { renameInEffects } from "./effects";
 import { planRename } from "./pbsReferences";
 import type { RecordKind } from "./pbsReferences";
 import { loadAllPbs } from "./projectCheck";
@@ -19,6 +20,7 @@ export async function renameRecord(projectPath: string, kind: RecordKind, from: 
       done.push(file);
       await writeRawPbsFile(projectPath, file.filename, file.text);
     }
+    await renameInEffects(projectPath, kind, from, to);
   } catch (error) {
     const undo = await Promise.allSettled([
       ...done.map(({ filename }) => writeRawPbsFile(projectPath, filename, original.get(filename)!)),

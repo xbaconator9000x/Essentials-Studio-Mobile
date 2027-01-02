@@ -190,6 +190,15 @@ export const RECIPES: readonly Recipe[] = [
     make: (v) => ({ commands: move(Number(v.who), Array.from({ length: Number(v.steps) }, () => step(Number(v.way)))) }),
   },
   {
+    id: "who-are-you", name: "Who the player is", about: "Lets them choose a character and a name", group: "Scenes",
+    fields: [words("asks", "Asks", { first: "Which one is you?" }), { key: "first", label: "First choice", kind: "line", first: "Boy" }, { key: "second", label: "Second choice", kind: "line", first: "Girl", hint: "These are players 1 and 2 in Game data, under Settings." },
+      words("name", "Before they type a name", { first: "And what's your name?" })],
+    make: (v, old) => ({ commands: [...talk(v.asks), command(102, [[text(v.first), text(v.second)], 0]),
+      command(402, [0, text(v.first)]), ...script(`pbChangePlayer(${old ? 0 : 1})`, 1), command(0, [], 1),
+      command(402, [1, text(v.second)]), ...script(`pbChangePlayer(${old ? 1 : 2})`, 1), command(0, [], 1), command(404),
+      ...talk(v.name), ...script("pbTrainerName")] }),
+  },
+  {
     id: "vanish", name: "Disappear for good", about: "Removes the event after a fade", group: "Scenes", eventOnly: true,
     fields: [maybe("words", "Says first"), { ...remember, hint: "This adds an empty page to the event, which takes over from then on." }],
     make: (v) => ({

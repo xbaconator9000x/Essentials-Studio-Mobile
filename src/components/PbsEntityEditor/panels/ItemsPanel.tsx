@@ -9,6 +9,8 @@ import { EntityListPanel } from "../shared/EntityListPanel";
 import { ChipListEditor } from "../shared/ChipListEditor";
 import { ProjectGraphic } from "../../shared/ProjectGraphic";
 import { CheckField, Field, IdInput, OptionSelect, Row2, inp } from "../shared/form";
+import { changeEffects, effectsOf, loadEffects, withEffects } from "../../../services/effects";
+import { EffectField } from "./EffectField";
 import { RecordIdField } from "../shared/RecordIdField";
 import { idFromName, renameNew } from "../../../services/newRecord";
 
@@ -23,13 +25,24 @@ export function ItemsPanel() {
   const { projectPath, pbsIndex, isSaved } = usePbsEntityContext();
   const moveNames = pbsIndex.get("moves.txt") ?? [];
 
-  const loadFn = useCallback(() => loadItems(projectPath), [projectPath]);
-  const saveFn = useCallback((items: ItemEntry[]) => saveItems(projectPath, items), [projectPath]);
+  const loadFn = useCallback(async () => withEffects(await loadItems(projectPath), (await loadEffects(projectPath)).items), [projectPath]);
+  const saveFn = useCallback(async (items: ItemEntry[]) => {
+    await saveItems(projectPath, items);
+    await changeEffects(projectPath, () => ({ items: effectsOf(items) }));
+  }, [projectPath]);
 
   const { items, selectedId, selected, loading, error, select, update, add, remove } =
     useEntityEditor("pbs-items", getId, loadFn, saveFn);
 
   const pockets = pocketOptions(items.map((item) => item.pocket));
+
+  // How it can be used is in the game data, so that comes along with what it does.
+  const setEffect = (effect: ItemEntry["effect"]) => {
+    if (!selected) return;
+    const like = effect?.kind === "like" ? items.find(({ id }) => id === effect.id) : undefined;
+    update(selected.id, { effect, ...(like ? { fieldUse: like.fieldUse, battleUse: like.battleUse, consumable: like.consumable, flags: [...like.flags] }
+      : effect?.kind === "heals" ? { fieldUse: "OnPokemon", battleUse: "OnPokemon" } : {}) });
+  };
 
   const handleAdd = () => {
     add({
@@ -113,6 +126,8 @@ export function ItemsPanel() {
                   onChange={(v) => update(selected.id, { consumable: v ? undefined : false })} />
               </div>
             </Row2>
+
+            <EffectField what="item" effect={selected.effect} ids={items.map(getId).filter((id) => id !== selected.id)} onChange={setEffect} />
 
             <Field label="Description">
               <textarea

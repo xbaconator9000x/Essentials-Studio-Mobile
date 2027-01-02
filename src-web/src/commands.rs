@@ -13,6 +13,8 @@ pub mod project_archive;
 pub mod references;
 #[path = "../../src-tauri/src/commands/assets.rs"]
 pub mod assets;
+#[path = "../../src-tauri/src/commands/effects.rs"]
+pub mod effects;
 #[path = "../../src-tauri/src/commands/todo.rs"]
 pub mod todo;
 #[path = "../../src-tauri/src/commands/battle_animations.rs"]

@@ -10,7 +10,7 @@
  */
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { extname, join, normalize, resolve } from "node:path";
 import { execFileSync } from "node:child_process";
 import { chromium } from "playwright-core";
@@ -32,7 +32,7 @@ const server = createServer((request, response) => {
 });
 await new Promise((done) => server.listen(4183, "127.0.0.1", done));
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? execFileSync("sh", ["-c", "command -v google-chrome || command -v chromium"], { encoding: "utf8" }).trim(), args: ["--no-sandbox"] });
-const failed = [];
+const failed = [], taken = new Set();
 
 for (const [id, guide] of Object.entries(GUIDES)) {
   if (wanted.length && !wanted.includes(id)) continue;
@@ -82,6 +82,7 @@ for (const [id, guide] of Object.entries(GUIDES)) {
         return { data: canvas.toDataURL("image/webp", 0.8).split(",")[1], width: image.width, height: image.height };
       }, png.toString("base64"));
       writeFileSync(join(OUT, `${id}-${name}.webp`), Buffer.from(data, "base64"));
+      taken.add(`${id}-${name}`);
       shots[`${id}-${name}`] = { version, width, height };
     },
   };
@@ -156,6 +157,8 @@ for (const [id, guide] of Object.entries(GUIDES)) {
   }
   await context.close();
 }
+// After a full run, whatever was not taken this time is left over from before.
+if (!wanted.length && !failed.length) for (const name of Object.keys(shots)) if (!taken.has(name)) { delete shots[name]; rmSync(join(OUT, `${name}.webp`), { force: true }); }
 writeFileSync(LIST, `${JSON.stringify(Object.fromEntries(Object.entries(shots).sort(([a], [b]) => a < b ? -1 : 1)), null, 2)}\n`);
 await browser.close();
 server.close();

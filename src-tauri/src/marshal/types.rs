@@ -273,6 +273,13 @@ impl RubyValue {
                 RubyValue::Array(arr.iter().map(RubyValue::from_json_value).collect())
             }
             Value::Object(map) => {
+                // The editor makes these without saying what they are, and the game stops on a plain hash.
+                if let Some(class) = class_by_shape(map) {
+                    let mut named = map.clone();
+                    named.remove("source_index");
+                    named.insert("__class".into(), Value::String(class.into()));
+                    return RubyValue::from_json_value(&Value::Object(named));
+                }
                 // If it has __class, reconstruct appropriately
                 if let Some(Value::String(class_name)) = map.get("__class") {
                     // Color/Tone → UserDefined binary (4 f64 = 32 bytes)
@@ -453,6 +460,31 @@ impl fmt::Display for RubyValue {
             RubyValue::Extended { module_name, .. } => write!(f, "Extended:{}", module_name),
             RubyValue::Class(name) => write!(f, "Class:{}", name),
             RubyValue::Module(name) => write!(f, "Module:{}", name),
+        }
+    }
+}
+
+/// What a piece of an event is, told by its fields alone.
+fn class_by_shape(map: &serde_json::Map<String, serde_json::Value>) -> Option<&'static str> {
+    let has = |names: &[&str]| map.keys().filter(|key| *key != "source_index").count() == names.len() && names.iter().all(|name| map.contains_key(*name));
+    [("RPG::EventCommand", &["code", "indent", "parameters"][..]), ("RPG::MoveCommand", &["code", "parameters"]),
+        ("RPG::MoveRoute", &["list", "repeat", "skippable"]), ("RPG::AudioFile", &["name", "pitch", "volume"])]
+        .into_iter().find(|(_, names)| has(names)).map(|(class, _)| class)
+}
+
+impl RubyValue {
+    /// Puts right commands that an earlier version saved as plain hashes. True if there were any.
+    pub fn name_plain_commands(&mut self) -> bool {
+        match self {
+            RubyValue::Array(items) => items.iter_mut().fold(false, |found, item| item.name_plain_commands() || found),
+            RubyValue::Object(object) => object.instance_vars.iter_mut().fold(false, |found, (_, value)| value.name_plain_commands() || found),
+            RubyValue::Hash(..) => {
+                let named = RubyValue::from_json_value(&self.to_json_value());
+                let found = matches!(named, RubyValue::Object(_));
+                if found { *self = named; }
+                found
+            }
+            _ => false,
         }
     }
 }
