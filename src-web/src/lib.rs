@@ -101,6 +101,7 @@ fn run(command: &str, mut args: Value) -> Result<Value, String> {
         read_project_audio(project_path, asset_type, asset_name);
         rename_record_assets(project_path, kind, from, to, apply);
         list_assets(project_path);
+        take_import_leftovers();
         rename_asset(project_path, path, name);
         read_battle_animations(project_path);
         read_todo_list(project_path);

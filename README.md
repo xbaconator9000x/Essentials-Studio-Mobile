@@ -21,6 +21,8 @@ RPG Maker XP only runs on Windows, so if you're away from your PC you can't real
 |---|---|---|---|
 | ![Home screen on a phone](docs/phone_home.png) | ![A map on a phone](docs/phone_map.png) | ![Drawing a sprite on a phone](docs/phone_sprite_workshop.png) | ![Making a new Pokémon on a phone](docs/phone_new_pokemon.png) |
 
+If you're not sure where to start, there's a [manual with step by step guides](docs/MANUAL.md). It's in the app too, under Help.
+
 ## Get it
 
 This is still a preview, so please keep a backup of your project.
@@ -45,7 +47,7 @@ Open the web app in Safari, tap Share, then Add to Home Screen, and use it from 
 2. Import the ZIP and make your changes.
 3. Export a new ZIP when you're done.
 
-Your original ZIP never gets changed. The app takes ZIPs up to 4 GB and the web app up to 1 GB. A finished game works too, as long as its data isn't locked inside an encrypted `Game.rgssad` file.
+Your original ZIP never gets changed. If the game is a few folders deep, or there are other files next to it, the app finds the game and tells you how many files it left out. The app takes ZIPs up to 4 GB and the web app up to 1 GB. A finished game works too, as long as its data isn't locked inside an encrypted `Game.rgssad` file.
 
 ### Which versions of Essentials work
 
@@ -75,7 +77,7 @@ Moves, abilities, items, types, encounters and the rest of the PBS files have th
 
 ### Art, sound and text
 
-The sprite workshop can draw or edit any picture in the game. It has layers, shading, and a picture to trace, and you can see how a sprite looks in battle or walking around before you save it. If you want your sprites to match GBA or DS style, there are colour limits for both.
+The sprite workshop can draw or edit any picture in the game. It has layers, shading, and a picture to trace, and you can see how a sprite looks in battle or walking around before you save it. If you want your sprites to match GBA or DS style, there are colour limits for both. You can also make a new character out of two you already have, by putting one's head on the other's body.
 
 You can also go through all of the pictures and sounds in the game, and add, replace or delete them. Game text puts every line the player reads on one screen, which helps with fixing typos. It can go out as a spreadsheet and come back in if you're translating.
 
@@ -87,7 +89,7 @@ Walk test is quicker. It lets you walk around your maps inside the editor, with 
 
 The to-do list is for keeping track of what your game still needs. You can link a task to a map and tap it to go straight there. It's saved as a text file in your project, so it comes along when you export and you can open it on your PC.
 
-Check goes through your project looking for problems, like a door that leads to a map that doesn't exist. Save points let you go back if you break something.
+Check goes through your project looking for problems, like a door that leads to a map that doesn't exist, or someone the player can't walk to. Save points let you go back if you break something.
 
 ### Everything else
 

@@ -121,7 +121,6 @@ export function Playtest({ projectPath, projectName, mapInfos, from, mapId, cove
           <Options label="Start at" value={at ? "here" : "title"} options={[["title", "Title screen"], ["here", "A place I choose"]]}
             onChange={(where) => where === "title" ? change({ at: null }) : setPicking({ what: "map" })} />
         </Row>
-        {!at && <p className="event-maker-about">The whole game, as a player would see it.</p>}
         {at && (
           <>
             <Row label="Place"><Choice value={place ?? ""} empty="Choose a place" onClick={() => setPicking({ what: "map" })} /></Row>

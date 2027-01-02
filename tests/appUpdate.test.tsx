@@ -34,3 +34,13 @@ it("asks for a tap on an iPhone, then opens the share sheet", async () => {
   expect(share.mock.calls[1][0].files[0].name).toBe("Opal.zip");
   await waitFor(() => expect(screen.queryByText("Opal.zip")).toBeNull());
 });
+
+it("says what an import left out of the ZIP", async () => {
+  const api = await import("../src/services/tauriApi");
+  const ask = vi.spyOn(api, "invoke").mockResolvedValueOnce(["Wrapper/Files/Pokemon Outback", 17366]).mockResolvedValueOnce(["Game", 1]).mockResolvedValueOnce(null);
+  const { importLeftovers } = await import("../src/services/archiveApi");
+  expect(await importLeftovers()).toBe("Imported “Pokemon Outback”. 17,366 files outside that folder in the ZIP were left out.");
+  expect(await importLeftovers()).toBe("Imported “Game”. One file outside that folder in the ZIP was left out.");
+  expect(await importLeftovers()).toBeNull();
+  ask.mockRestore();
+});

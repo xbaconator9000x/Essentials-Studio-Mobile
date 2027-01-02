@@ -13,7 +13,7 @@ const THEMES: { choice: ThemeChoice; label: string }[] = [
 ];
 
 /** `appCopy` is true when the project was imported from a ZIP rather than opened in place. */
-export function MobileSettings({ projectName, appCopy }: { projectName: string; appCopy: boolean }) {
+export function MobileSettings({ projectName, appCopy, onHelp }: { projectName: string; appCopy: boolean; onHelp: () => void }) {
   const [theme, setTheme] = useState(readTheme);
   const [reportError, setReportError] = useState<string | null>(null);
   const report = (kind: "bug" | "idea") => { setReportError(null); openReport(kind).catch((cause) => setReportError(String(cause))); };
@@ -42,6 +42,8 @@ export function MobileSettings({ projectName, appCopy }: { projectName: string; 
           your original ZIP somewhere safe. {isWebApp ? "Clearing this site's data" : "Uninstalling the app"} deletes its copies.</p>
       </>}
       <UpdateSettings />
+      <h2>Help</h2>
+      <div className="settings-report"><button type="button" onClick={onHelp}>Guides and manual</button></div>
       <h2>Problems and ideas</h2>
       <div className="settings-report">
         <button type="button" onClick={() => report("bug")}>Report a problem</button>

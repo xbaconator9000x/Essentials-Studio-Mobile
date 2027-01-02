@@ -27,6 +27,8 @@ interface Props {
   trace: Trace | null;
   /** Draw with a pointer the finger pushes about. */
   pointer: boolean;
+  /** One finger moves the drawing about, and nothing draws. */
+  moving: boolean;
   onBegin: (point: Point) => void;
   onMove: (point: Point) => void;
   onEnd: (point: Point) => void;
@@ -39,7 +41,7 @@ const TOP = 68;
 
 /** The drawing on its paper. One finger draws, two move and zoom, holding still picks up a colour. */
 export const WorkshopCanvas = forwardRef<CanvasHandle, Props>(function WorkshopCanvas(props, handle) {
-  const { image, area, pointer } = props;
+  const { image, area, pointer, moving } = props;
   const holder = useRef<HTMLDivElement>(null);
   const screen = useRef<HTMLCanvasElement>(null);
   const paper = useRef<HTMLCanvasElement | null>(null);
@@ -255,7 +257,7 @@ export const WorkshopCanvas = forwardRef<CanvasHandle, Props>(function WorkshopC
       return;
     }
     if (fingers.current.size > 2) return;
-    if (event.button === 1) { doing.current = "moving"; return; }
+    if (event.button === 1 || (moving && event.button === 0)) { doing.current = "moving"; return; }
     if (event.button === 2 || event.altKey) { doing.current = "done"; props.onPick(pixel(at)); return; }
     if (pointer) { doing.current = "nothing"; return; }
     doing.current = "drawing";
@@ -273,7 +275,7 @@ export const WorkshopCanvas = forwardRef<CanvasHandle, Props>(function WorkshopC
     if (!before) return;
     const at = place(event);
     if (doing.current === "moving") {
-      if (fingers.current.size < 2) { fingers.current.set(event.pointerId, at); if (event.buttons === 4) moveView(view.current.zoom, at, at.x - before.x, at.y - before.y); return; }
+      if (fingers.current.size < 2) { fingers.current.set(event.pointerId, at); if (event.buttons === 4 || (moving && event.buttons === 1)) moveView(view.current.zoom, at, at.x - before.x, at.y - before.y); return; }
       const was = spread();
       fingers.current.set(event.pointerId, at);
       const is = spread();
@@ -310,7 +312,7 @@ export const WorkshopCanvas = forwardRef<CanvasHandle, Props>(function WorkshopC
 
   return (
     <div className="workshop-canvas" ref={holder}>
-      <canvas ref={screen} role="application" aria-label="Drawing" onPointerDown={down} onPointerMove={move} onPointerUp={up}
+      <canvas ref={screen} className={moving ? "is-moving" : undefined} role="application" aria-label="Drawing" onPointerDown={down} onPointerMove={move} onPointerUp={up}
         onPointerCancel={(event) => up(event, true)} onContextMenu={(event) => event.preventDefault()} />
       {pointer && (
         <div className="workshop-press">

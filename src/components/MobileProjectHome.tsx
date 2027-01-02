@@ -28,22 +28,24 @@ interface Props {
   onOpenSprites: () => void;
   onFind: () => void;
   onCheck: () => void;
+  onHelp: () => void;
 }
 
 /** Top of the phone project screen: back to work, and what is not saved yet. */
 export function MobileProjectHome({
   currentMapId, currentMapName, thumbnails, unsaved, busy, onContinue, onPlay, onWalkTest, onWorld, onSavePoints, onPlugins, onGameText, onAssets, onTodo, onSave,
-  onOpenPbs, onOpenDatabase, onOpenScripts, onOpenSprites, onFind, onCheck,
+  onOpenPbs, onOpenDatabase, onOpenScripts, onOpenSprites, onFind, onCheck, onHelp,
 }: Props) {
   const editors = [
-    ["Game data", "Pokémon, trainers, items", onOpenPbs],
-    ...(onGameText ? [["Game text", "Dialogue, translation", onGameText]] as const : []),
-    ...(onAssets ? [["Art and sound", "Add your own files", onAssets]] as const : []),
-    ["Database", "Common events, tilesets", onOpenDatabase],
-    ["Sprites", "Draw and edit", onOpenSprites],
-    ["Scripts", "Ruby code", onOpenScripts],
-    ...(onTodo ? [["To-do list", "What your game needs", onTodo]] as const : []),
-    ...(onPlugins ? [["Plugins", "Add-ons for your game", onPlugins]] as const : []),
+    ["Game data", onOpenPbs],
+    ...(onGameText ? [["Game text", onGameText]] as const : []),
+    ...(onAssets ? [["Art and sound", onAssets]] as const : []),
+    ["Database", onOpenDatabase],
+    ["Sprites", onOpenSprites],
+    ["Scripts", onOpenScripts],
+    ...(onTodo ? [["To-do list", onTodo]] as const : []),
+    ...(onPlugins ? [["Plugins", onPlugins]] as const : []),
+    ["Help", onHelp],
   ] as const;
   const helpers = [["Find", onFind], ["Check", onCheck], ...(onSavePoints ? [["Save points", onSavePoints]] as const : [])] as const;
   return (
@@ -62,17 +64,17 @@ export function MobileProjectHome({
       {onPlay && (
         <button type="button" className="project-home-walk project-home-real" disabled={busy} onClick={onPlay}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z" /></svg>
-          <span><strong>Play the game</strong><small>The real thing, from any place</small></span>
+          <span><strong>Play the game</strong></span>
         </button>
       )}
       <div className="project-home-play">
         <button type="button" className="project-home-walk" disabled={busy} onClick={onWalkTest}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v4H9zM8 8h8v6h-2v7h-1.5v-6h-1v6H10v-7H8z" /></svg>
-          <span><strong>Walk test</strong><small>Quick look around</small></span>
+          <span><strong>Walk test</strong></span>
         </button>
         <button type="button" className="project-home-walk" disabled={busy} onClick={onWorld}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h8v9H3zM13 8h8v6h-8zM5 15h9v5H5z" /></svg>
-          <span><strong>World</strong><small>All joined together</small></span>
+          <span><strong>World</strong></span>
         </button>
       </div>
       {unsaved.length > 0 && (
@@ -85,10 +87,9 @@ export function MobileProjectHome({
         </div>
       )}
       <div className="project-home-editors" role="group" aria-label="Project editors">
-        {editors.map(([name, about, open]) => (
+        {editors.map(([name, open]) => (
           <button key={name} type="button" disabled={busy} onClick={open}>
             <strong>{name}</strong>
-            <span>{about}</span>
           </button>
         ))}
       </div>

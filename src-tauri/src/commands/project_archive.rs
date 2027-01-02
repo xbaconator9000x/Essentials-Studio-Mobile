@@ -360,44 +360,62 @@ fn extract_archive(archive_path: &Path, extracted: &Path, progress: &dyn Fn(usiz
         }
     }
 
-    discover_project_root(extracted)
+    let project = discover_project_root(extracted)?;
+    // Only the project itself is kept, so whoever imported it has to hear about the rest.
+    let inside = project.strip_prefix(extracted).unwrap_or(Path::new("")).to_string_lossy().replace('\\', "/");
+    let left_out = zip.file_names().filter(|name| !name.ends_with('/') && !inside.is_empty() && !name.starts_with(&format!("{inside}/"))).count();
+    *LEFT_OUT.lock().unwrap_or_else(|held| held.into_inner()) = (left_out > 0).then(|| (inside, left_out));
+    Ok(project)
 }
 
-/// ZIPs created by GitHub or project backup tools may wrap the actual RMXP
-/// project in multiple directories. Follow only a chain of *single* directories.
-/// Never silently discard sibling files or an additional project when the
-/// staging tree is removed.
+/// The project's folder in the last ZIP, and how many files outside it were not kept.
+static LEFT_OUT: std::sync::Mutex<Option<(String, usize)>> = std::sync::Mutex::new(None);
+
+/// What the last import left out, told once.
+#[tauri::command]
+pub async fn take_import_leftovers() -> Result<Option<(String, usize)>, String> {
+    Ok(LEFT_OUT.lock().unwrap_or_else(|held| held.into_inner()).take())
+}
+
+/// The folder in an unpacked ZIP that is the project, however deep it is and whatever lies beside it.
+/// A finished game often leaves out Game.rxproj, which only tells RPG Maker XP that this is a
+/// project. With all of its data there, the folder counts as one and the file is put back.
 fn discover_project_root(extracted: &Path) -> Result<PathBuf, String> {
-    let mut candidate = extracted.to_path_buf();
-    loop {
-        if candidate.join("Game.rxproj").is_file() {
-            return Ok(candidate);
+    let mut level = vec![extracted.to_path_buf()];
+    let (mut found, mut without_rxproj, mut locked) = (Vec::new(), Vec::new(), false);
+    while !level.is_empty() {
+        let mut next = Vec::new();
+        for folder in level {
+            let complete = ["MapInfos", "System", "Tilesets"].iter().all(|name| folder.join(format!("Data/{name}.rxdata")).is_file());
+            // What is inside a project belongs to it, including any copy of itself.
+            if folder.join("Game.rxproj").is_file() { found.push(folder); continue; }
+            if complete { without_rxproj.push(folder); continue; }
+            locked |= ["Game.rgssad", "Game.rgss2a", "Game.rgss3a"].iter().any(|name| folder.join(name).is_file());
+            for entry in fs::read_dir(&folder).map_err(|e| e.to_string())? {
+                let entry = entry.map_err(|e| e.to_string())?;
+                if entry.file_type().map_err(|e| e.to_string())?.is_dir() { next.push(entry.path()); }
+            }
         }
-        // A finished game often leaves out Game.rxproj, which only tells RPG Maker XP
-        // that this is a project. With all of its data here, it can be put back.
-        if ["MapInfos", "System", "Tilesets"].iter().all(|name| candidate.join(format!("Data/{name}.rxdata")).is_file()) {
-            fs::write(candidate.join("Game.rxproj"), "RPGXP 1.03").map_err(|e| disk_error("Could not add Game.rxproj", &e))?;
-            return Ok(candidate);
-        }
-        if ["Game.rgssad", "Game.rgss2a", "Game.rgss3a"].iter().any(|name| candidate.join(name).is_file()) {
-            return Err("This game's data is locked inside an encrypted file, so there is nothing here to edit. Only the person who made it has the project".into());
-        }
-        let mut entries = fs::read_dir(&candidate).map_err(|e| e.to_string())?;
-        let only = entries
-            .next()
-            .transpose()
-            .map_err(|e| e.to_string())?
-            .ok_or("ZIP does not contain Game.rxproj in a project directory")?;
-        if entries.next().transpose().map_err(|e| e.to_string())?.is_some() {
-            return Err(
-                "ZIP has files outside its single project folder or multiple RPG Maker projects; repackage the project without unrelated wrapper files".into()
-            );
-        }
-        if !only.file_type().map_err(|e| e.to_string())?.is_dir() {
-            return Err("ZIP does not contain Game.rxproj in a project directory".into());
-        }
-        candidate = only.path();
+        level = next;
     }
+    let mut projects = if found.is_empty() { without_rxproj } else { found };
+    if projects.len() > 1 {
+        projects.sort();
+        let names: Vec<_> = projects.iter().take(4).map(|path| path.strip_prefix(extracted).unwrap_or(path).to_string_lossy().into_owned()).collect();
+        return Err(format!("There are {} games in this ZIP ({}). Make a ZIP of just the one you want", projects.len(), names.join(", ")));
+    }
+    let Some(project) = projects.pop() else {
+        return Err(if locked {
+            "This game's data is locked inside an encrypted file, so there is nothing here to edit. Only the person who made it has the project"
+        } else {
+            "There is no Essentials game in this ZIP. It needs the folder that has Data and Graphics in it"
+        }.into());
+    };
+    let marker = project.join("Game.rxproj");
+    if !marker.exists() {
+        fs::write(marker, "RPGXP 1.03").map_err(|e| disk_error("Could not add Game.rxproj", &e))?;
+    }
+    Ok(project)
 }
 
 fn finish_import(archive_path: PathBuf, imports: PathBuf, projects: PathBuf, id: String, progress: &dyn Fn(usize, usize)) -> Result<String, String> {
@@ -2903,7 +2921,7 @@ mod archive_roundtrip_tests {
     }
 
     #[test]
-    fn rejects_siblings_at_every_wrapper_level_without_publishing_partial_project() {
+    fn finds_the_project_beside_other_files_at_every_wrapper_level() {
         for sibling in ["Repository/README.md", "Repository/Essentials/notes.txt"] {
             let sandbox = Sandbox::new();
             let imports = sandbox.path("imports");
@@ -2915,10 +2933,9 @@ mod archive_roundtrip_tests {
             let original = sandbox.path("original-with-sibling.zip");
             fs::copy(&archive, &original).unwrap();
             let original_bytes = fs::read(&original).unwrap();
-            let error = finish_import(archive, imports.clone(), projects.clone(), "import-test".into(), &|_, _| {})
-                .unwrap_err();
-            assert!(error.contains("outside its single project folder"), "{error}");
-            assert!(!projects.join("import-test").exists());
+            finish_import(archive, imports.clone(), projects.clone(), "import-test".into(), &|_, _| {}).unwrap();
+            assert!(projects.join("import-test/Game.rxproj").is_file());
+            assert!(!projects.join("import-test").join(Path::new(sibling).file_name().unwrap()).exists());
             assert!(!imports.join("import-test-extracted").exists());
             assert_eq!(fs::read(&original).unwrap(), original_bytes);
             assert_eq!(read_zip_file(&original, sibling), b"unrelated");
@@ -2941,19 +2958,8 @@ mod archive_roundtrip_tests {
         }
         zip.finish().unwrap();
         let error = extract_archive(&multi, &sandbox.path("multiple-extracted"), &|_, _| {}).unwrap_err();
-        assert!(error.contains("multiple RPG Maker projects"), "{error}");
+        assert!(error.contains("2 games in this ZIP (First, Second)"), "{error}");
     }
-
-    #[test]
-    fn rejects_nested_project_with_unrelated_sibling_instead_of_dropping_it() {
-        let sandbox = Sandbox::new();
-        let archive = sandbox.path("with-sibling.zip");
-        sample_zip(&archive, "ExampleProject/", Some("outside.txt"));
-        let output = sandbox.path("extracted");
-        let error = extract_archive(&archive, &output, &|_, _| {}).unwrap_err();
-        assert!(error.contains("outside its single project folder"), "{error}");
-    }
-
 
     #[test]
     fn rejects_nonportable_names_and_case_collisions_before_extraction() {
@@ -3541,6 +3547,21 @@ mod archive_roundtrip_tests {
         game_zip(&root.join("a.zip"), ["Game/Game.exe", "Game/Game.rgssad", "Game/Audio/a.ogg"].map(String::from).into_iter());
         let error = extract_archive(&root.join("a.zip"), &root.join("out"), &|_, _| {}).unwrap_err();
         assert!(error.contains("encrypted"), "{error}");
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn finds_a_game_in_a_folder_with_a_shortcut_and_a_stray_data_folder() {
+        let root = std::env::temp_dir().join(format!("essentials-deep-{}", std::process::id()));
+        fs::create_dir_all(&root).unwrap();
+        game_zip(&root.join("a.zip"), ["Outback/Outback/Game - Shortcut.lnk", "Outback/Outback/Files/Data/Animations.rxdata",
+            "Outback/Outback/Files/Pokemon Outback/Game.rxproj", "Outback/Outback/Files/Pokemon Outback/Data/Map001.rxdata",
+            "Outback/Outback/Files/Pokemon Outback/Backup/Game.rxproj"].map(String::from).into_iter());
+        let project = extract_archive(&root.join("a.zip"), &root.join("out"), &|_, _| {}).unwrap();
+        assert!(project.ends_with("Files/Pokemon Outback"));
+        game_zip(&root.join("none.zip"), ["Notes/readme.txt"].map(String::from).into_iter());
+        let error = extract_archive(&root.join("none.zip"), &root.join("none"), &|_, _| {}).unwrap_err();
+        assert!(error.contains("no Essentials game"), "{error}");
         fs::remove_dir_all(root).unwrap();
     }
 }

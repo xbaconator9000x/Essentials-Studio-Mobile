@@ -78,6 +78,51 @@ describe("the sprite workshop", () => {
     expect((screen.getByRole("button", { name: "Undo" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
+  it("moves the paper with one finger without drawing, until a tool or colour is chosen", async () => {
+    const { drag } = await openEevee();
+    const undo = () => screen.getByRole("button", { name: "Undo" }) as HTMLButtonElement;
+    const move = () => screen.getByRole("button", { name: "Move" }).getAttribute("aria-pressed");
+    press("Move");
+    drag([2, 2], [6, 2]);
+    expect(undo().disabled).toBe(true);
+    press("Pencil");
+    expect(move()).toBe("false");
+    press("Move");
+    press(/^Draw with/);
+    expect(move()).toBe("false");
+    drag([2, 2], [6, 2]);
+    expect(undo().disabled).toBe(false);
+  });
+
+  it("picks a colour up with one tap, then goes back to the tool", async () => {
+    const { canvas, at, drag } = await openEevee();
+    press("Fill");
+    press("Pick");
+    fireEvent.pointerDown(canvas, { pointerId: 1, ...at(5, 20) });
+    fireEvent.pointerUp(canvas, { pointerId: 1, ...at(5, 20) });
+    screen.getByText("Picked up #c82828.", { exact: false });
+    expect(screen.getByRole("button", { name: "Pick" }).getAttribute("aria-pressed")).toBe("false");
+    expect(screen.getByRole("button", { name: "Fill" }).getAttribute("aria-pressed")).toBe("true");
+    expect((screen.getByRole("button", { name: "Undo" }) as HTMLButtonElement).disabled).toBe(true);
+    drag([2, 2], [2, 2]);
+    expect((screen.getByRole("button", { name: "Undo" }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("steps through a walking sprite, and picks one from all of them", async () => {
+    files.openPicture.mockResolvedValue(opened(blank(64, 96)));
+    render(<SpriteWorkshop projectPath="/p" start="Characters/NPC.png" onClose={vi.fn()} onSaved={vi.fn()} />);
+    await screen.findByRole("application", { name: "Drawing" });
+    press("Next step");
+    press("Choose a step, now Down 1");
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Choose a step" })).getByRole("button", { name: "Up 4" }));
+    expect(screen.queryByRole("dialog", { name: "Choose a step" })).toBeNull();
+    press("Choose a step, now Up 4");
+    press("Work on all of them");
+    press("Step before");
+    press("Next step");
+    screen.getByRole("button", { name: "Choose a step, now Down 1" });
+  });
+
   it("moves what is selected and leaves nothing behind", async () => {
     const { drag } = await openEevee();
     press("Select");

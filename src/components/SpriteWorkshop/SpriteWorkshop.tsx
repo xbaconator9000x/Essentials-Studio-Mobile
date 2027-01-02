@@ -12,6 +12,7 @@ import { resizeCanvas } from "../../services/workshop/pixels";
 import { readSettings } from "../../services/workshop/settings";
 import { BottomSheet } from "../shared/BottomSheet";
 import { ProjectGraphic } from "../shared/ProjectGraphic";
+import { MakePerson } from "./MakePerson";
 import { WorkshopEditor } from "./WorkshopEditor";
 import "./SpriteWorkshop.css";
 
@@ -38,6 +39,7 @@ export function SpriteWorkshop({ projectPath, start = null, taking, onClose, onS
   const [query, setQuery] = useState("");
   const [limit, setLimit] = useState(STEP);
   const [making, setMaking] = useState<string | null>(null);
+  const [mixing, setMixing] = useState(false);
   const [version, setVersion] = useState(0);
   const [problem, setProblem] = useState<string | null>(null);
   const [opening, setOpening] = useState(start !== null);
@@ -75,7 +77,7 @@ export function SpriteWorkshop({ projectPath, start = null, taking, onClose, onS
   useEffect(() => { if (start && !taking) void open(start); }, [start, taking, open]);
 
   const leaveFolder = () => { setFolder(null); setQuery(""); setLimit(STEP); setProblem(null); };
-  useBackToClose(() => { if (folder) leaveFolder(); else onClose(); }, working === null && making === null);
+  useBackToClose(() => { if (folder) leaveFolder(); else onClose(); }, working === null && making === null && !mixing);
 
   const folders = useMemo(() => assetFolders(assets ?? []).filter(({ path }) => path.startsWith("Graphics/")), [assets]);
   const here = folders.find(({ path }) => path === folder);
@@ -92,6 +94,9 @@ export function SpriteWorkshop({ projectPath, start = null, taking, onClose, onS
     <WorkshopEditor key={`${working.path}:${working.round}`} projectPath={projectPath} path={working.path} opened={working.opened} exists={working.exists}
       onUse={taking && ((image, shiny) => taking.onUse(image, shiny))} onSaved={() => { setVersion((now) => now + 1); onSaved(); }} onCopied={(path) => void open(path)}
       onLeave={() => { if (start) onClose(); else { setWorking(null); look(); } }} />
+  ) : mixing && assets ? (
+    <MakePerson projectPath={projectPath} assets={assets} onClose={() => setMixing(false)}
+      onMake={(path, image, scale) => { setMixing(false); setWorking({ path, opened: { ...fresh(image, scale, null), dirty: true }, exists: false, round: 0 }); }} />
   ) : start ? <p className="workshop-status" role="status">{problem ?? "Opening…"}</p> : (
     <>
       <header>
@@ -103,6 +108,7 @@ export function SpriteWorkshop({ projectPath, start = null, taking, onClose, onS
         <input type="search" aria-label="Search pictures" placeholder={folder ? "Search here" : "Search every picture"} value={query} onChange={(event) => { setQuery(event.target.value); setLimit(STEP); }} />
         {(problem || opening) && <p className={`workshop-message${problem ? " is-problem" : ""}`} role={problem ? "alert" : "status"}>{problem ?? "Opening…"}</p>}
         {!assets && !problem && <p className="workshop-status" role="status">Looking…</p>}
+        {assets && (!folder || folder === "Graphics/Characters") && !search && <button type="button" className="workshop-wide" onClick={() => setMixing(true)}>Make a character from two others</button>}
         {assets && !folder && !search && (
           <>
             {recent.length > 0 && <section><h3>Carry on</h3><div className="workshop-recent">{recent.slice(0, 12).map(({ path, saved }) => picture(path, saved ? undefined : "Not saved"))}</div></section>}

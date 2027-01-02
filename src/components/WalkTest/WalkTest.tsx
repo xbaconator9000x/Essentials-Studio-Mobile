@@ -242,7 +242,7 @@ export function WalkTest({ projectPath, mapInfos, edited, start, onEditMap, onEd
               onChange={(event) => { world.ghost = event.target.checked; setShown(`ghost ${world.ghost}`); }} />
           </label>
           <label className="map-sheet-switch">
-            <span>Wild Pokémon<small>Appear by the game's own chances</small></span>
+            <span>Wild Pokémon</span>
             <input type="checkbox" role="switch" aria-label="Wild Pokémon" checked={world.wild}
               onChange={(event) => { world.wild = event.target.checked; setShown(`wild ${world.wild}`); }} />
           </label>
@@ -257,7 +257,7 @@ export function WalkTest({ projectPath, mapInfos, edited, start, onEditMap, onEd
               }} />
           </label>
           <div className="walk-test-menu">
-            {onPlay && <button type="button" onClick={() => onPlay({ mapId: world.map.id, x: world.player.x, y: world.player.y })}>Play the real game from here</button>}
+            {onPlay && <button type="button" onClick={() => onPlay({ mapId: world.map.id, x: world.player.x, y: world.player.y })}>Play from here</button>}
             <button type="button" disabled={world.runningEvent !== null} onClick={() => { setPlacing(true); setSheet(null); }}>Move me somewhere else</button>
             <button type="button" onClick={() => setSheet("state")}>Switches and variables</button>
             {world.runningEvent !== null && (

@@ -189,7 +189,16 @@ try {
   await page.locator(".plugins-row", { hasText: "Fancy Bag" }).waitFor();
   await page.goBack();
 
-  await button("World All joined together").click();
+  await button("Help").click();
+  await page.getByRole("searchbox", { name: "Search the manual" }).fill("stamp");
+  await page.locator(".help-list button", { hasText: "Paint a map" }).click();
+  await page.getByRole("heading", { level: 1, name: "Paint a map, and save a house as a stamp" }).waitFor();
+  await shot("help");
+  await page.goBack();
+  await page.goBack();
+  await page.locator(".help").waitFor({ state: "detached" });
+
+  await button("World").click();
   await page.getByRole("dialog", { name: "World view" }).waitFor();
   await shot("world");
   await page.goBack();

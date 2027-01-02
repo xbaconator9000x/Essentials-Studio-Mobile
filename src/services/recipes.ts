@@ -53,17 +53,17 @@ const rules = (names: unknown[]) => {
 
 export const RECIPES: readonly Recipe[] = [
   {
-    id: "question", name: "Yes or no question", about: "A different answer for each", group: "Talking",
+    id: "question", name: "Yes or no question", about: "Ask a question and answer either way", group: "Talking",
     fields: [words("asks", "Asks"), maybe("yes", "If yes"), maybe("no", "If no")],
     make: (v) => ({ commands: [...talk(v.asks), ...ask((i) => talk(v.yes, i), (i) => talk(v.no, i))] }),
   },
   {
-    id: "first-time", name: "First time only", about: "Something else after that", group: "Talking", eventOnly: true,
+    id: "first-time", name: "First time only", about: "Says one thing once, then another after that", group: "Talking", eventOnly: true,
     fields: [words("first", "The first time"), words("later", "Every time after"), remember],
     make: (v) => ({ commands: either(isOn(v.letter), (i) => talk(v.later, i), (i) => [...talk(v.first, i), selfSwitch(String(v.letter), i)]) }),
   },
   {
-    id: "time", name: "Day or night", about: "Different words after dark", group: "Talking",
+    id: "time", name: "Day or night", about: "Says different things at night", group: "Talking",
     fields: [words("day", "In the day"), words("night", "At night")],
     make: (v) => ({ commands: either([12, "PBDayNight.isNight?"], (i) => talk(v.night, i), (i) => talk(v.day, i)) }),
   },
@@ -73,12 +73,12 @@ export const RECIPES: readonly Recipe[] = [
     make: (v, old) => ({ commands: either([12, `${player(old)}.badge_count >= ${v.badges}`], (i) => talk(v.yes, i), (i) => talk(v.no, i)) }),
   },
   {
-    id: "has-pokemon", name: "Needs a Pokémon", about: "Looks for one in the party", group: "Talking",
+    id: "has-pokemon", name: "Needs a Pokémon", about: "Checks the party for a Pokémon", group: "Talking",
     fields: [{ key: "species", label: "Pokémon", kind: "pokemon", ...answers }, words("yes", "If it is in the party"), words("no", "If not")],
     make: (v, old) => ({ commands: either([12, `${player(old)}.has_species?(:${v.species})`], (i) => talk(v.yes, i), (i) => talk(v.no, i)) }),
   },
   {
-    id: "gift", name: "Give an item once", about: "Asks for nothing back", group: "Giving and taking", eventOnly: true,
+    id: "gift", name: "Give an item once", about: "Gives it the first time you talk to them", group: "Giving and taking", eventOnly: true,
     fields: [words("before", "Says"), { key: "item", label: "Item", kind: "items", ...answers }, amount("quantity", "How many", 1, 99),
       words("later", "Every time after"), remember],
     make: (v) => ({ commands: either(isOn(v.letter), (i) => talk(v.later, i), (i) => [
@@ -88,7 +88,7 @@ export const RECIPES: readonly Recipe[] = [
     ]) }),
   },
   {
-    id: "wants-item", name: "Wants an item", about: "Checks the bag, and can take it", group: "Giving and taking",
+    id: "wants-item", name: "Wants an item", about: "Checks the bag for an item and can take it", group: "Giving and taking",
     fields: [{ key: "item", label: "Item", kind: "items", ...answers }, amount("quantity", "How many", 1, 99),
       { key: "take", label: "Take it from the bag", kind: "check", first: true }, words("yes", "If they have it"), words("no", "If not")],
     make: (v, old) => {
@@ -98,7 +98,7 @@ export const RECIPES: readonly Recipe[] = [
     },
   },
   {
-    id: "pay", name: "Costs money", about: "Asks first, then takes the money", group: "Giving and taking",
+    id: "pay", name: "Costs money", about: "Takes money if the player agrees", group: "Giving and taking",
     fields: [amount("price", "Price", 500, 999999), words("asks", "Asks", { hint: "The player's money shows beside the question." }), words("yes", "Once paid"), words("poor", "Without enough money"), maybe("no", "If they say no")],
     make: (v) => {
       const asks = talk(v.asks);
@@ -111,14 +111,14 @@ export const RECIPES: readonly Recipe[] = [
     },
   },
   {
-    id: "tutor", name: "Teach a move", about: "The player chooses who learns it", group: "Giving and taking",
+    id: "tutor", name: "Teach a move", about: "Teaches a move to a Pokémon the player picks", group: "Giving and taking",
     fields: [{ key: "move", label: "Move", kind: "moves", ...answers }, words("asks", "Asks"), words("yes", "Once learned"), maybe("no", "If not")],
     make: (v) => ({ commands: [...talk(v.asks), ...ask(
       (i) => either([12, `pbMoveTutorChoose(:${v.move})`], (inner) => talk(v.yes, inner), (inner) => talk(v.no, inner), i),
       (i) => talk(v.no, i))] }),
   },
   {
-    id: "trade", name: "Trade Pokémon", about: "One of theirs for one of the player's", group: "Giving and taking", eventOnly: true,
+    id: "trade", name: "Trade Pokémon", about: "Swaps one of the player's Pokémon", group: "Giving and taking", eventOnly: true,
     fields: [{ key: "wants", label: "Wants", kind: "pokemon", ...answers }, { key: "gives", label: "Gives", kind: "pokemon", ...answers },
       { key: "nickname", label: "Nickname of the one given", kind: "line", ...answers }, { key: "trader", label: "Trader's name", kind: "line", ...answers },
       words("asks", "Asks"), words("done", "After the trade"), maybe("no", "If they do not trade"), words("later", "Every time after"), remember],
@@ -135,13 +135,13 @@ export const RECIPES: readonly Recipe[] = [
     ]) }),
   },
   {
-    id: "heal", name: "Heal the party", about: "Fades out while they rest", group: "Giving and taking",
+    id: "heal", name: "Heal the party", about: "Fades out and heals the party", group: "Giving and taking",
     fields: [maybe("before", "Says"), maybe("after", "Afterwards")],
     make: (v, old) => ({ commands: [...talk(v.before), tone(-255, 10), command(106, [20]),
       ...script(`${player(old)}.heal_party`), tone(0, 10), command(106, [10]), ...talk(v.after)] }),
   },
   {
-    id: "wild", name: "Wild battle", about: "With rules for a special Pokémon", group: "Battles",
+    id: "wild", name: "Wild battle", about: "Starts a battle with a Pokémon", group: "Battles",
     fields: [{ key: "species", label: "Pokémon", kind: "pokemon", ...answers }, amount("level", "Level", 20, 100),
       { key: "stay", label: "Cannot run away", kind: "check", first: false }, { key: "noCatch", label: "Cannot be caught", kind: "check", first: false },
       { key: "canLose", label: "The story goes on if they lose", kind: "check", first: false },
@@ -153,7 +153,7 @@ export const RECIPES: readonly Recipe[] = [
     },
   },
   {
-    id: "trainer", name: "Trainer battle", about: "For rivals and gym leaders", group: "Battles",
+    id: "trainer", name: "Trainer battle", about: "Starts a battle with a trainer", group: "Battles",
     fields: [{ key: "trainer", label: "Trainer", kind: "trainers", ...answers }, maybe("before", "Before the battle"),
       { key: "double", label: "Two at a time", kind: "check", first: false },
       { key: "canLose", label: "The story goes on if they lose", kind: "check", first: false },
@@ -165,24 +165,24 @@ export const RECIPES: readonly Recipe[] = [
     },
   },
   {
-    id: "exclaim", name: "Surprise", about: "An exclamation mark over someone", group: "Scenes",
+    id: "exclaim", name: "Surprise", about: "Shows an exclamation mark", group: "Scenes",
     fields: [{ key: "who", label: "Who", kind: "options", first: "self", options: [["self", "This event"], ["player", "The player"]] }],
     make: (v) => ({ commands: script(`pbExclaim(${v.who === "player" ? "$game_player" : "get_self"})`) }),
   },
   {
-    id: "cry", name: "Pokémon cry", about: "Its cry, then its words", group: "Scenes",
+    id: "cry", name: "Pokémon cry", about: "Plays a cry, with a message if you like", group: "Scenes",
     fields: [{ key: "species", label: "Pokémon", kind: "pokemon", ...answers }, maybe("words", "Says")],
     make: (v) => ({ commands: [...script(`GameData::Species.play_cry(:${v.species})`), ...talk(v.words)] }),
   },
   {
-    id: "walk", name: "Walk somewhere", about: "And wait until they are there", group: "Scenes",
+    id: "walk", name: "Walk somewhere", about: "Moves someone and waits until they get there", group: "Scenes",
     fields: [{ key: "who", label: "Who", kind: "options", first: 0, options: [[0, "This event"], [-1, "The player"]] },
       { key: "way", label: "Direction", kind: "options", first: 1, options: [[1, "Down"], [2, "Left"], [3, "Right"], [4, "Up"]] },
       amount("steps", "Steps", 3, 50)],
     make: (v) => ({ commands: move(Number(v.who), Array.from({ length: Number(v.steps) }, () => step(Number(v.way)))) }),
   },
   {
-    id: "vanish", name: "Disappear for good", about: "Fades out, and they are gone", group: "Scenes", eventOnly: true,
+    id: "vanish", name: "Disappear for good", about: "Removes the event after a fade", group: "Scenes", eventOnly: true,
     fields: [maybe("words", "Says first"), { ...remember, hint: "This adds an empty page to the event, which takes over from then on." }],
     make: (v) => ({
       commands: [...talk(v.words), tone(-255, 10), command(106, [10]), selfSwitch(String(v.letter)), command(106, [10]), tone(0, 10)],

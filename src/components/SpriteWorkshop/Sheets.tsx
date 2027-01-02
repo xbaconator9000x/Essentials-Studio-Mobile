@@ -2,7 +2,8 @@ import { useState } from "react";
 import { PICTURE_FILES } from "../../services/assets";
 import type { Area } from "../../services/workshop/pixels";
 import { addLayer, mergeDown, moveLayer, removeLayer, type Picture } from "../../services/workshop/picture";
-import type { Kind } from "../../services/workshop/kinds";
+import type { Pixels } from "../../services/pokemonArt";
+import { DIRECTIONS, frameArea, frameName, type Frames, type Kind } from "../../services/workshop/kinds";
 import type { Settings } from "../../services/workshop/settings";
 import { BottomSheet } from "../shared/BottomSheet";
 import { TextPrompt } from "../shared/TextPrompt";
@@ -64,11 +65,11 @@ export function GuideSheet({ settings, mirror, trace, hasFrames, onSettings, onM
   );
   return (
     <BottomSheet plain title="Guides" onClose={onClose}>
-      <Switch label="Draw with a pointer" about="Push it about with one finger and hold Draw with another, so your finger is never in the way." on={settings.pointer} onChange={(pointer) => onSettings({ ...settings, pointer })} />
+      <Switch label="Draw with a pointer" about="Move it with one finger and hold Draw with another." on={settings.pointer} onChange={(pointer) => onSettings({ ...settings, pointer })} />
       <Switch label="Mirror left and right" on={mirror.across} onChange={(across) => onMirror({ ...mirror, across })} />
       <Switch label="Mirror top and bottom" on={mirror.down} onChange={(down) => onMirror({ ...mirror, down })} />
       <Switch label="Grid" on={settings.grid} onChange={(grid) => onSettings({ ...settings, grid })} />
-      {hasFrames && <Switch label="Show the step before" about="Faintly, behind the step you are drawing." on={settings.ghost} onChange={(ghost) => onSettings({ ...settings, ghost })} />}
+      {hasFrames && <Switch label="Show the step before" about="Shows it behind the one you're drawing." on={settings.ghost} onChange={(ghost) => onSettings({ ...settings, ghost })} />}
       <h3>Trace a picture</h3>
       <div className="workshop-pair">
         <FileButton onFile={onTraceFile}>{trace ? "Choose another" : "Choose a picture"}</FileButton>
@@ -159,6 +160,29 @@ export function FileSheet({ path, about, busy, onCopy, onSend, onReload, onClose
         {onCopy && <button type="button" disabled={busy} onClick={onCopy}>Save a copy</button>}
         <button type="button" disabled={busy} onClick={onSend}>Save to my files</button>
         {onReload && <button type="button" className="is-danger" disabled={busy} onClick={onReload}>Go back to the game’s</button>}
+      </div>
+    </BottomSheet>
+  );
+}
+
+/** Every step of a picture at once, a row for each way it faces. */
+export function FrameSheet({ image, frames, frame, onChoose, onClose }: {
+  image: Pixels; frames: Frames; frame: number | null; onChoose: (frame: number | null) => void; onClose: () => void;
+}) {
+  const walking = frames.down === 4 && frames.across === 4;
+  return (
+    <BottomSheet title="Choose a step" onClose={onClose}>
+      <button type="button" className="workshop-wide" aria-pressed={frame === null} onClick={() => onChoose(null)}>Work on all of them</button>
+      <div className="workshop-poses">
+        {Array.from({ length: frames.down }, (_, row) => (
+          <div key={row}>
+            {walking && <span>{DIRECTIONS[row]}</span>}
+            {Array.from({ length: frames.across }, (_, column) => {
+              const index = row * frames.across + column;
+              return <button key={index} type="button" aria-label={frameName(index, frames)} aria-pressed={frame === index} onClick={() => onChoose(index)}><Thumb image={image} area={frameArea(index, frames, image.width, image.height)} /></button>;
+            })}
+          </div>
+        ))}
       </div>
     </BottomSheet>
   );
