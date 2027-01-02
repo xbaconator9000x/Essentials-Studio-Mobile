@@ -26,7 +26,7 @@ const TARGETS = ["NearOther","Other","NearAlly","UserOrNearAlly","AllAllies","Us
 const used = (values: readonly string[]) => [...new Set(values.filter(Boolean))].sort();
 
 export function MovesPanel() {
-  const { projectPath, pbsIndex, isSaved } = usePbsEntityContext();
+  const { projectPath, pbsIndex, isSaved, onTeach } = usePbsEntityContext();
   const typeNames = pbsIndex.get("types.txt") ?? [];
 
   const loadFn = useCallback(() => loadMoves(projectPath), [projectPath]);
@@ -141,6 +141,7 @@ export function MovesPanel() {
             </Row2>
 
             <button type="button" className="pbs-quiet-button" onClick={() => setCopying(true)}>Same effect as another move…</button>
+            <button type="button" className="pbs-quiet-button" onClick={() => onTeach(selected.id, { kind: "move", id: selected.id })}>Who can learn it…</button>
             {copying && <IdSheet title="Same effect as" options={items.map(getId)} value="" onPick={copyEffect} onClose={() => setCopying(false)} />}
 
             <Field label="Flags">

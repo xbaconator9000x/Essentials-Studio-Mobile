@@ -8,12 +8,12 @@ About 5 minutes.
 2. Tap **Records** and choose the one that evolves, not the one it turns into.
 3. Tap **Evolve**, then **+ Add Evolution**.
 4. Choose what it evolves into, then the method.
-5. Fill in the last box. For Level that's the level. For Item it's the ID of the item, like `LEAFSTONE`.
+5. Fill in the last box. It changes to suit the method, so Level wants a number and Item gives you a list of items.
 6. Tap **Save**.
 
 <img src="../../src/manual/shots/evolve-add.webp" alt="A second way to evolve, with a Leaf Stone" width="300">
 
-*A second way to evolve, with a Leaf Stone. Taken in v0.7.0.*
+*A second way to evolve, with a Leaf Stone. Taken in v0.8.0.*
 
 You can add more than one. If two of them could happen at the same time, the game uses the first one on the list.
 
@@ -21,9 +21,9 @@ Its moves are on the **Moves** tab. Change a level or tap a move to choose a dif
 
 <img src="../../src/manual/shots/evolve-moves.webp" alt="Leafage at level 5" width="300">
 
-*Leafage at level 5. Taken in v0.7.0.*
+*Leafage at level 5. Taken in v0.8.0.*
 
-TMs and move tutors are somewhere else. They're both under **Tutor Moves** on the **Base** tab.
+TMs and move tutors are somewhere else. They're both under **TMs and tutor moves** on the **Base** tab. If you want to give one move to lots of Pokémon, [it's quicker from the move](make-move.md).
 
 A Pokémon that's already in someone's party keeps the moves it has. So if you're testing this, get a new one.
 

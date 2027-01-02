@@ -19,11 +19,11 @@ There are three to choose from:
 
 <img src="../../src/manual/shots/ability-boosts.webp" alt="Sea Legs powers up Water moves" width="300">
 
-*Sea Legs powers up Water moves. Taken in v0.7.0.*
+*Sea Legs powers up Water moves. Taken in v0.8.0.*
 
 <img src="../../src/manual/shots/ability-like.webp" alt="Hover does whatever Levitate does" width="300">
 
-*Hover does whatever Levitate does. Taken in v0.7.0.*
+*Hover does whatever Levitate does. Taken in v0.8.0.*
 
 What you choose goes into a plugin called Essentials Studio effects, and the game sets it up the next time you playtest. Leave the other abilities on **Only what the game's scripts say**, because they already work.
 
@@ -40,7 +40,7 @@ This one is for v21.1. It doubles the damage while the Pokémon has 1 HP left: `
 
 <img src="../../src/manual/shots/ability-script.webp" alt="The script for an ability called Last Stand" width="300">
 
-*The script for an ability called Last Stand. Taken in v0.7.0.*
+*The script for an ability called Last Stand. Taken in v0.8.0.*
 
 Keep your code in a script of its own. If you change the ones that came with Essentials, you'll have to do it all again when you update.
 

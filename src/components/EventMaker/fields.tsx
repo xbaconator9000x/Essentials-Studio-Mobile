@@ -1,6 +1,6 @@
 /** The parts of a short form that makes event commands. */
 import { useEffect, useState, type ReactNode } from "react";
-import { addSwitch, readSwitches, type GameSwitch } from "../../services/gameSwitches";
+import { addSwitch, addVariable, readSwitches, readVariables, type GameSwitch } from "../../services/gameSwitches";
 import { SearchSheet } from "../shared/SearchSheet";
 import { TextPrompt } from "../shared/TextPrompt";
 import type { MakerRecord, RecordBase } from "./useMakerProject";
@@ -65,30 +65,39 @@ export function Check({ label, hint, checked, onChange }: { label: string; hint?
   );
 }
 
-/** One of the game's switches, by name, or a new one named on the spot. */
-export function SwitchRow({ projectPath, label, hint, suggest, optional, value, onChange }: {
+interface NamedRowProps {
   projectPath: string; label: string; hint?: string; /** A name for a new one. */ suggest: string; optional?: boolean; value: number; onChange: (id: number) => void;
-}) {
+}
+const SWITCH = { read: readSwitches, add: addSwitch, one: "switch", named: "Switch", create: "+ New switch", means: "What it means when it's on" };
+/** The game calls these variables. */
+const COUNT = { read: readVariables, add: addVariable, one: "count", named: "Variable", create: "+ New count", means: "What it counts" };
+
+/** One of the game's switches, by name, or a new one named on the spot. */
+export const SwitchRow = (props: NamedRowProps) => <NamedRow what={SWITCH} {...props} />;
+/** The same for a number the game keeps. */
+export const CountRow = (props: NamedRowProps) => <NamedRow what={COUNT} {...props} />;
+
+function NamedRow({ what, projectPath, label, hint, suggest, optional, value, onChange }: NamedRowProps & { what: typeof SWITCH }) {
   const [switches, setSwitches] = useState<GameSwitch[]>([]);
   const [open, setOpen] = useState<"pick" | "new" | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   useEffect(() => {
     let current = true;
-    readSwitches(projectPath).then((found) => { if (current) setSwitches(found); }, (cause) => { if (current) setProblem(String(cause)); });
+    what.read(projectPath).then((found) => { if (current) setSwitches(found); }, (cause) => { if (current) setProblem(String(cause)); });
     return () => { current = false; };
-  }, [projectPath]);
+  }, [projectPath, what]);
   const name = switches.find(({ id }) => id === value)?.name;
   return (
     <Row label={label} optional={optional} hint={problem ?? hint}>
       <div className="event-maker-pair">
-        <Choice value={value ? name ?? `Switch ${value}` : ""} empty={optional ? "None" : "Choose a switch"} onClick={() => setOpen("pick")} />
-        {optional && value > 0 && <button type="button" aria-label="No switch" onClick={() => onChange(0)}>×</button>}
+        <Choice value={value ? name ?? `${what.named} ${value}` : ""} empty={optional ? "None" : `Choose a ${what.one}`} onClick={() => setOpen("pick")} />
+        {optional && value > 0 && <button type="button" aria-label={`No ${what.one}`} onClick={() => onChange(0)}>×</button>}
       </div>
-      <button type="button" className="event-maker-add" onClick={() => setOpen("new")}>+ New switch</button>
-      {open === "pick" && <SearchSheet title="Choose a switch" items={switches} value={value} onPick={(id) => { onChange(id); setOpen(null); }} onClose={() => setOpen(null)} />}
-      {open === "new" && <TextPrompt title="New switch" label="What it means when it's on" value={suggest} action="Add switch" allowSame onClose={() => setOpen(null)} onSubmit={(text) => {
+      <button type="button" className="event-maker-add" onClick={() => setOpen("new")}>{what.create}</button>
+      {open === "pick" && <SearchSheet title={`Choose a ${what.one}`} items={switches} value={value} onPick={(id) => { onChange(id); setOpen(null); }} onClose={() => setOpen(null)} />}
+      {open === "new" && <TextPrompt title={`New ${what.one}`} label={what.means} value={suggest} action={`Add ${what.one}`} allowSame onClose={() => setOpen(null)} onSubmit={(text) => {
         setOpen(null);
-        addSwitch(projectPath, text).then((id) => { setSwitches((now) => [...now, { id, name: text }]); setProblem(null); onChange(id); }, (cause) => setProblem(cause instanceof Error ? cause.message : String(cause)));
+        what.add(projectPath, text).then((id) => { setSwitches((now) => [...now, { id, name: text }]); setProblem(null); onChange(id); }, (cause) => setProblem(cause instanceof Error ? cause.message : String(cause)));
       }} />}
     </Row>
   );

@@ -15,7 +15,7 @@ If you've ever worked out connection offsets by hand, you'll know why this is he
 
 <img src="../../src/manual/shots/connect-move.webp" alt="Lining up River Trail with the town" width="300">
 
-*Lining up River Trail with the town. Taken in v0.7.0.*
+*Lining up River Trail with the town. Taken in v0.8.0.*
 
 If the player stops at the edge, it's nearly always a tile on the other side that can't be walked on.
 

@@ -13,7 +13,7 @@ Essentials already knows how these work. The event only needs the right name and
 
 <img src="../../src/manual/shots/obstacles-map.webp" alt="A boulder, a small tree, a cracked rock and a berry patch on Route 1" width="300">
 
-*A boulder, a small tree, a cracked rock and a berry patch on Route 1. Taken in v0.7.0.*
+*A boulder, a small tree, a cracked rock and a berry patch on Route 1. Taken in v0.8.0.*
 
 Trees and rocks come back when the player leaves and returns. So don't use one to block something the player only needs to get past once. Use [a guard](guard.md) for that.
 

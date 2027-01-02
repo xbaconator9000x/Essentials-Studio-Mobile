@@ -5,7 +5,7 @@ import { confirmEditor } from "../../services/editorDialog";
 import { summarizeCommand } from "../../services/eventCommands";
 import { RECIPE_GROUPS, RECIPES, firstValues, recipeNeeds, usedSelfSwitches, type Recipe, type RecipeValue, type RecipeValues } from "../../services/recipes";
 import { leansOn, pageCommands, readSnippets, receiveSnippet, shareSnippet, writeSnippets, type Snippet } from "../../services/snippets";
-import { Amount, Check, Choice, Options, RecordSheet, Row, Words } from "../EventMaker/fields";
+import { Amount, Check, Choice, CountRow, Options, RecordSheet, Row, Words } from "../EventMaker/fields";
 import { useMakerProject, type RecordBase } from "../EventMaker/useMakerProject";
 import { SearchSheet } from "../shared/SearchSheet";
 import { TextPrompt } from "../shared/TextPrompt";
@@ -96,6 +96,7 @@ export function RecipePicker({ onAdd, pages, onFilling }: Props) {
           if (kind === "amount") return <Row key={key} label={label} hint={hint}><Amount label={label} value={Number(value)} most={field.most!} onChange={(many) => set(key, many)} /></Row>;
           if (kind === "options") return <Row key={key} label={label} hint={hint}><Options label={label} value={value as string | number} options={field.options!} onChange={(next) => set(key, next)} /></Row>;
           if (kind === "who") return <Row key={key} label={label} hint={hint}><Who label={label} value={Number(value)} onChange={(next) => set(key, next)} /></Row>;
+          if (kind === "count") return <CountRow key={key} projectPath={projectPath ?? ""} label={label} hint={hint} suggest={field.suggest ?? ""} value={Number(value)} onChange={(id) => set(key, id)} />;
           if (kind === "switch") return (
             <Row key={key} label={label} hint={used.includes(String(value)) ? `This event already uses ${String(value)} for something. ${hint ?? ""}` : hint}>
               <Options label={label} value={String(value)} options={["A", "B", "C", "D"].map((letter) => [letter, used.includes(letter) ? `${letter} (used)` : letter] as const)} onChange={(next) => set(key, next)} /></Row>

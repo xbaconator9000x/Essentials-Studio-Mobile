@@ -55,9 +55,32 @@ pub struct TilesetRenderInfo {
 /// The title from Game.ini. It is only shown to people, and older projects may
 /// store it in a Windows encoding, so a problem reading it never stops anything.
 pub(crate) fn project_title(project: &Path) -> String {
-    std::fs::read(project.join("Game.ini")).ok()
-        .and_then(|ini| parse_ini_title(&ini))
-        .unwrap_or_else(|| "Untitled Project".to_string())
+    let title = std::fs::read(project.join("Game.ini")).ok().and_then(|ini| parse_ini_title(&ini));
+    // The window has the same name with its accents, when there is one.
+    let shown = std::fs::read_to_string(project.join("mkxp.json")).ok().and_then(|json| {
+        let (open, close) = window_title_at(&json)?;
+        serde_json::from_str::<String>(&json[open..close]).ok()
+    });
+    match (title, shown) {
+        (Some(title), Some(shown)) if without_accents(&shown) == title => shown,
+        (Some(title), _) => title,
+        _ => "Untitled Project".to_string(),
+    }
+}
+
+/// The game guesses how Game.ini is encoded and gets a short accented title wrong, which spoils the name of its
+/// saved game folder. Essentials says to leave accents out of it. Other alphabets have no plain version, so they stay.
+fn without_accents(title: &str) -> String {
+    title.chars().map(|letter| {
+        let plain = match letter.to_lowercase().next().unwrap_or(letter) {
+            'à'..='å' | 'ā' | 'ă' | 'ą' => "a", 'æ' => "ae", 'ç' | 'ć' | 'č' => "c", 'ď' | 'đ' => "d", 'è'..='ë' | 'ē' | 'ė' | 'ę' | 'ě' => "e",
+            'ğ' => "g", 'ì'..='ï' | 'ī' | 'į' | 'ı' => "i", 'ł' => "l", 'ñ' | 'ń' | 'ň' => "n", 'ò'..='ö' | 'ø' | 'ō' | 'ő' => "o", 'œ' => "oe",
+            'ř' => "r", 'ś' | 'š' | 'ş' => "s", 'ß' => "ss", 'ť' => "t", 'ù'..='ü' | 'ū' | 'ů' | 'ű' => "u", 'ý' | 'ÿ' => "y", 'ź' | 'ż' | 'ž' => "z",
+            '‘' | '’' => "'", '–' | '—' => "-",
+            _ => return letter.to_string(),
+        };
+        if letter.is_uppercase() { plain[..1].to_uppercase() + &plain[1..] } else { plain.to_string() }
+    }).collect()
 }
 
 /// The same file with another title, and everything else in it as it was.
@@ -72,8 +95,8 @@ fn with_ini_title(ini: &str, title: &str) -> String {
     lines.join(ending) + ending
 }
 
-/// mkxp.json can name the window by itself. Comments and the rest stay as they are.
-fn with_window_title(json: &str, title: &str) -> Option<String> {
+/// Where mkxp.json keeps the window's name, with its quotation marks.
+fn window_title_at(json: &str) -> Option<(usize, usize)> {
     let mut at = 0;
     for line in json.split_inclusive('\n') {
         if let Some(rest) = line.trim_start().strip_prefix("\"windowTitle\"") {
@@ -85,11 +108,17 @@ fn with_window_title(json: &str, title: &str) -> Option<String> {
                 escaped = *c == '\\';
                 *c == '"'
             })?.0;
-            return Some(format!("{}{}{}", &json[..open], serde_json::to_string(title).ok()?, &json[close + 1..]));
+            return Some((open, close + 1));
         }
         at += line.len();
     }
     None
+}
+
+/// mkxp.json can name the window by itself. Comments and the rest stay as they are.
+fn with_window_title(json: &str, title: &str) -> Option<String> {
+    let (open, close) = window_title_at(json)?;
+    Some(format!("{}{}{}", &json[..open], serde_json::to_string(title).ok()?, &json[close..]))
 }
 
 /// Name the game. Its window, and the folder Essentials keeps saved games in, take this name.
@@ -104,7 +133,7 @@ pub async fn rename_game(project_path: String, title: String) -> Result<(), Stri
     let before = if ini.exists() { std::fs::read(&ini).map_err(|e| e.to_string())? } else { Vec::new() };
     let config = project.join("mkxp.json");
     let named = std::fs::read_to_string(&config).ok().and_then(|json| with_window_title(&json, title));
-    crate::marshal::writer::write_bytes_file_atomic(&ini, with_ini_title(&String::from_utf8_lossy(&before), title).as_bytes()).map_err(|e| e.to_string())?;
+    crate::marshal::writer::write_bytes_file_atomic(&ini, with_ini_title(&String::from_utf8_lossy(&before), &without_accents(title)).as_bytes()).map_err(|e| e.to_string())?;
     if let Some(json) = named { crate::marshal::writer::write_bytes_file_atomic(&config, json.as_bytes()).map_err(|e| e.to_string())?; }
     Ok(())
 }
@@ -1861,6 +1890,20 @@ mod project_metadata_tests {
         let json = "{\n  // \"windowTitle\": \"not this\",\n  \"windowTitle\": \"Old \\\"one\\\"\", // kept\n  \"vsync\": true\n}";
         assert_eq!(with_window_title(json, "New").unwrap(), "{\n  // \"windowTitle\": \"not this\",\n  \"windowTitle\": \"New\", // kept\n  \"vsync\": true\n}");
         assert!(with_window_title("{ }", "New").is_none());
+    }
+
+    #[test]
+    fn an_accented_title_is_plain_where_the_game_would_misread_it() {
+        assert_eq!(without_accents("Pokémon Émeraude Ñ"), "Pokemon Emeraude N");
+        assert_eq!(without_accents("ポケモン"), "ポケモン");
+        let folder = std::env::temp_dir().join(format!("essentials-title-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::write(folder.join("Game.ini"), "[Game]\r\nTitle=Pokemon Opal\r\n").unwrap();
+        std::fs::write(folder.join("mkxp.json"), "{ // names\n  \"windowTitle\": \"Pokémon Opal\"\n}").unwrap();
+        assert_eq!(project_title(&folder), "Pokémon Opal");
+        std::fs::write(folder.join("Game.ini"), "[Game]\r\nTitle=Something else\r\n").unwrap();
+        assert_eq!(project_title(&folder), "Something else");
+        std::fs::remove_dir_all(&folder).unwrap();
     }
 
     #[test]

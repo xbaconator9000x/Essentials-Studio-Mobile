@@ -16,7 +16,7 @@ For a potion of your own:
 
 <img src="../../src/manual/shots/item-effect-heals.webp" alt="A potion that restores 75 HP" width="300">
 
-*A potion that restores 75 HP. Taken in v0.7.0.*
+*A potion that restores 75 HP. Taken in v0.8.0.*
 
 For something that works like an item you already have:
 
@@ -26,19 +26,19 @@ For something that works like an item you already have:
 
 <img src="../../src/manual/shots/item-effect-like.webp" alt="A ball that catches as well as an Ultra Ball" width="300">
 
-*A ball that catches as well as an Ultra Ball. Taken in v0.7.0.*
+*A ball that catches as well as an Ultra Ball. Taken in v0.8.0.*
 
 That works for potions, Poké Balls, berries, repels and most held items.
 
 For a new evolution stone:
 
-1. Set **Field Use** to OnPokemon.
+1. Set **Used outside battle** to On a Pokémon.
 2. Under **Flags**, tap **Add a flag…** and choose EvolutionStone.
 3. Tap **Save**, then [set up who evolves with it](evolve.md).
 
 <img src="../../src/manual/shots/item-effect-stone.webp" alt="An evolution stone only needs a flag" width="300">
 
-*An evolution stone only needs a flag. Taken in v0.7.0.*
+*An evolution stone only needs a flag. Taken in v0.8.0.*
 
 The flag is all a stone needs. The evolutions themselves are on the Pokémon, not on the item.
 

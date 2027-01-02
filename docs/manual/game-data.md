@@ -7,7 +7,7 @@
 - **Pokémon**: stats, moves, evolutions, forms, pictures and where they sit in battle.
 - **Trainers**: trainer types, and each trainer's team.
 - **Encounters**: what's wild on each map.
-- **Moves**, **Abilities**, **Items** and **Types**.
+- **Moves**, **Abilities**, **Items** and **Types**. To choose which Pokémon learn a move from a TM or a tutor, open the move and tap **Who can learn it…**
 - **World**: what each map is like, such as its weather, whether you can ride a bike, and where Teleport goes.
 - **Town map** and **Animations**.
 - **Settings**: starting money, music and the player characters.

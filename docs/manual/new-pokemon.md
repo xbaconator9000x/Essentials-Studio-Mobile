@@ -15,7 +15,7 @@ All you need to start is one picture of the front. The rest gets made from it, s
 
 <img src="../../src/manual/shots/new-pokemon-new.webp" alt="One picture chosen, and the rest made from it" width="300">
 
-*One picture chosen, and the rest made from it. Taken in v0.7.0.*
+*One picture chosen, and the rest made from it. Taken in v0.8.0.*
 
 The back, shinies and icon it makes are only there to get you going. The back is the front flipped around, so draw a real one when you can. They're on the **Pictures** tab, and **Draw** opens them in the sprite workshop.
 

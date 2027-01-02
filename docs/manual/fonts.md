@@ -11,11 +11,11 @@ About 3 minutes.
 
 <img src="../../src/manual/shots/fonts-added.webp" alt="The font is in the game" width="300">
 
-*The font is in the game. Taken in v0.7.0.*
+*The font is in the game. Taken in v0.8.0.*
 
 <img src="../../src/manual/shots/fonts-chosen.webp" alt="Now the game uses it" width="300">
 
-*Now the game uses it. Taken in v0.7.0.*
+*Now the game uses it. Taken in v0.8.0.*
 
 Use **Play the game** to have a proper look at it. A font made for books will be too thin or too small, so go for something chunky that was made for games. Check that it has an é as well, or every Pokémon and Poké Ball will have a hole in it.
 

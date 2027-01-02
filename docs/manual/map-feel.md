@@ -16,7 +16,7 @@ For a dark cave:
 
 <img src="../../src/manual/shots/map-feel-cave.webp" alt="A cave that needs Flash" width="300">
 
-*A cave that needs Flash. Taken in v0.7.0.*
+*A cave that needs Flash. Taken in v0.8.0.*
 
 For rain:
 
@@ -25,7 +25,7 @@ For rain:
 
 <img src="../../src/manual/shots/map-feel-weather.webp" alt="Rain on River Trail, every time" width="300">
 
-*Rain on River Trail, every time. Taken in v0.7.0.*
+*Rain on River Trail, every time. Taken in v0.8.0.*
 
 Tick **Outdoors** for anything under the sky. It's what makes the day and night colours work, and the player can't use Fly without it. Don't tick it for a cave or a house.
 

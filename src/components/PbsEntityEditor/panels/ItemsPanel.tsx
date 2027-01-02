@@ -3,7 +3,7 @@ import { useEntityEditor } from "../../../hooks/useEntityEditor";
 import { loadItems } from "../../../services/pbsUnified";
 import { saveItems } from "../../../services/pbsDistributor";
 import { usePbsEntityContext } from "../PbsEntityContext";
-import { pocketOptions } from "../../../services/pbsOptions";
+import { BATTLE_USES, FIELD_USES, pocketOptions } from "../../../services/pbsOptions";
 import type { ItemEntry } from "../../../types/pbsEntityTypes";
 import { EntityListPanel } from "../shared/EntityListPanel";
 import { ChipListEditor } from "../shared/ChipListEditor";
@@ -22,7 +22,7 @@ function ItemIcon({ projectPath, id }: { projectPath: string; id: string }) {
 }
 
 export function ItemsPanel() {
-  const { projectPath, pbsIndex, isSaved } = usePbsEntityContext();
+  const { projectPath, pbsIndex, isSaved, onTeach } = usePbsEntityContext();
   const moveNames = pbsIndex.get("moves.txt") ?? [];
 
   const loadFn = useCallback(async () => withEffects(await loadItems(projectPath), (await loadEffects(projectPath)).items), [projectPath]);
@@ -108,13 +108,13 @@ export function ItemsPanel() {
             </div>
 
             <Row2>
-              <Field label="Field Use">
+              <Field label="Used outside battle">
                 <OptionSelect value={selected.fieldUse} blank="Not usable" onChange={(v) => update(selected.id, { fieldUse: v || undefined })}
-                  options={["OnPokemon", "Direct", "TM", "HM", "TR"]} />
+                  options={FIELD_USES} />
               </Field>
-              <Field label="Battle Use">
+              <Field label="Used in battle">
                 <OptionSelect value={selected.battleUse} blank="Not usable" onChange={(v) => update(selected.id, { battleUse: v || undefined })}
-                  options={["OnPokemon", "OnMove", "OnBattler", "OnFoe", "Direct"]} />
+                  options={BATTLE_USES} />
               </Field>
             </Row2>
             <Row2>
@@ -126,6 +126,10 @@ export function ItemsPanel() {
                   onChange={(v) => update(selected.id, { consumable: v ? undefined : false })} />
               </div>
             </Row2>
+
+            {selected.move && ["TM", "HM", "TR"].includes(selected.fieldUse ?? "") && (
+              <button type="button" className="pbs-quiet-button" onClick={() => onTeach(selected.move!, { kind: "item", id: selected.id })}>Who can learn it…</button>
+            )}
 
             <EffectField what="item" effect={selected.effect} ids={items.map(getId).filter((id) => id !== selected.id)} onChange={setEffect} />
 

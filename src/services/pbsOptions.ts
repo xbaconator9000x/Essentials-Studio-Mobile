@@ -26,6 +26,32 @@ export const EVOLUTION_METHODS = [
   "ItemDay", "ItemNight", "ItemHappiness", "Trade", "TradeMale", "TradeFemale", "TradeDay", "TradeNight", "TradeItem",
   "TradeSpecies", "AfterBattleCounter", "Event", "None",
 ];
+export type EvolutionNeeds = "item" | "move" | "type" | "species" | "map" | "nothing" | "words" | "number";
+/** What the last box of an evolution holds, as the game's own scripts read it in v19 to v22. */
+export function evolutionNeeds(method: string): EvolutionNeeds {
+  if (/^(HappinessMove|HasMove)$/.test(method)) return "move";
+  if (/^(HappinessMoveType|HasMoveType)$/.test(method)) return "type";
+  if (/^(HasInParty|TradeSpecies)$/.test(method)) return "species";
+  if (/^(HoldItem(Male|Female|Happiness)?|DayHoldItem|NightHoldItem|HappinessHoldItem|TradeItem|Item(Male|Female|Day|Night|Happiness)?)$/.test(method)) return "item";
+  if (method === "Location") return "map";
+  if (/^(None|MaxHappiness|(Happiness|Trade)(Male|Female|Day|Night)?)$/.test(method)) return "nothing";
+  // A plugin's own method could want anything.
+  if (!EVOLUTION_METHODS.includes(method) || method === "LocationFlag") return "words";
+  return "number";
+}
+const NUMBERS: Record<string, string> = {
+  Beauty: "Beauty", Region: "Region number", Counter: "Count", AfterBattleCounter: "Count", LevelCoins: "Coins", Event: "Number",
+};
+export const evolutionNumber = (method: string) => NUMBERS[method] ?? "Level";
+
+/** How an item can be used, in words. The file keeps the game's own names. */
+export const FIELD_USES = [
+  ["OnPokemon", "On a Pokémon"], ["Direct", "Straight away"], ["TM", "Teaches a move (TM)"], ["HM", "Teaches a move (HM)"], ["TR", "Teaches a move once (TR)"],
+] as const;
+export const BATTLE_USES = [
+  ["OnPokemon", "On a Pokémon in the party"], ["OnMove", "On one of its moves"], ["OnBattler", "On the Pokémon battling"],
+  ["OnFoe", "On the other side"], ["Direct", "Straight away"],
+] as const;
 export const NATURES = [
   "HARDY", "LONELY", "BRAVE", "ADAMANT", "NAUGHTY", "BOLD", "DOCILE", "RELAXED", "IMPISH", "LAX", "TIMID", "HASTY",
   "SERIOUS", "JOLLY", "NAIVE", "MODEST", "MILD", "QUIET", "BASHFUL", "RASH", "CALM", "GENTLE", "SASSY", "CAREFUL", "QUIRKY",

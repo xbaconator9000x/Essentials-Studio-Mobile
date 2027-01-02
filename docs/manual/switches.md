@@ -14,11 +14,11 @@ An event can have more than one page, and the game uses the last page whose cond
 
 <img src="../../src/manual/shots/switches-pages.webp" alt="The page buttons. Duplicate copies the page you're on" width="300">
 
-*The page buttons. Duplicate copies the page you're on. Taken in v0.7.0.*
+*The page buttons. Duplicate copies the page you're on. Taken in v0.8.0.*
 
 <img src="../../src/manual/shots/switches-switch.webp" alt="Page 2 only runs once the switch is on" width="300">
 
-*Page 2 only runs once the switch is on. Taken in v0.7.0.*
+*Page 2 only runs once the switch is on. Taken in v0.8.0.*
 
 Something has to turn that switch on, and that can be anywhere in the game. Add **Control Switches** to an event and choose the same one. A gym leader can also do it when they lose.
 

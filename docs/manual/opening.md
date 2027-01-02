@@ -16,21 +16,21 @@ The opening is a small map with one event on it. The game starts there, the even
 
 <img src="../../src/manual/shots/opening-trigger.webp" alt="The event runs as soon as the game starts" width="300">
 
-*The event runs as soon as the game starts. Taken in v0.7.0.*
+*The event runs as soon as the game starts. Taken in v0.8.0.*
 
 <img src="../../src/manual/shots/opening-who.webp" alt="Choosing a character and a name" width="300">
 
-*Choosing a character and a name. Taken in v0.7.0.*
+*Choosing a character and a name. Taken in v0.8.0.*
 
 <img src="../../src/manual/shots/opening-transfer.webp" alt="Off to their bedroom" width="300">
 
-*Off to their bedroom. Taken in v0.7.0.*
+*Off to their bedroom. Taken in v0.8.0.*
 
 Now make the game start there. In **Database**, under **System**, set **Where the game starts** to your new map and tap **Save**.
 
 <img src="../../src/manual/shots/opening-start.webp" alt="The game starts on the Opening map" width="300">
 
-*The game starts on the Opening map. Taken in v0.7.0.*
+*The game starts on the Opening map. Taken in v0.8.0.*
 
 Always finish with the transfer. An Autorun event goes again and again until the player leaves the map or something turns it off, so without it they'd never get out.
 

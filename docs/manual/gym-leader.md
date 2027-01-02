@@ -16,11 +16,11 @@ A gym leader is a trainer who does a few more things when they lose. The form co
 
 <img src="../../src/manual/shots/gym-leader-form.webp" alt="The leader, what they say, and the badge" width="300">
 
-*The leader, what they say, and the badge. Taken in v0.7.0.*
+*The leader, what they say, and the badge. Taken in v0.8.0.*
 
 <img src="../../src/manual/shots/gym-leader-switch.webp" alt="The TM, and the switch that other events can wait for" width="300">
 
-*The TM, and the switch that other events can wait for. Taken in v0.7.0.*
+*The TM, and the switch that other events can wait for. Taken in v0.8.0.*
 
 The badges have pictures in the game's own files, and they're in the same order as the numbers. Look for the trainer card pictures in **Art and sound** when you're ready to draw your own.
 

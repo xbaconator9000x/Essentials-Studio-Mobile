@@ -14,15 +14,23 @@ The chart is the easy part. What people forget is the pictures, so the game show
 
 <img src="../../src/manual/shots/new-type-new.webp" alt="Choosing a colour for the label" width="300">
 
-*Choosing a colour for the label. Taken in v0.7.0.*
+*Choosing a colour for the label. Taken in v0.8.0.*
 
 <img src="../../src/manual/shots/new-type-made.webp" alt="The finished label, the way the game shows it" width="300">
 
-*The finished label, the way the game shows it. Taken in v0.7.0.*
+*The finished label, the way the game shows it. Taken in v0.8.0.*
 
-Those three lists are about attacks coming in. If Dark is under **Weaknesses** for Cosmic, then Dark moves do double damage to Cosmic Pokémon. For Cosmic moves to be strong against something, open that type and add Cosmic to its **Weaknesses**.
+Those three lists are about attacks coming in. If Dark is under **Weaknesses** for Cosmic, then Dark moves do double damage to Cosmic Pokémon.
 
-If you only do your own type and none of the others, your moves will hit everything for normal damage. So go through the whole chart once. There's a full table at the bottom of the screen.
+If you stop there, your own moves hit everything for normal damage. So do the other half:
+
+1. Scroll down to **Type chart**. Your type is already in view.
+2. Go along its row and tap a square to change it. It goes from normal to double, then half, then none.
+3. Tap **Save**.
+
+<img src="../../src/manual/shots/new-type-chart.webp" alt="Cosmic moves now do double damage to Psychic" width="300">
+
+*Cosmic moves now do double damage to Psychic. Taken in v0.8.0.*
 
 Then give it to some Pokémon and moves.
 

@@ -16,7 +16,7 @@ First, the trainer:
 
 <img src="../../src/manual/shots/trainer-team.webp" alt="A new trainer with one Pokémon" width="300">
 
-*A new trainer with one Pokémon. Taken in v0.7.0.*
+*A new trainer with one Pokémon. Taken in v0.8.0.*
 
 Then put them on the map:
 
@@ -28,7 +28,7 @@ Then put them on the map:
 
 <img src="../../src/manual/shots/trainer-event.webp" alt="Putting her on the map" width="300">
 
-*Putting her on the map. Taken in v0.7.0.*
+*Putting her on the map. Taken in v0.8.0.*
 
 ---
 

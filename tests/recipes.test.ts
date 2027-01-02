@@ -12,6 +12,7 @@ const filled = (id: string, more: RecipeValues = {}) => {
   for (const { key, kind } of recipe.fields) {
     if (kind === "words" || kind === "line") values[key] = `Words for ${key}`;
     if (["items", "pokemon", "moves"].includes(kind)) values[key] = "THING";
+    if (kind === "count") values[key] = 6;
     if (kind === "trainers") values[key] = "LEADER,Liam,1";
   }
   return { recipe, values: { ...values, ...more } };
@@ -37,6 +38,7 @@ describe("recipes", () => {
       const { values } = filled(recipe.id);
       expect(recipeNeeds(recipe, values), recipe.id).toBeNull();
       const needed = recipe.fields.find(({ kind, optional }) => !optional && ["words", "line", "items", "pokemon", "trainers", "moves"].includes(kind));
+      if (recipe.fields.some(({ kind }) => kind === "count")) expect(recipeNeeds(recipe, { ...values, count: 0 })).not.toBeNull();
       if (needed) expect(recipeNeeds(recipe, { ...values, [needed.key]: " " })).not.toBeNull();
     }
   });
@@ -49,6 +51,12 @@ describe("recipes", () => {
     expect(commands[0].parameters).toEqual([2, "B", 0]);
     expect(commands[5].parameters).toEqual([12, "pbReceiveItem(:THING, 3)"]);
     expect(commands[6].parameters).toEqual(["B", 0]);
+  });
+
+  it("still counts as enough after going past the number", () => {
+    const { commands } = make("count-check", { quantity: 3, no: "Only {count} so far." });
+    expect(commands[0].parameters).toEqual([1, 6, 0, 3, 1]);
+    expect(commands.some(({ parameters }) => parameters[0] === "Only \\v[6] so far.")).toBe(true);
   });
 
   it("writes for the scripts the project has", () => {

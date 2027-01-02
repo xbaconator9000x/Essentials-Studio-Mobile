@@ -14,11 +14,11 @@ Following Pokémon, a new Pokédex, a different battle screen. Somebody has prob
 
 <img src="../../src/manual/shots/add-plugin-look.webp" alt="What it shows you before anything happens" width="300">
 
-*What it shows you before anything happens. Taken in v0.7.0.*
+*What it shows you before anything happens. Taken in v0.8.0.*
 
 <img src="../../src/manual/shots/add-plugin-installed.webp" alt="Installed" width="300">
 
-*Installed. Taken in v0.7.0.*
+*Installed. Taken in v0.8.0.*
 
 Now run the game once before you do anything else. The game sets up new plugins the next time it starts, so that's when you'll find out if there's a problem.
 

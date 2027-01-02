@@ -14,7 +14,7 @@ This is the guard who won't let you out of town until you've done something. He'
 
 <img src="../../src/manual/shots/guard-form.webp" alt="A guard who waits for the player to meet the Professor" width="300">
 
-*A guard who waits for the player to meet the Professor. Taken in v0.7.0.*
+*A guard who waits for the player to meet the Professor. Taken in v0.8.0.*
 
 Now something needs to turn it on:
 
@@ -24,7 +24,7 @@ Now something needs to turn it on:
 
 <img src="../../src/manual/shots/guard-on.webp" alt="Turning the switch on after talking to someone" width="300">
 
-*Turning the switch on after talking to someone. Taken in v0.7.0.*
+*Turning the switch on after talking to someone. Taken in v0.8.0.*
 
 If you only care about badges, choose **With enough badges** and set how many. You don't need a switch for that. The player talks to him, and he leaves if they have enough.
 

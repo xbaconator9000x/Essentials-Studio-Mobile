@@ -4,7 +4,7 @@
  * its own, and they stay ordinary events that can be edited afterwards.
  */
 import type { EventCommand, RpgEvent } from "../../types";
-import { ask, command, either, event, move, page, say, script, selfSwitch, step, tone, turnOn, when, type PageOptions } from "./commands";
+import { addTo, ask, command, either, event, move, page, say, script, selfSwitch, step, tone, turnOn, when, type PageOptions } from "./commands";
 
 export interface Place { mapId: number; x: number; y: number }
 
@@ -23,7 +23,8 @@ export type MakerPlan =
   | { kind: "trainer"; sprite: string; facing: number; trainer: string; sight: number; before: string; after: string }
   | { kind: "door"; sprite: string; to: Place }
   | { kind: "stairs"; to: Place; facing: number }
-  | { kind: "item"; item: string; quantity: number; hidden: boolean }
+  /** `counts` is a variable that goes up by one when it is picked up, or 0. */
+  | { kind: "item"; item: string; quantity: number; hidden: boolean; counts: number }
   | { kind: "sign"; text: string }
   | { kind: "shop"; sprite: string; facing: number; items: readonly string[] }
   | { kind: "nurse"; sprite: string; facing: number }
@@ -33,6 +34,9 @@ export type MakerPlan =
   | { kind: "starter"; sprite: string; species: string; level: number; text: string; taken: number; after: string }
   | { kind: "leader"; sprite: string; facing: number; trainer: string; before: string; won: string; badge: number; badgeName: string; item: string; beaten: number; after: string }
   | { kind: "guard"; sprite: string; facing: number; text: string; needs: "switch" | "badges"; until: number; badges: number; thanks: string }
+  /** Someone stands at `stands`, and the event itself is what sets them off. */
+  | { kind: "scene"; sprite: string; facing: number; stands: Place; starts: "step" | "open"; wide: number; tall: number; comes: boolean; text: string;
+      trainer: string; won: string; item: string; then: "stays" | "leaves"; after: string; done: number }
   | { kind: "pc" }
   | { kind: "berry" }
   | { kind: "tree"; sprite: string }
@@ -51,7 +55,7 @@ export function trainerCall(header: string): { type: string; call: string } {
 export const trainerType = (header: string) => header.split(",")[0]?.trim() ?? "";
 
 const PLAYER = -1, SELF = 0;
-const TURN_DOWN = 16, TURN_LEFT = 17, TURN_RIGHT = 18, TURN_UP = 19, WAIT = 15, UP = 4, THROUGH_ON = 37, THROUGH_OFF = 38, PLAY_SE = 44;
+const TURN_DOWN = 16, TURN_LEFT = 17, TURN_RIGHT = 18, TURN_UP = 19, WAIT = 15, UP = 4, THROUGH_ON = 37, THROUGH_OFF = 38, PLAY_SE = 44, STEP_CLOSER = 10, STEP_AWAY = 11, TURN_TO_PLAYER = 25;
 
 const go = (to: Place, facing: number, fade: 0 | 1): EventCommand => command(201, [0, to.mapId, to.x, to.y, facing, fade]);
 export const count = (item: string, quantity: number) => quantity > 1 ? `:${item}, ${quantity}` : `:${item}`;
@@ -73,12 +77,14 @@ export function whyNot(plan: MakerPlan): string | null {
     case "starter": return !plan.species ? "Choose the Pokémon" : !plan.text.trim() ? "Write the question" : plan.taken ? null : "Choose the switch they share";
     case "leader": return !plan.trainer ? "Choose the leader" : !plan.before.trim() ? "Write what they say before the battle" : !plan.badgeName.trim() ? "Name the badge" : null;
     case "guard": return !plan.text.trim() ? "Write what they say" : plan.needs === "switch" && !plan.until ? "Choose the switch that lets the player past" : null;
+    case "scene": return !plan.sprite ? "Choose their picture" : !plan.stands.mapId ? "Choose where they stand" : plan.text.trim() ? null : "Write what they say";
     case "pokemon": case "gift": return plan.species ? null : "Choose the Pokémon";
     default: return null;
   }
 }
 
-export function makeEvent(plan: MakerPlan, project: MakerProject): RpgEvent {
+/** A scene needs the number of the person it moves about, once they are on the map, and where it is itself. */
+export function makeEvent(plan: MakerPlan, project: MakerProject, actor = 0, at: Place = { mapId: 0, x: 0, y: 0 }): RpgEvent {
   switch (plan.kind) {
     case "person": {
       const options = { sprite: plan.sprite, facing: plan.facing, movement: plan.movement };
@@ -116,7 +122,7 @@ export function makeEvent(plan: MakerPlan, project: MakerProject): RpgEvent {
     }
     case "stairs": return event("Exit", [page([go(plan.to, plan.facing, 0)], { trigger: 1 })]);
     case "item": return event(plan.hidden ? "HiddenItem" : "Item", once(
-      when(`pbItemBall(${count(plan.item, plan.quantity)})`, (indent) => [selfSwitch("A", indent)]),
+      when(`pbItemBall(${count(plan.item, plan.quantity)})`, (indent) => [...(plan.counts ? [addTo(plan.counts, 1, indent)] : []), selfSwitch("A", indent)]),
       { sprite: plan.hidden ? "" : findCharacter(project.characters, "ball") }, null));
     case "sign": return event("Sign", [page(say(plan.text))]);
     case "shop": return event("Shop", [page(
@@ -185,6 +191,37 @@ export function makeEvent(plan: MakerPlan, project: MakerProject): RpgEvent {
         { ...tone(-255, 8), indent }, command(106, [10], indent), selfSwitch("A", indent), command(106, [6], indent), { ...tone(0, 8), indent },
       ], (indent) => say(plan.text, indent)), look), page([], { selfSwitch: "A" })]);
     }
+    case "scene": {
+      const opens = plan.starts === "open";
+      const finish = (indent: number) => [
+        ...(plan.then === "leaves" ? [
+          ...move(actor, Array.from({ length: 5 }, () => step(STEP_AWAY)), indent),
+          tone(-255, 6, indent), command(106, [8], indent),
+          ...script(`pbSetSelfSwitch(${actor}, "A", true)`, indent), command(106, [4], indent), tone(0, 6, indent),
+        ] : script(`pbSetSelfSwitch(${actor}, "A", true)`, indent)),
+        ...(plan.done ? [turnOn(plan.done, indent)] : []),
+        selfSwitch("A", indent),
+      ];
+      const give = (indent: number): EventCommand[] => {
+        if (!plan.item) return finish(indent);
+        const got = `pbReceiveItem(:${plan.item})`;
+        // With a full bag it all happens again next time. A scene that starts by itself would never stop, so that one carries on.
+        return opens ? [...when(got, () => [], indent), ...finish(indent)] : when(got, finish, indent);
+      };
+      const { type, call } = trainerCall(plan.trainer);
+      const size = plan.wide > 1 || plan.tall > 1 ? ` size(${plan.wide},${plan.tall})` : "";
+      return event(`Scene${opens ? "" : size}`, [page([
+        ...(plan.trainer ? script(`pbTrainerIntro(:${type})`) : []),
+        ...(plan.comes ? script(`pbExclaim(get_character(${actor}))`) : []),
+        ...move(actor, [...(plan.comes ? [step(WAIT, 8), ...Array.from({ length: farthest(plan, at) }, () => step(STEP_CLOSER))] : []), step(TURN_TO_PLAYER)]),
+        ...script(`pbTurnTowardEvent($game_player, get_character(${actor}))`),
+        ...say(plan.text),
+        ...(plan.trainer ? [
+          ...when(`${project.oldScripts ? "pbTrainerBattle" : "TrainerBattle.start"}(${call})`, (indent) => [...say(plan.won, indent), ...give(indent)]),
+          ...script("pbTrainerEnd"),
+        ] : give(0)),
+      ], { trigger: opens ? 3 : 1 }), page([], { selfSwitch: "A" })]);
+    }
     case "pc": return event("PC", [page(script("pbPokeCenterPC"))]);
     case "berry": return event("BerryPlant", [page(script("pbBerryPlant"))]);
     case "tree": return event("CutTree", [page(when("pbCut", (indent) => script("pbSmashThisEvent", indent)), { sprite: plan.sprite })]);
@@ -192,6 +229,21 @@ export function makeEvent(plan: MakerPlan, project: MakerProject): RpgEvent {
       [...script("pbSmashThisEvent", indent), ...script("pbRockSmashRandomEncounter", indent)]), { sprite: plan.sprite })]);
     case "boulder": return event("StrengthBoulder", [page(script("pbPushThisBoulder"), { sprite: plan.sprite, trigger: 1 })]);
   }
+}
+
+/** Who a scene is about. They wait, and then they have either gone or have something else to say. */
+export function makeActor(plan: Extract<MakerPlan, { kind: "scene" }>): RpgEvent {
+  const look = { sprite: plan.sprite, facing: plan.facing };
+  return event("Scene person", [page([], look),
+    plan.then === "leaves" ? page([], { selfSwitch: "A" }) : page(say(plan.after.trim() || plan.text), { ...look, selfSwitch: "A" })]);
+}
+
+/** Enough steps to reach the player from anywhere the scene starts. Ones that are not needed do nothing. */
+function farthest({ stands, starts, wide, tall }: Extract<MakerPlan, { kind: "scene" }>, at: Place): number {
+  if (starts === "open") return 20;
+  const across = Math.max(Math.abs(stands.x - at.x), Math.abs(stands.x - (at.x + wide - 1)));
+  const up = Math.max(Math.abs(stands.y - at.y), Math.abs(stands.y - (at.y - tall + 1)));
+  return Math.min(60, across + up);
 }
 
 /** The event that brings the player back out, to the tile below a door or onto an exit. */

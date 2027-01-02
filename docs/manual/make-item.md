@@ -17,7 +17,7 @@ Say you want a letter to deliver:
 
 <img src="../../src/manual/shots/make-item-new.webp" alt="A key item" width="300">
 
-*A key item. Taken in v0.7.0.*
+*A key item. Taken in v0.8.0.*
 
 Then somebody has to want it:
 
@@ -27,7 +27,7 @@ Then somebody has to want it:
 
 <img src="../../src/manual/shots/make-item-wants.webp" alt="Someone who takes the letter if you have it" width="300">
 
-*Someone who takes the letter if you have it. Taken in v0.7.0.*
+*Someone who takes the letter if you have it. Taken in v0.8.0.*
 
 Its picture goes in **Art and sound**, under **Item icons**. It's 48 by 48, and its name is the item's ID.
 

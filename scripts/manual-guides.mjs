@@ -96,7 +96,7 @@ export const GUIDES = {
     const tile = async (x) => { const heading = await page.getByText("Regular tiles", { exact: false }).last().boundingBox(), size = heading.width / 8; await page.mouse.click(heading.x + (x + 0.5) * size, heading.y + heading.height + size / 2); await wait(150); };
     for (const x of [2, 4, 5]) await tile(x);
     await shot("passage");
-    await tap("Terrain Tag"); for (let i = 0; i < 7; i++) await tile(2);
+    await tap("Terrain Tag"); await page.getByLabel("What the ground is").selectOption({ label: "7 · Water" }); await tile(2); await shot("terrain");
     await tap("Priority"); await tile(5);
     await save();
     await home(); await tap("Create new map", 600); await page.getByLabel("Name").last().fill("Beach"); await page.getByRole("combobox").last().selectOption({ label: "002: Beach" }); await tap("Create", 1500);
@@ -161,12 +161,14 @@ export const GUIDES = {
     await openEvent("Lappet Town", 7, 6); await tap(page.getByText("+ Add command").last()); await tap(page.getByText("Control Switches", { exact: true }).last(), 800);
     await tap("Switch: Starting over"); await choose("Met the Professor"); await shot("on", { mark: "Done" }); await tap("Done"); await tap("Save & close", 1200);
   },
-  cutscene: async ({ page, tap, shot, openMap, newEvent, recipe }) => {
-    await openMap("Lappet Town"); await newEvent(5, 6); await tap(page.getByText("Blank event"), 900);
-    await tap("Properties"); await page.getByText("Trigger").first().scrollIntoViewIfNeeded(); await page.locator("select").last().selectOption({ label: "Player Touch" }); await shot("trigger"); await tap("Commands");
-    await recipe("Walk up to the player"); await tap("Someone else"); await tap(page.getByText("Villager", { exact: true }).last()); await page.getByLabel("Says").last().fill("Wait!\nIt's not safe out there."); await shot("notice"); await tap("Add to event", 700);
-    await tap(page.getByText("+ Add command").last()); await tap(page.getByText("Control Self Switch", { exact: true }).last(), 800); await tap("Done");
-    await tap("Pages"); await tap("Add event page", 700); await tap("Properties"); await tap(page.getByText("Self Switch", { exact: true })); await shot("empty"); await tap("Save & close", 1200);
+  cutscene: async ({ page, tap, shot, openMap, newEvent, words }) => {
+    await openMap("Lappet Town"); await newEvent(5, 6, "Scene");
+    await tap(page.getByText("Choose a tile", { exact: true }), 1200);
+    await page.locator(".map-position-map-area").click({ position: { x: 7.5 * 24, y: 4.5 * 24 } });
+    await tap("Use"); await page.getByLabel("Tiles across").fill("2"); await words("Says", "Wait!\nIt's not safe out there.");
+    await page.getByText("It starts", { exact: true }).scrollIntoViewIfNeeded(); await shot("form");
+    await page.getByText("Then", { exact: true }).scrollIntoViewIfNeeded(); await tap("+ New switch"); await tap("Add switch", 800); await shot("after", { mark: "Make it" });
+    await tap("Make it", 1400);
   },
   "town-services": async ({ page, tap, shot, openMap, newEvent, choose, data, field, save, wait }) => {
     await openMap("Your House"); await newEvent(3, 2, "Nurse"); await shot("nurse"); await tap("Make it", 1000);
@@ -192,7 +194,8 @@ export const GUIDES = {
     await shot("new", { mark: "Same effect as another move…" });
     await tap("Same effect as another move…"); await page.getByRole("searchbox").last().fill("mudshot"); await tap(page.getByText("MUDSHOT", { exact: true }).last()); await shot("effect");
     await field("Description").fill("Throws mud that slows the target."); await save();
-    await add("Items"); await field("Name").fill("TM101"); await field("Pocket").selectOption({ label: "TMs & HMs" }); await field("Field Use").selectOption("TM"); await tap(field("Move (TM/HM/TR)")); await page.getByRole("searchbox").last().fill("MUDBATH"); await tap(page.getByText("MUDBATH", { exact: true }).last()); await shot("tm"); await save();
+    await add("Items"); await field("Name").fill("TM101"); await field("Pocket").selectOption({ label: "TMs & HMs" }); await field("Used outside battle").selectOption("TM"); await tap(field("Move (TM/HM/TR)")); await page.getByRole("searchbox").last().fill("MUDBATH"); await tap(page.getByText("MUDBATH", { exact: true }).last()); await shot("tm"); await save();
+    await tap("Who can learn it…", 900); await page.getByLabel("Search by name or type").fill("ground"); await tap(page.getByRole("button", { name: /^Tick all/ })); await shot("learn"); await tap(page.getByRole("button", { name: /^Save \d+ changes/ }), 2500);
   },
   "make-item": async ({ page, tap, shot, add, field, save, openMap, newEvent, recipe, choose }) => {
     await add("Items"); await field("Name").fill("Old Letter"); await field("Pocket").selectOption({ label: "Key Items" }); await field("Description").fill("A letter for someone in Lappet Town.");
@@ -211,7 +214,8 @@ export const GUIDES = {
   },
   "new-type": async ({ page, tap, shot, add, field, save }) => {
     await add("Types", "+ Add Type"); await field("Name").fill("Cosmic"); await tap("Make a label…"); await shot("new", { mark: "Add it to the pictures" });
-    await tap("Add it to the pictures", 1500); await shot("made"); await tap(field("Weaknesses").page().getByRole("group", { name: "Weaknesses" }).getByText("DARK")); await save();
+    await tap("Add it to the pictures", 1500); await shot("made"); await tap(field("Weaknesses").page().getByRole("group", { name: "Weaknesses" }).getByText("DARK"));
+    await page.getByRole("heading", { name: "Type chart" }).scrollIntoViewIfNeeded(); await tap(page.getByLabel(/^Cosmic against Psychic/)); await shot("chart"); await save();
   },
   mega: async ({ page, tap, shot, data, add, field, save, wait }) => {
     await add("Items"); await field("Name").fill("Bulbasaurite"); await tap(field("Flags")); await page.getByRole("searchbox").last().fill("MegaStone"); await tap(page.getByText("MegaStone", { exact: true }).last()); await shot("stone"); await save();
@@ -264,11 +268,11 @@ export const GUIDES = {
     await add("Items"); await field("Name").fill("Big Potion"); await field("Pocket").selectOption({ label: "Medicine" }); await field("Buy Price").fill("900");
     await field("What it does").selectOption("heals"); await field("HP restored").fill("75"); await page.getByText("HP restored").scrollIntoViewIfNeeded(); await shot("heals"); await save();
     await add("Items"); await field("Name").fill("Lucky Ball"); await field("Pocket").selectOption({ label: "Poké Balls" }); await field("What it does").selectOption("like"); await choose("Works like", "ULTRABALL"); await page.getByText("Works like", { exact: true }).last().scrollIntoViewIfNeeded(); await shot("like"); await save();
-    await add("Items"); await field("Name").fill("Wind Stone"); await field("Field Use").selectOption("OnPokemon"); await choose("Flags", "EvolutionStone"); await shot("stone"); await save();
+    await add("Items"); await field("Name").fill("Wind Stone"); await field("Used outside battle").selectOption("OnPokemon"); await choose("Flags", "EvolutionStone"); await shot("stone"); await save();
   },
   evolve: async ({ page, tap, shot, data, save }) => {
     const choose = async (what, text) => { await tap(what); await page.getByRole("searchbox").last().fill(text); await tap(page.getByText(text, { exact: true }).last()); };
-    await data("Pokémon"); await tap("Evolve"); await tap("+ Add Evolution"); await choose("Pokémon: none", "VENUSAUR"); await choose(page.getByRole("button", { name: "Method: Level" }).last(), "Item"); await page.getByLabel("Level, item or other detail").last().fill("LEAFSTONE"); await shot("add"); await save();
+    await data("Pokémon"); await tap("Evolve"); await tap("+ Add Evolution"); await choose("Pokémon: none", "VENUSAUR"); await choose(page.getByRole("button", { name: "Method: Level" }).last(), "Item"); await choose("Item: none", "LEAFSTONE"); await shot("add"); await save();
     await tap("Moves"); await page.locator("input[type=number]").locator("visible=true").nth(2).fill("5"); await choose("Move: VINEWHIP", "LEAFAGE"); await shot("moves"); await save();
   },
   player: async ({ page, tap, shot, data, save }) => {
@@ -284,13 +288,13 @@ export const GUIDES = {
     await tap(page.getByLabel(/Choose another map/).last(), 500); await tap(page.locator("button", { hasText: "Your House" }).last(), 1200); await page.locator("canvas").last().click({ position: { x: 85, y: 100 } }); await tap("Use", 700); await shot("transfer", { mark: "Done" }); await tap("Done"); await tap("Save & close", 1200);
     await database("System"); await page.getByLabel("Starting map").selectOption({ label: "007: Opening" }); await page.getByLabel("Starting X").fill("2"); await page.getByLabel("Starting Y").fill("2"); await shot("start"); await save();
   },
-  counting: async ({ page, tap, shot, openMap, newEvent, choose, openEvent }) => {
-    await openMap("Lappet Town"); await newEvent(3, 8, "Item"); await tap("Choose an item"); await choose("bluk"); await tap("Make it", 1200);
-    await openEvent("Lappet Town", 3, 8); await tap(page.getByText("+ Add command").first()); await tap(page.getByText("Control Variables", { exact: true }).last(), 900); await tap("Variable: Temp Pokémon choice"); await choose("Coins found");
-    await page.locator("select").filter({ hasText: "+=" }).last().selectOption("+="); await page.locator("input[type=number]").locator("visible=true").last().fill("1"); await shot("add", { mark: "Done" }); await tap("Done"); await tap("Save & close", 1200);
-    await newEvent(3, 7); await tap(page.getByText("Blank event"), 900); await tap("+ Insert"); await tap(page.getByText("Conditional Branch", { exact: true }).last(), 900); await page.locator("select").filter({ hasText: "Variable" }).last().selectOption({ label: "Variable" }); await tap("Variable: Temp Pokémon choice"); await choose("Coins found");
-    await page.locator("select").filter({ hasText: ">=" }).last().selectOption(">="); await page.locator("input[type=number]").locator("visible=true").last().fill("3"); await shot("check", { mark: "Done" }); await tap("Done");
-    await tap(page.getByText("+ Add command").first()); await tap(page.getByText("Show Text", { exact: true }).last(), 700); await page.getByLabel("Show Text dialogue lines").fill("You found \\v[6] of them!"); await tap("OK"); await tap("Save & close", 1200);
+  counting: async ({ page, tap, shot, openMap, newEvent, choose, recipe, words }) => {
+    await openMap("Lappet Town");
+    await newEvent(3, 8, "Item"); await tap("Choose an item"); await choose("bluk"); await tap("+ New count"); await tap("Add count", 800);
+    await page.getByText("Adds 1 to a count").scrollIntoViewIfNeeded(); await shot("add", { mark: "Make it" }); await tap("Make it", 1200);
+    await newEvent(4, 8, "Item"); await tap("Choose an item"); await choose("bluk"); await tap(page.getByText("None", { exact: true }).last()); await choose("bluk"); await tap("Make it", 1200);
+    await newEvent(3, 7); await tap(page.getByText("Blank event"), 900); await recipe("Check a count"); await tap(page.getByText("Choose a count", { exact: true })); await choose("bluk");
+    await words("With enough", "You found {count} of them!\nThat's plenty."); await words("Without enough", "You've found {count} so far."); await shot("check", { mark: "Add to event" }); await tap("Add to event", 700); await tap("Save & close", 1200);
   },
   reuse: async ({ page, tap, shot, database, save, openMap, newEvent, choose }) => {
     await database("Common Events"); await tap("+ New", 900); await page.locator(".db-detail-panel .db-field input").locator("visible=true").first().fill("Bus stop"); await tap(page.getByText("+ Add command").last()); await tap(page.getByText("Show Text", { exact: true }).last(), 700); await page.getByLabel("Show Text dialogue lines").fill("The next bus is in ten minutes."); await tap("OK"); await shot("common"); await save();

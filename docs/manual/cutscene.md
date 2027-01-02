@@ -4,36 +4,33 @@
 
 About 8 minutes.
 
-The scene isn't on the person. It's on the tile the player steps on, and it tells the person what to do. That's the trick to nearly every cutscene.
+In RPG Maker, the scene isn't on the person. It's on the tile the player steps on, and it tells the person what to do. That's the trick to nearly every cutscene, and the app sets up both halves for you.
 
-1. Put the person on the map first.
-2. Tap **New event**, tap a tile the player has to cross in a straight line from them, and choose **Blank event**.
-3. Tap **Properties**, scroll down to **Trigger**, and choose Player Touch.
-4. Go back to **Commands**, tap **+ Insert**, then **Recipes**, then **Walk up to the player**.
-5. Tap **Someone else** and choose the person. Write what they say, then tap **Add to event**.
-6. Tap **+ Add command** and choose **Control Self Switch**. Leave it on A and ON, then tap **Done**.
+1. Open the map, tap **Events layer**, then **New event**.
+2. Tap the tile where it should start, then choose **Scene**.
+3. Choose their picture, then tap **Choose a tile** and pick where they stand. Don't leave a sign or a fence in the way, because they can't walk around it.
+4. If the path is more than one tile wide, set **Tiles that start it** to cover all of it. Otherwise the player can walk right past.
+5. Write what they say. Each line is its own message box.
+6. Under **Then**, choose whether they walk off or stay.
+7. Tap **Make and try it**.
 
-<img src="../../src/manual/shots/cutscene-trigger.webp" alt="The scene starts when the player steps on the tile" width="300">
+<img src="../../src/manual/shots/cutscene-form.webp" alt="Everything about the scene is on one form" width="300">
 
-*The scene starts when the player steps on the tile. Taken in v0.7.0.*
+*Everything about the scene is on one form. Taken in v0.8.0.*
 
-<img src="../../src/manual/shots/cutscene-notice.webp" alt="The villager walks over and talks" width="300">
+<img src="../../src/manual/shots/cutscene-after.webp" alt="It starts on any of these tiles, and they only walk off once" width="300">
 
-*The villager walks over and talks. Taken in v0.7.0.*
+*It starts on any of these tiles, and they only walk off once. Taken in v0.8.0.*
 
-It would run every time they step there, so it needs an empty page to stop it:
+It only happens once. They can battle the player or give them something first as well. If the bag is full, it'll happen again next time, so nobody misses out on the item.
 
-1. Tap the three dots, then **+ Page**.
-2. Under **Properties**, turn on **Self Switch**. Leave it on A.
-3. Don't add any commands. Tap **Save & close**.
+If something else needs to know it's over, like [someone blocking the road](guard.md), use **Switch to turn on**.
 
-<img src="../../src/manual/shots/cutscene-empty.webp" alt="An empty second page, so it only happens once" width="300">
+## If you want it to do more
 
-*An empty second page, so it only happens once. Taken in v0.7.0.*
+What you've made are two normal events, so you can open either one and change it. The one on the ground has the commands. Tap **+ Insert**, then **Recipes**, and look under Scenes for **Surprise**, **Walk somewhere** and **Pokémon cry**.
 
-To send them back where they came from, add **Walk somewhere** before the self switch. **Surprise** and **Pokémon cry** are in the same list.
-
-If the path is two tiles wide, you need the scene on both of them, or the player can walk right past it. Use the same switch for both, not a self switch, or it'll happen twice.
+To start it as soon as the player arrives, choose **When the map opens** instead. That's the one you want inside a building.
 
 ---
 

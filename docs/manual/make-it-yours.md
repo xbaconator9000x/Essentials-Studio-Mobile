@@ -13,11 +13,11 @@ A fresh copy of Essentials is a demo with somebody else's name on it. These are 
 
 <img src="../../src/manual/shots/make-it-yours-system.webp" alt="The System screen, with the button for changing the name of the game" width="300">
 
-*The System screen, with the button for changing the name of the game. Taken in v0.7.0.*
+*The System screen, with the button for changing the name of the game. Taken in v0.8.0.*
 
 <img src="../../src/manual/shots/make-it-yours-start.webp" alt="Choosing the tile the player starts on" width="300">
 
-*Choosing the tile the player starts on. Taken in v0.7.0.*
+*Choosing the tile the player starts on. Taken in v0.8.0.*
 
 The rest is in **Game data**, under **Settings**:
 

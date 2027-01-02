@@ -13,7 +13,7 @@ It happens. Save points are for when **Undo** isn't enough.
 
 <img src="../../src/manual/shots/undo-mess-back.webp" alt="The save point, and what's changed since" width="300">
 
-*The save point, and what's changed since. Taken in v0.7.0.*
+*The save point, and what's changed since. Taken in v0.8.0.*
 
 The app also makes one by itself when you open a project that has changed since last time.
 

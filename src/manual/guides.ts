@@ -182,10 +182,12 @@ The picture has to be 256 pixels wide. That's eight tiles of 32 by 32. It can be
 
 ![Water, a rock and a tree set so they can't be walked on](tileset-passage)
 
+![Water chosen from the list, then tapped onto the water](tileset-terrain)
+
 The other buttons are worth knowing:
 
 - **Priority** puts a tile over the player's head. Treetops and roofs need at least 1, and it goes up the further the tile is from the ground.
-- **Terrain Tag** tells the game what the ground is. Tap a tile until it has the number you want. 1 is a ledge, 2 is tall grass and 7 is water.
+- **Terrain Tag** tells the game what the ground is. Choose something from the list, like Water, then tap every tile that is one.
 - **Bush Flag** hides the player's feet, so it goes with tall grass.
 - **Counter Flag** lets the player talk across it, like a shop counter.
 
@@ -366,58 +368,57 @@ If you only care about badges, choose **With enough badges** and set how many. Y
 Use **Make and try it**, then try to walk around him. It's nearly always one tile you forgot.` },
 
   { id: "cutscene", title: "Make a scene where someone walks up to you", minutes: 8, text: `
-The scene isn't on the person. It's on the tile the player steps on, and it tells the person what to do. That's the trick to nearly every cutscene.
+In RPG Maker, the scene isn't on the person. It's on the tile the player steps on, and it tells the person what to do. That's the trick to nearly every cutscene, and the app sets up both halves for you.
 
-1. Put the person on the map first.
-2. Tap **New event**, tap a tile the player has to cross in a straight line from them, and choose **Blank event**.
-3. Tap **Properties**, scroll down to **Trigger**, and choose Player Touch.
-4. Go back to **Commands**, tap **+ Insert**, then **Recipes**, then **Walk up to the player**.
-5. Tap **Someone else** and choose the person. Write what they say, then tap **Add to event**.
-6. Tap **+ Add command** and choose **Control Self Switch**. Leave it on A and ON, then tap **Done**.
+1. Open the map, tap **Events layer**, then **New event**.
+2. Tap the tile where it should start, then choose **Scene**.
+3. Choose their picture, then tap **Choose a tile** and pick where they stand. Don't leave a sign or a fence in the way, because they can't walk around it.
+4. If the path is more than one tile wide, set **Tiles that start it** to cover all of it. Otherwise the player can walk right past.
+5. Write what they say. Each line is its own message box.
+6. Under **Then**, choose whether they walk off or stay.
+7. Tap **Make and try it**.
 
-![The scene starts when the player steps on the tile](cutscene-trigger)
+![Everything about the scene is on one form](cutscene-form)
 
-![The villager walks over and talks](cutscene-notice)
+![It starts on any of these tiles, and they only walk off once](cutscene-after)
 
-It would run every time they step there, so it needs an empty page to stop it:
+It only happens once. They can battle the player or give them something first as well. If the bag is full, it'll happen again next time, so nobody misses out on the item.
 
-1. Tap the three dots, then **+ Page**.
-2. Under **Properties**, turn on **Self Switch**. Leave it on A.
-3. Don't add any commands. Tap **Save & close**.
+If something else needs to know it's over, like [someone blocking the road](#guard), use **Switch to turn on**.
 
-![An empty second page, so it only happens once](cutscene-empty)
+## If you want it to do more
 
-To send them back where they came from, add **Walk somewhere** before the self switch. **Surprise** and **Pokémon cry** are in the same list.
+What you've made are two normal events, so you can open either one and change it. The one on the ground has the commands. Tap **+ Insert**, then **Recipes**, and look under Scenes for **Surprise**, **Walk somewhere** and **Pokémon cry**.
 
-If the path is two tiles wide, you need the scene on both of them, or the player can walk right past it. Use the same switch for both, not a self switch, or it'll happen twice.` },
+To start it as soon as the player arrives, choose **When the map opens** instead. That's the one you want inside a building.` },
 
   { id: "counting", title: "Count things, like finding three berries", minutes: 7, text: `
-A switch can only be on or off. If you need to know how many, you want a variable, which is a number the game remembers.
+A switch can only be on or off. If you need to know how many, you need a number the game remembers. RPG Maker calls those variables.
 
-First, make something that adds to it:
+First, make the things to find:
 
-1. Put an item on the map. Choose **Item** when you make the event.
-2. Open it. You'll see **Control Self Switch** inside the part that gives the item.
-3. Tap the **+ Add command** just under that one, and choose **Control Variables**.
-4. Choose a variable, change **Op** to +=, and set **Value** to 1.
-5. Tap **Done**, then **Save & close**. Do the same for the others.
+1. Put an item on the map. Choose **Item** when you make the event, then choose the item.
+2. Under **Adds 1 to a count**, tap **+ New count** and give it a name.
+3. Tap **Make it**.
+4. Do the same for the others, but tap **None** there and choose the count you already made.
 
-![Each one found adds 1](counting-add)
+![Each berry adds 1 when it's picked up](counting-add)
 
-It has to go inside that part. If you put it at the end, it would count even when the bag was full.
+It only counts once it's in the bag. If the bag is full, the berry stays there and the number doesn't change.
 
 Then make someone check it:
 
 1. Make a **Blank event** for them, and choose their picture under **Properties**.
-2. Add a **Conditional Branch**. Change **Type** to Variable and choose yours.
-3. Change == to >= and set the number to 3, then tap **Done**.
-4. Tap the **+ Add command** inside it, and add what they say when you've found them all.
+2. Go back to **Commands**, tap **+ Insert**, then **Recipes**, then **Check a count**.
+3. Choose your count and set how many is enough.
+4. Write what they say with enough and without.
+5. Tap **Add to event**, then **Save & close**.
 
-![Checking for three or more](counting-check)
+![Three or more is enough](counting-check)
 
-Always use >= here. If you use == and the player somehow finds a fourth, it'll never be true again.
+Write \`{count}\` in either message and the game shows the number so far.
 
-You can put the number in a message too. Write \`\\v[6]\` and the game shows what variable 6 is up to.` },
+If you want to count something else, like people you've talked to, use **Add to a count** from the same list. Put it somewhere that only runs once, or the player can talk to the same person three times.` },
 
   { id: "reuse", title: "Use the same event in lots of places", minutes: 4, text: `
 If ten bus stops all do the same thing, don't make it ten times. Make a common event once and have the others run it. Then when you want to change it, you change it once.
@@ -543,7 +544,7 @@ Now it needs somewhere to live, so have a look at the wild Pokémon guide.` },
 2. Tap **Records** and choose the one that evolves, not the one it turns into.
 3. Tap **Evolve**, then **+ Add Evolution**.
 4. Choose what it evolves into, then the method.
-5. Fill in the last box. For Level that's the level. For Item it's the ID of the item, like \`LEAFSTONE\`.
+5. Fill in the last box. It changes to suit the method, so Level wants a number and Item gives you a list of items.
 6. Tap **Save**.
 
 ![A second way to evolve, with a Leaf Stone](evolve-add)
@@ -554,7 +555,7 @@ Its moves are on the **Moves** tab. Change a level or tap a move to choose a dif
 
 ![Leafage at level 5](evolve-moves)
 
-TMs and move tutors are somewhere else. They're both under **Tutor Moves** on the **Base** tab.
+TMs and move tutors are somewhere else. They're both under **TMs and tutor moves** on the **Base** tab. If you want to give one move to lots of Pokémon, [it's quicker from the move](#make-move).
 
 A Pokémon that's already in someone's party keeps the moves it has. So if you're testing this, get a new one.` },
 
@@ -633,12 +634,20 @@ Now the TM:
 
 1. Choose **Items** from the list at the top, tap **Records**, then **+ Add**.
 2. Name it. Essentials goes up to TM100 already, so start at TM101.
-3. Set **Pocket** to TMs & HMs and **Field Use** to TM.
+3. Set **Pocket** to TMs & HMs and **Used outside battle** to Teaches a move (TM).
 4. Choose your move under **Move (TM/HM/TR)** and tap **Save**.
 
 ![A TM for the new move](make-move-tm)
 
-Nobody can learn it yet. Open each Pokémon that should, and add the move to **Tutor Moves** on the **Base** tab. That list is for TMs as well, even though the name doesn't say so. If they should learn it by levelling up, that's on the **Moves** tab.
+Nobody can learn it yet. So while you're there:
+
+1. Tap **Who can learn it…**
+2. Tick each Pokémon that should. To do a whole type at once, search for the type and tap the button that ticks all of them.
+3. Save it.
+
+![Every Ground type, in one go](make-move-learn)
+
+Move tutors use the same list, so you only have to do it once. If a Pokémon should learn it by levelling up, that's on its own **Moves** tab.
 
 It also needs an animation, or the game will use a plain one for its type.` },
 
@@ -693,7 +702,7 @@ That works for potions, Poké Balls, berries, repels and most held items.
 
 For a new evolution stone:
 
-1. Set **Field Use** to OnPokemon.
+1. Set **Used outside battle** to On a Pokémon.
 2. Under **Flags**, tap **Add a flag…** and choose EvolutionStone.
 3. Tap **Save**, then [set up who evolves with it](#evolve).
 
@@ -751,9 +760,15 @@ The chart is the easy part. What people forget is the pictures, so the game show
 
 ![The finished label, the way the game shows it](new-type-made)
 
-Those three lists are about attacks coming in. If Dark is under **Weaknesses** for Cosmic, then Dark moves do double damage to Cosmic Pokémon. For Cosmic moves to be strong against something, open that type and add Cosmic to its **Weaknesses**.
+Those three lists are about attacks coming in. If Dark is under **Weaknesses** for Cosmic, then Dark moves do double damage to Cosmic Pokémon.
 
-If you only do your own type and none of the others, your moves will hit everything for normal damage. So go through the whole chart once. There's a full table at the bottom of the screen.
+If you stop there, your own moves hit everything for normal damage. So do the other half:
+
+1. Scroll down to **Type chart**. Your type is already in view.
+2. Go along its row and tap a square to change it. It goes from normal to double, then half, then none.
+3. Tap **Save**.
+
+![Cosmic moves now do double damage to Psychic](new-type-chart)
 
 Then give it to some Pokémon and moves.` },
 

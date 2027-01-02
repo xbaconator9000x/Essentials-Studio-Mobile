@@ -184,8 +184,8 @@ export function PokemonPanel() {
                   <Field label="Egg Groups">
                     <ChipListEditor values={selected.eggGroups} options={EGG_GROUPS} maxItems={2} onChange={(v) => update(selected.id, { eggGroups: v })} placeholder="Add egg group…" />
                   </Field>
-                  <Field label="Tutor Moves">
-                    <ChipListEditor values={selected.tutorMoves} options={moveNames} onChange={(v) => update(selected.id, { tutorMoves: v })} placeholder="Add tutor move…" />
+                  <Field label="TMs and tutor moves">
+                    <ChipListEditor values={selected.tutorMoves} options={moveNames} onChange={(v) => update(selected.id, { tutorMoves: v })} placeholder="Add a move…" />
                   </Field>
                   <Field label="Egg Moves">
                     <ChipListEditor values={selected.eggMoves} options={moveNames} onChange={(v) => update(selected.id, { eggMoves: v })} placeholder="Add egg move…" />

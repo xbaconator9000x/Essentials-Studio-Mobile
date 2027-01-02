@@ -71,9 +71,9 @@ World view puts all of your connected maps on one screen. Drag a map until its e
 
 ### Events
 
-You can make a normal event with any RPG Maker XP command, but for the common ones you don't have to. Tap a tile, choose what you want (a trainer, item, door, shop, nurse, starter, gym leader and so on), fill in a short form, and it writes the event. It's an ordinary event after that, so you can still open it up and change it.
+You can make a normal event with any RPG Maker XP command, but for the common ones you don't have to. Tap a tile, choose what you want (a trainer, item, door, shop, nurse, starter, gym leader, scene and so on), fill in a short form, and it writes the event. It's an ordinary event after that, so you can still open it up and change it.
 
-There are also recipes for smaller things to drop into an event, like a trade, a move tutor, or someone walking up to the player, and you can save parts of your own events to use again.
+There are also recipes for smaller things to drop into an event, like a trade, a move tutor, or counting what the player has found, and you can save parts of your own events to use again.
 
 ### Pokémon, trainers and game data
 
