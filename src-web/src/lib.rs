@@ -11,7 +11,7 @@ mod platform;
 
 pub mod commands;
 
-use commands::{database::*, pbs::*, project::*, project_archive::*, assets::*, battle_animations::*, playtest::*, plugins::*, references::*, save_points::*, scripts::*, todo::*};
+use commands::{database::*, pbs::*, project::*, project_archive::*, assets::*, battle_animations::*, effects::*, playtest::*, plugins::*, references::*, save_points::*, scripts::*, todo::*};
 use serde::de::DeserializeOwned;
 use serde_json::{json, Value};
 use std::future::Future;
@@ -103,12 +103,16 @@ fn run(command: &str, mut args: Value) -> Result<Value, String> {
         list_assets(project_path);
         take_import_leftovers();
         rename_asset(project_path, path, name);
+        rename_game(project_path, title);
         read_battle_animations(project_path);
         read_todo_list(project_path);
         write_todo_list(project_path, text);
         write_battle_animation(project_path, path, text);
         write_asset(project_path, path, data, replace);
         delete_asset(project_path, path);
+        list_fonts(project_path);
+        read_effects(project_path);
+        write_effects(project_path, script);
         list_plugins(project_path);
         set_plugin_enabled(project_path, folder, enabled);
         } with app {

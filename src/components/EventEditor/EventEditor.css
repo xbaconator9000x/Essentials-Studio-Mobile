@@ -1316,7 +1316,9 @@
   .event-page-mobile-nav button { min-height: 44px; min-width: 44px; padding: 4px 6px; }
   .event-page-actions { display: none; overflow-x: auto; }
   .event-page-actions.is-open { display: flex; }
-  .event-page-actions button { min-height: 44px; }
+  .event-page-actions { gap: 6px; padding: 6px 10px; }
+  .event-page-actions button { min-height: 44px; border: 1px solid var(--color-surface1); border-radius: 10px; background: var(--color-card); color: var(--color-text); font-size: 15px; font-weight: 500; }
+  .event-page-actions button:disabled { opacity: 0.4; }
   .event-page-properties .prop-select, .event-page-properties .prop-number-input { min-height: 44px; font-size: 16px !important; }
   .event-page-properties .prop-badge, .event-page-properties .event-editor-btn { min-height: 44px; min-width: 44px; }
   .event-condition-toggle { min-height: 44px; font-size: 14px; }
@@ -1562,6 +1564,8 @@
   .event-editor .event-editor-body--properties .event-page-properties-toggle { display: none; }
 }
 
+.text-inserts { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 0; }
+.text-inserts button { min-height: 30px; padding: 0 12px; border: 1px solid var(--color-surface1); border-radius: 18px; background: var(--color-card); color: var(--color-text); font: inherit; font-size: 13px; cursor: pointer; }
 .script-inserts { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 0; }
 
 .event-command-embed { overflow: hidden; border: 1px solid var(--color-surface1); border-radius: 8px; }
@@ -1604,6 +1608,7 @@
     color: #fff;
     font-size: 16px;
   }
+  .text-inserts button { min-height: 38px; font-size: 14px; }
   .script-inserts > * { flex: 1 1 100%; }
   .script-inserts .prop-select, .script-inserts input { min-height: 44px; font-size: 16px !important; }
   .script-inserts button { min-height: 44px; padding: 0 14px !important; font-size: 14px !important; }

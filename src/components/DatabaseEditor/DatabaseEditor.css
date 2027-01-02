@@ -438,6 +438,8 @@
 .db-field.db-audio input[type="number"] { width: 48px; text-align: center; }
 .db-wide-button, .db-names-button { box-sizing: border-box; border: 1px solid var(--color-surface1); border-radius: 6px; background: var(--color-surface0); color: var(--color-text); font-size: 12px; cursor: pointer; }
 .db-wide-button { padding: 5px 12px; }
+.db-game-name { margin: 0 0 8px; font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+.db-hint { margin: 8px 0 0; color: var(--color-subtext0); font-size: 13px; line-height: 1.4; }
 .db-names-button { display: flex; align-items: center; gap: 10px; width: 100%; max-width: 520px; margin-bottom: 8px; padding: 10px 14px; background: var(--color-card); font-size: 14px; text-align: left; }
 .db-names-button > span:first-child { flex: 1; font-weight: 600; }
 .db-names-button small { color: var(--color-subtext0); }

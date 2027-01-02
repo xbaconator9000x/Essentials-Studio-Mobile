@@ -3,7 +3,7 @@
  * - Left: list of maps
  * - Right: Properties, where each map is on the Town Map, and Connections
  */
-import { useCallback, useState, useRef, useEffect } from "react";
+import { useCallback, useMemo, useState, useRef, useEffect } from "react";
 import { useEntityEditor } from "../../../hooks/useEntityEditor";
 import { useEditorRegistration } from "../../../context/ProjectSaveContext";
 import { loadMapMeta } from "../../../services/pbsUnified";
@@ -13,7 +13,11 @@ import type { MapMetaEntry } from "../../../types/pbsEntityTypes";
 import { mergeConnections, parseConnections } from "../../../services/mapConnections";
 import type { MapConnection } from "../../../services/mapConnections";
 import { ENVIRONMENTS, WEATHERS } from "../../../services/pbsOptions";
-import { CheckField, Field, OptionSelect, inp } from "../shared/form";
+import { listAssets } from "../../../services/assets";
+import { Choice, Row } from "../../EventMaker/fields";
+import { MapPositionSheet } from "../../EventEditor/MapPositionSheet";
+import { AssetPicker } from "../../shared/AssetPicker";
+import { CheckField, Field, IdInput, OptionSelect, inp } from "../shared/form";
 import { EntityListPanel } from "../shared/EntityListPanel";
 import { ChipListEditor } from "../shared/ChipListEditor";
 import { readRawPbsFile, writeRawPbsFile } from "../../../services/tauriApi";
@@ -50,6 +54,16 @@ export function WorldPanel() {
     useEntityEditor("pbs-world", getId, loadFn, saveFn);
 
   const pins = items.filter((entry) => entry.mapPosition && (entry.region ?? 0) === regionIndex);
+  const [placing, setPlacing] = useState(false);
+  const infos = useMemo(() => Object.fromEntries([...mapNames].map(([id, name]) => [id, { name }])), [mapNames]);
+  const [backs, setBacks] = useState<string[]>([]);
+  useEffect(() => {
+    let current = true;
+    listAssets(projectPath).then((assets) => {
+      if (current) setBacks([...new Set(assets.flatMap(({ path }) => path.match(/^Graphics\/Battlebacks\/(.+)_bg\.\w+$/)?.[1] ?? []))]);
+    }, () => {});
+    return () => { current = false; };
+  }, [projectPath]);
   const [newMap, setNewMap] = useState("");
   const freeMaps = [...mapNames].filter(([id]) => !items.some((entry) => entry.mapId === id)).sort(([a], [b]) => a - b);
   const handleAdd = () => {
@@ -123,6 +137,7 @@ export function WorldPanel() {
                 onSquare={(square: Pair) => { if (selected) updatePin(selected.mapId, square); }}>
                 {(box) => (
                   <>
+                    {region.places.map((one, i) => <span key={`named-${i}`} title={one.name} className="town-map-named" style={box([one.x, one.y])} />)}
                     {pins.map((entry) => (
                       <span key={entry.mapId} title={`${entry.mapId} — ${entry.mapName}`} style={box(entry.mapPosition!)}
                         className={entry.mapId === selected?.mapId ? "town-map-at" : "town-map-place"} />
@@ -180,8 +195,8 @@ export function WorldPanel() {
                         onChange={(v) => update(getId(selected), { environment: v || undefined })} />
                     </Field>
                     <Field label="Battle Background">
-                      <input value={selected.battleBack ?? ""} placeholder="e.g. field" style={inp}
-                        onChange={(e) => update(getId(selected), { battleBack: e.target.value || undefined })} />
+                      <IdInput label="Battle Background" options={backs} value={selected.battleBack} placeholder="Decided by the game" style={inp}
+                        onChange={(name) => update(getId(selected), { battleBack: name || undefined })} />
                     </Field>
                     <Field label="Weather">
                       <OptionSelect value={selected.weather} options={WEATHERS} blank="None"
@@ -195,27 +210,18 @@ export function WorldPanel() {
                     )}
                   </div>
 
-                  <Field label="Healing Spot (Map ID, X, Y)">
-                    <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-                      {([0, 1, 2] as const).map((idx) => (
-                        <input
-                          key={idx}
-                          type="number"
-                          value={selected.healingSpot?.[idx] ?? ""}
-                          placeholder={["Map ID", "X", "Y"][idx]}
-                          onChange={(e) => {
-                            const spot: [number, number, number] = [...(selected.healingSpot ?? [0, 0, 0])] as [number, number, number];
-                            spot[idx] = parseInt(e.target.value, 10) || 0;
-                            update(getId(selected), { healingSpot: spot });
-                          }}
-                          style={{ ...inp, width: 70 }}
-                        />
-                      ))}
-                      {selected.healingSpot && (
-                        <button onClick={() => update(getId(selected), { healingSpot: undefined })} style={{ padding: "4px 8px", background: "none", border: "1px solid var(--color-surface0)", borderRadius: 4, cursor: "pointer", color: "var(--color-peach)", fontSize: 11 }}>Clear</button>
-                      )}
+                  <Row label="Where Teleport takes you" hint="Set this on the map inside a Pokémon Center. Choose the tile outside its door.">
+                    <div className="town-map-pick">
+                      <Choice empty="Not a Pokémon Center" onClick={() => setPlacing(true)}
+                        value={selected.healingSpot ? `${mapNames.get(selected.healingSpot[0]) ?? `Map ${selected.healingSpot[0]}`} (${selected.healingSpot[1]}, ${selected.healingSpot[2]})` : ""} />
+                      {selected.healingSpot && <button type="button" aria-label="Not a Pokémon Center" onClick={() => update(getId(selected), { healingSpot: undefined })}>×</button>}
                     </div>
-                  </Field>
+                  </Row>
+                  {placing && (
+                    <MapPositionSheet projectPath={projectPath} mapInfos={infos} onClose={() => setPlacing(false)}
+                      start={selected.healingSpot ? { mapId: selected.healingSpot[0], x: selected.healingSpot[1], y: selected.healingSpot[2] } : { mapId: selected.mapId, x: 0, y: 0 }}
+                      onPick={({ mapId, x, y }) => { update(getId(selected), { healingSpot: [mapId, x, y] }); setPlacing(false); }} />
+                  )}
 
                   <div className="pbs-field-row" style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
                     {(["Town map number", "Town map X (square)", "Town map Y (square)"] as const).map((label, part) => (
@@ -244,8 +250,8 @@ export function WorldPanel() {
                       ["trainerVictoryBGM", "Trainer victory music"],
                     ] as [keyof MapMetaEntry, string][]).map(([key, label]) => (
                       <Field key={key} label={label}>
-                        <input value={(selected[key] as string | undefined) ?? ""} placeholder="Game default" style={inp}
-                          onChange={(e) => update(getId(selected), { [key]: e.target.value || undefined })} />
+                        <AssetPicker projectPath={projectPath} assetType="bgm" label={label} noneLabel="Game default" selectStyle={inp}
+                          value={(selected[key] as string | undefined) ?? ""} onChange={(name) => update(getId(selected), { [key]: name || undefined })} />
                       </Field>
                     ))}
                   </div>

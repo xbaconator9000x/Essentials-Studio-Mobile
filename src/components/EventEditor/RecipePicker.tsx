@@ -7,6 +7,7 @@ import { RECIPE_GROUPS, RECIPES, firstValues, recipeNeeds, usedSelfSwitches, typ
 import { leansOn, pageCommands, readSnippets, receiveSnippet, shareSnippet, writeSnippets, type Snippet } from "../../services/snippets";
 import { Amount, Check, Choice, Options, RecordSheet, Row, Words } from "../EventMaker/fields";
 import { useMakerProject, type RecordBase } from "../EventMaker/useMakerProject";
+import { SearchSheet } from "../shared/SearchSheet";
 import { TextPrompt } from "../shared/TextPrompt";
 import { useCommandEditing } from "./commandContext";
 import { toVisualBlocks } from "./parts/commandHelpers";
@@ -27,6 +28,20 @@ const QUIET = new Set([0, 404, 412, 413, 509, 604]);
 const shownBlocks = (commands: EventCommand[]) => toVisualBlocks(commands).filter(({ cmd }) => !QUIET.has(cmd.code));
 
 const RECORDS: readonly string[] = ["items", "pokemon", "trainers", "moves"];
+
+/** The event itself, the player, or anyone else on the map. */
+function Who({ label, value, onChange }: { label: string; value: number; onChange: (value: number) => void }) {
+  const { mapEvents = [] } = useCommandEditing();
+  const [choosing, setChoosing] = useState(false);
+  return (
+    <>
+      <Options label={label} value={value > 0 ? 1 : value} options={[[0, "This event"], [-1, "The player"], ...(mapEvents.length ? [[1, "Someone else"] as const] : [])]}
+        onChange={(next) => next === 1 ? setChoosing(true) : onChange(next)} />
+      {value > 0 && <Choice value={mapEvents.find(({ id }) => id === value)?.name ?? `Event ${value}`} empty="" onClick={() => setChoosing(true)} />}
+      {choosing && <SearchSheet title="Choose someone on this map" items={mapEvents} value={value} onPick={(id) => { onChange(id); setChoosing(false); }} onClose={() => setChoosing(false)} />}
+    </>
+  );
+}
 
 /** Ready-made pieces, filled in with a short form. */
 export function RecipePicker({ onAdd, pages, onFilling }: Props) {
@@ -80,6 +95,7 @@ export function RecipePicker({ onAdd, pages, onFilling }: Props) {
           if (kind === "check") return <Check key={key} label={label} hint={hint} checked={Boolean(value)} onChange={(on) => set(key, on)} />;
           if (kind === "amount") return <Row key={key} label={label} hint={hint}><Amount label={label} value={Number(value)} most={field.most!} onChange={(many) => set(key, many)} /></Row>;
           if (kind === "options") return <Row key={key} label={label} hint={hint}><Options label={label} value={value as string | number} options={field.options!} onChange={(next) => set(key, next)} /></Row>;
+          if (kind === "who") return <Row key={key} label={label} hint={hint}><Who label={label} value={Number(value)} onChange={(next) => set(key, next)} /></Row>;
           if (kind === "switch") return (
             <Row key={key} label={label} hint={used.includes(String(value)) ? `This event already uses ${String(value)} for something. ${hint ?? ""}` : hint}>
               <Options label={label} value={String(value)} options={["A", "B", "C", "D"].map((letter) => [letter, used.includes(letter) ? `${letter} (used)` : letter] as const)} onChange={(next) => set(key, next)} /></Row>

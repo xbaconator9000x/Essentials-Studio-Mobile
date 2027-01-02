@@ -79,7 +79,7 @@ Use **New map** above the map list. Press and hold a map in the list to rename i
   { id: "events", title: "Events", text: `
 An event is anything on the map that does something: people, doors, items, signs, or a cutscene that plays by itself.
 
-Choose the **Events** layer and tap an event to open it. To make one, tap an empty tile. You'll get a list of the common ones, and each has a short form. There's also **Blank event** if you'd rather build it yourself.
+Choose the **Events** layer and tap an event to open it. To make one, tap **New event** and then a tile. You'll get a list of the common ones, and each has a short form. There's also **Blank event** if you'd rather build it yourself.
 
 ## Pages
 
@@ -125,7 +125,7 @@ For the game to know where the player is, each map needs a spot on the town map 
 - **Trainers**: trainer types, and each trainer's team.
 - **Encounters**: what's wild on each map.
 - **Moves**, **Abilities**, **Items** and **Types**.
-- **World**: what each map is like, such as its weather, whether you can ride a bike, and where you go when you black out.
+- **World**: what each map is like, such as its weather, whether you can ride a bike, and where Teleport goes.
 - **Town map** and **Animations**.
 - **Settings**: starting money, music and the player characters.
 - **Other files** has anything left over, as text.
@@ -300,4 +300,14 @@ Tap **Report a problem** in **Settings**. It fills in your version and phone for
 - **Terrain tag**: a number on a tile that tells the game what it is, such as grass, water or a ledge.
 - **Tileset**: the picture a map's tiles come from.
 - **Variable**: a number the game remembers.` },
+
+  { id: "more", title: "Where to learn more", text: `
+This manual is about doing things in this app. Essentials itself goes a lot deeper, and other people have already explained it well.
+
+- The [Essentials wiki](https://essentialsengine.miraheze.org) is the real documentation. Go there when you want to know every setting in a PBS file, or how a script works.
+- Thundaga has a long series of video tutorials on YouTube. They're done on a PC, but the ideas are the same, and it's a good way to see a whole game come together.
+- [Eevee Expo](https://eeveeexpo.com) has plugins, tilesets, sprites and people who'll answer questions.
+- [PokéCommunity](https://www.pokecommunity.com) has older guides and a forum for fan games.
+
+If something you read there says to open a window in RPG Maker XP, it's probably in this app under a similar name. The [list of words](#words) helps with that.` },
 ];

@@ -792,7 +792,11 @@ fn export_zip_with(
         .open(target)
         .map_err(|e| e.to_string())?;
     let mut writer = zip::ZipWriter::new(BoundedArchiveWriter::new(file, MAX_ARCHIVE_BYTES));
+    // The game only sets its plugins up again when one is newer than the last time it did.
+    // Without this every file in the ZIP has the same date, and a changed plugin is passed over.
+    let newer = zip::DateTime::from_date_and_time(1980, 1, 2, 0, 0, 0).map_err(|e| e.to_string())?;
     let options = zip::write::SimpleFileOptions::default()
+        .last_modified_time(newer)
         .compression_method(zip::CompressionMethod::Deflated);
     let mut directories = vec![project_dir.to_path_buf()];
     let mut count = 0usize;
@@ -849,7 +853,8 @@ fn export_zip_with(
             if extras.contains_key(&zip_name) || left_out.contains(&zip_name.as_str()) {
                 continue;
             }
-            let member_options = options.compression_method(archive_member_compression(&path));
+            let mut member_options = options.compression_method(archive_member_compression(&path));
+            if path.file_name().is_some_and(|name| name == "PluginScripts.rxdata") { member_options = member_options.last_modified_time(zip::DateTime::default()); }
             writer.start_file(zip_name, member_options).map_err(|e| e.to_string())?;
             let mut source = File::open(path).map_err(|e| e.to_string())?;
             io::copy(&mut source, &mut writer).map_err(|e| e.to_string())?;

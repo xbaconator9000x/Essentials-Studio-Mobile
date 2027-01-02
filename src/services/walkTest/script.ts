@@ -29,6 +29,7 @@ export interface ScriptHost {
   setTempSwitch(event: number, name: string, value: boolean): void;
   character(id: number): { x: number; y: number; direction: number; turn(direction: number): void; erase(): void } | null;
   money(change?: number): number;
+  badges: Set<number>;
   noticePlayer(event: number): void;
   text(raw: string): string;
 }
@@ -345,6 +346,7 @@ class Parser {
       case "isOff?": return !host.getSelfSwitch(host.mapId, host.eventId, String(args[0]));
       // Enough time has always passed in a walk test, as nothing is saved.
       case "cooledDown?": case "cooledDownDays?": case "expired?": case "expiredDays?": return true;
+      case "get_character": return new Character(asNumber(args[0]) || host.eventId);
       case "pbNoticePlayer": host.noticePlayer(args[0] instanceof Character ? args[0].id : host.eventId); return true;
       case "pbEraseThisEvent": host.character(host.eventId)?.erase(); return true;
       case "pbReceiveItem": case "pbItemBall": case "vRI": case "vFI": {
@@ -393,6 +395,12 @@ class Parser {
         return this.place({ get: () => host.money(), set: (value) => { host.money(asNumber(value) - host.money()); } });
       }
       if ((path === "$player" || path === "$Trainer") && name === "name") return "Player";
+      if ((path === "$player" || path === "$Trainer") && name === "badge_count") return host.badges.size;
+      if ((path === "$player" || path === "$Trainer") && name === "badges" && this.take("[")) {
+        const id = asNumber(this.list()[0]);
+        return this.place({ get: () => host.badges.has(id), set: (value) => { if (truthy(value)) host.badges.add(id); else host.badges.delete(id); } });
+      }
+      if (path === "GameData::Species" && name === "play_cry") return true;
       if (path === "PBDayNight") {
         if (/^is(Day|Morning|Afternoon)\?/.test(name)) return name === "isDay?";
         if (/^is(Night|Evening)\?/.test(name)) return false;

@@ -7,21 +7,27 @@ import type { AbilityEntry } from "../../../types/pbsEntityTypes";
 import { EntityListPanel } from "../shared/EntityListPanel";
 import { ChipListEditor } from "../shared/ChipListEditor";
 import { Field } from "../shared/form";
+import { changeEffects, effectsOf, loadEffects, withEffects } from "../../../services/effects";
+import { EffectField } from "./EffectField";
 import { RecordIdField } from "../shared/RecordIdField";
+import { idFromName, renameNew } from "../../../services/newRecord";
 
 const getId = (a: AbilityEntry) => a.id;
 
 export function AbilitiesPanel() {
-  const { projectPath } = usePbsEntityContext();
+  const { projectPath, pbsIndex, isSaved } = usePbsEntityContext();
 
-  const loadFn = useCallback(() => loadAbilities(projectPath), [projectPath]);
-  const saveFn = useCallback((items: AbilityEntry[]) => saveAbilities(projectPath, items), [projectPath]);
+  const loadFn = useCallback(async () => withEffects(await loadAbilities(projectPath), (await loadEffects(projectPath)).abilities), [projectPath]);
+  const saveFn = useCallback(async (items: AbilityEntry[]) => {
+    await saveAbilities(projectPath, items);
+    await changeEffects(projectPath, () => ({ abilities: effectsOf(items) }));
+  }, [projectPath]);
 
   const { items, selectedId, selected, dirty, loading, error, select, update, add, remove } =
     useEntityEditor("pbs-abilities", getId, loadFn, saveFn);
 
   const handleAdd = () => {
-    const id = `ABILITY_${Date.now()}`;
+    const id = idFromName("New Ability", items.map(getId));
     add({ id, name: "New Ability", description: "", flags: [] });
   };
 
@@ -57,7 +63,7 @@ export function AbilitiesPanel() {
             <Field label="Name">
               <input
                 value={selected.name}
-                onChange={(e) => update(selected.id, { name: e.target.value })}
+                onChange={(e) => update(selected.id, renameNew(selected, e.target.value, items.map(getId), isSaved("ability", selected.id)))}
                 style={inputStyle}
               />
             </Field>
@@ -70,6 +76,9 @@ export function AbilitiesPanel() {
                 style={{ ...inputStyle, resize: "vertical", fontFamily: "inherit" }}
               />
             </Field>
+
+            <EffectField what="ability" effect={selected.effect} ids={items.map(getId).filter((id) => id !== selected.id)} types={pbsIndex.get("types.txt")}
+              onChange={(effect) => update(selected.id, { effect })} />
 
             <Field label="Flags">
               <ChipListEditor values={selected.flags} onChange={(v) => update(selected.id, { flags: v })} placeholder="Add flag…" />

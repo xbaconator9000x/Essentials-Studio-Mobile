@@ -18,8 +18,13 @@ export const reportUrl = (kind: "bug" | "idea", agent = navigator.userAgent) => 
 })}`;
 
 /** Opens the form on GitHub. Nothing is sent until the person sends it there. */
-export async function openReport(kind: "bug" | "idea"): Promise<void> {
-  const url = reportUrl(kind);
+export const openReport = (kind: "bug" | "idea"): Promise<void> => openOutside(reportUrl(kind));
+
+const GUIDE_PDF = "https://github.com/xbaconator9000x/Essentials-Studio-Mobile/raw/main/docs/Essentials-Studio-Mobile-Guide.pdf";
+/** Everything under Help as one PDF. It is not in the app, as it would only take up room there. */
+export const openGuidePdf = (): Promise<void> => openOutside(GUIDE_PDF);
+
+async function openOutside(url: string): Promise<void> {
   if (isNativeApp()) { await invoke("open_report_form", { url }); return; }
   window.open(url, "_blank", "noopener");
 }

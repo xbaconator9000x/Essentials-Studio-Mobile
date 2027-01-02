@@ -52,6 +52,8 @@ export function ask(yes: (indent: number) => EventCommand[], no: (indent: number
 
 export const selfSwitch = (name: string, indent = 0) => command(123, [name, 0], indent);
 
+export const turnOn = (id: number, indent = 0) => command(121, [id, id, 0], indent);
+
 export const step = (code: number, ...parameters: unknown[]): MoveCommand => ({ code, parameters });
 
 /** Moves someone and waits until they are done. -1 is the player and 0 is this event. */
@@ -76,15 +78,17 @@ export interface PageOptions {
   /** 0 pressing the action button, 1 the player walking into it, 2 touching the player. */
   trigger?: number;
   selfSwitch?: string;
+  /** The number of a game switch that has to be on. */
+  gameSwitch?: number;
   movement?: "still" | "looks" | "wanders";
 }
 
-export function page(list: EventCommand[], { sprite = "", facing = 2, trigger = 0, selfSwitch: needs, movement = "still" }: PageOptions = {}): EventPage {
+export function page(list: EventCommand[], { sprite = "", facing = 2, trigger = 0, selfSwitch: needs, gameSwitch, movement = "still" }: PageOptions = {}): EventPage {
   const looks = movement === "looks";
   return {
     condition: {
-      switch1_valid: false, switch2_valid: false, variable_valid: false, self_switch_valid: needs !== undefined,
-      switch1_id: 1, switch2_id: 1, variable_id: 1, variable_value: 0, self_switch_ch: needs ?? "A",
+      switch1_valid: gameSwitch !== undefined, switch2_valid: false, variable_valid: false, self_switch_valid: needs !== undefined,
+      switch1_id: gameSwitch ?? 1, switch2_id: 1, variable_id: 1, variable_value: 0, self_switch_ch: needs ?? "A",
     },
     graphic: { tile_id: 0, character_name: sprite, character_hue: 0, direction: facing, pattern: 0, opacity: 255, blend_type: 0 },
     move_type: movement === "wanders" ? 1 : looks ? 3 : 0,

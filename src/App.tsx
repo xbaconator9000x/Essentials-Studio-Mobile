@@ -59,6 +59,7 @@ import { MobileBottomNavigation } from "./components/MobileBottomNavigation";
 import { MobileOperationFeedback } from "./components/MobileOperationFeedback";
 import { MapTreePanel } from "./components/MapTree/MapTreePanel";
 import { Help } from "./components/Help/Help";
+import { onGameRenamed } from "./services/gameSwitches";
 import { MapEditor } from "./components/MapEditor/MapEditor";
 import { TilesetPalette } from "./components/TilesetPalette/TilesetPalette";
 import { ProjectTools, type ProjectToolsTab } from "./components/ProjectTools";
@@ -200,8 +201,17 @@ function AppContent() {
   // Create map dialog state
   const [createMapParentId, setCreateMapParentId] = useState<number | null>(null);
 
-  // Tileset names cache (loaded once when project opens)
+  // Names for the map forms, loaded when the project opens
   const [tilesetNames, setTilesetNames] = useState<Array<[number, string]>>([]);
+
+  // Tilesets made in the database since the project opened are in the list too.
+  const choosingTileset = createMapParentId !== null || propsMapId !== null, tilesetProject = project?.path;
+  useEffect(() => {
+    if (!choosingTileset || !tilesetProject) return;
+    let current = true;
+    listTilesetNames(tilesetProject).then((names) => { if (current) setTilesetNames(names); }, () => {});
+    return () => { current = false; };
+  }, [choosingTileset, tilesetProject]);
 
   // Starting position (loaded from System.rxdata)
   const [startPosition, setStartPosition] = useState<{ mapId: number; x: number; y: number } | null>(null);
@@ -295,6 +305,7 @@ function AppContent() {
   }, []);
 
   const activeProjectPath = project?.path;
+  useEffect(() => onGameRenamed((path, name) => setProject((now) => now && now.path === path ? { ...now, name } : now)), []);
   const lastMobileProjectPathRef = useRef<string | null>(null);
   // Before it is drawn, or a quick tap on another section would be undone.
   useLayoutEffect(() => {
@@ -988,6 +999,7 @@ function AppContent() {
         thumbnails?.invalidate(newId);
         // Guard runs here: if map tiles are dirty the user will be prompted.
         await handleSelectMap(newId);
+        setMobileSection("maps");
       } catch (err) {
         setError(`Create failed: ${err}`);
       } finally {

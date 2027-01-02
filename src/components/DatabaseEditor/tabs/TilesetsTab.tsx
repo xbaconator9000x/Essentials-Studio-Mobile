@@ -1,8 +1,10 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { RpgTileset } from "../../../types/rpgTypes";
 import { useDatabase } from "../useDatabase";
 import { DatabaseListPanel } from "../DatabaseListPanel";
 import { useEditorRegistration } from "../../../context/ProjectSaveContext";
+import { loadTilesetImage } from "../../../services/imageLoader";
+import { withRoomFor } from "../../../services/tilesetTables";
 import { AssetPicker } from "../controls/AssetPicker";
 import { TilePropertyEditor, type PropertyMode } from "../controls/TilePropertyEditor";
 
@@ -104,7 +106,16 @@ function makeTablePatch(t: RpgTileset, mode: PropertyMode, data: number[]): Part
 export function TilesetsTab({ projectPath }: Props) {
   const db = useDatabase(projectPath, "Tilesets.rxdata");
   useEditorRegistration("db-Tilesets.rxdata", db.save, db.cancel, db.dirty);
-  const t = db.selected as RpgTileset | null;
+  const chosen = db.selected as RpgTileset | null;
+  const name = chosen?.tileset_name ?? "";
+  const [picture, setPicture] = useState({ name: "", height: 0 });
+  useEffect(() => {
+    let current = true;
+    void loadTilesetImage(projectPath, name).then((image) => { if (current) setPicture({ name, height: image?.height ?? 0 }); }, () => {});
+    return () => { current = false; };
+  }, [projectPath, name]);
+  // A new tileset, or one whose picture has been made taller, has nothing stored for its tiles yet.
+  const t = useMemo(() => chosen && withRoomFor(chosen, picture.name === name ? picture.height : 0), [chosen, picture, name]);
   const [tileTab, setTileTab] = useState<PropertyMode>("passage");
 
   if (db.loading) return <div className="db-loading">Loading Tilesets...</div>;
@@ -125,7 +136,7 @@ export function TilesetsTab({ projectPath }: Props) {
     <>
       <div className="db-content">
         <DatabaseListPanel items={db.items} selectedId={db.selectedId} onSelect={db.select}
-          onAdd={() => db.addNew(DEFAULT)} label="tilesets" />
+          onAdd={() => db.addNew(withRoomFor(DEFAULT, 0))} label="tilesets" />
         {t ? (
           <div className="db-detail-panel">
             <div className="db-columns">
@@ -133,7 +144,14 @@ export function TilesetsTab({ projectPath }: Props) {
                 <div className="db-section">
                   <div className="db-section-title">General</div>
                   <div className="db-field"><span className="db-field-label">Name</span><input type="text" value={t.name} onChange={e => u({ name: e.target.value })} /></div>
-                  <div className="db-field"><span className="db-field-label">Tileset</span><AssetPicker projectPath={projectPath} assetType="Tilesets" value={t.tileset_name} onChange={v => u({ tileset_name: v })} /></div>
+                  <div className="db-field"><span className="db-field-label">Tileset</span><AssetPicker projectPath={projectPath} assetType="Tilesets" value={t.tileset_name} onChange={(tileset_name) => {
+                      u({ tileset_name });
+                      // The game needs something stored for every tile, whether or not anything here gets changed.
+                      void loadTilesetImage(projectPath, tileset_name).then((image) => {
+                        const { passages, priorities, terrain_tags } = withRoomFor(t, image?.height ?? 0);
+                        u({ tileset_name, passages, priorities, terrain_tags });
+                      }, () => {});
+                    }} /></div>
                   <div className="db-field"><span className="db-field-label">Battleback</span><AssetPicker projectPath={projectPath} assetType="Battlebacks" value={t.battleback_name} onChange={v => u({ battleback_name: v })} /></div>
                 </div>
                 <div className="db-section">

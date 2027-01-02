@@ -143,8 +143,10 @@ export function PbsEntityEditor({ projectPath, mapNames, initialSection = "pokem
     setVersion((current) => current + 1);
   };
 
+  const isSaved = (kind: RecordKind, id: string) => pbsIndex.get(`${KIND_BASE[kind]}.txt`)?.includes(id) ?? false;
+
   return (
-    <PbsEntityContext.Provider value={{ pbsIndex, projectPath, mapNames, onRename: startRename, onNewPokemon: startNewPokemon, onNewTrainer: startNewTrainer }}>
+    <PbsEntityContext.Provider value={{ pbsIndex, projectPath, mapNames, isSaved, onRename: startRename, onNewPokemon: startNewPokemon, onNewTrainer: startNewTrainer }}>
       <div className={`pbs-entity-editor${recordsOpen ? " records-open" : ""}`}>
         {/* Header */}
         <div className="pbs-entity-header">
@@ -193,6 +195,8 @@ export function PbsEntityEditor({ projectPath, mapNames, initialSection = "pokem
               const target = event.target as HTMLElement;
               if (recordsOpen && target.closest(".pbs-entity-list [role='option']") &&
                   !target.closest("button")) setRecordsOpen(false);
+              // A new one opens, rather than waiting out of sight at the end of the list.
+              if (recordsOpen && target.closest(".pbs-entity-add")) setRecordsOpen(false);
             }}
             onKeyDownCapture={(event) => {
               if (recordsOpen && (event.key === "Enter" || event.key === " ") &&

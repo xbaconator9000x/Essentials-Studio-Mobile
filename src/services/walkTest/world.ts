@@ -554,6 +554,7 @@ export class WalkWorld {
   ui: WalkUi | null = null;
   /** The choice the direction pad is on. */
   picked = 0;
+  readonly badges = new Set<number>();
   money = 3000;
   steps = 0;
   surfing = false;
@@ -698,6 +699,7 @@ export class WalkWorld {
         };
       },
       money: (change = 0) => (this.money += change),
+      badges: this.badges,
       noticePlayer: (id) => this.noticePlayer(id),
       text: (raw) => this.text(raw),
     };

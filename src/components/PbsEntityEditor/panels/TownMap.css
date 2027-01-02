@@ -40,3 +40,4 @@
 .town-map-pick > button + button { flex: 0 0 46px; padding: 0; font-size: 20px; }
 .town-map-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .town-map-two span { display: block; margin-bottom: 4px; color: var(--color-subtext0); font-size: 13px; }
+.town-map-named { position: absolute; box-sizing: border-box; border: 2px dashed rgba(255, 255, 255, 0.85); pointer-events: none; }

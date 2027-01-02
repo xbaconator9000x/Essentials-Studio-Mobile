@@ -144,6 +144,9 @@ fn merge_database_value(original: &RubyValue, json: &serde_json::Value) -> RubyV
             RubyValue::Array(merged)
         }
         // Object: merge instance variable by instance variable
+        // Something else altogether is in its place now, such as a tone where a sound was.
+        (RubyValue::Object(orig_obj), serde_json::Value::Object(json_map))
+            if json_map.get("__class").and_then(|class| class.as_str()).is_some_and(|class| class != orig_obj.class_name) => RubyValue::from_json_value(json),
         (RubyValue::Object(orig_obj), serde_json::Value::Object(json_map)) => {
             let mut new_obj = crate::marshal::types::RubyObject::new(orig_obj.class_name.clone());
 
@@ -184,7 +187,7 @@ fn merge_database_value(original: &RubyValue, json: &serde_json::Value) -> RubyV
 
             // Add any new fields from JSON that weren't in original
             for (key, jv) in json_map {
-                if key == "__class" { continue; }
+                if key == "__class" || key == "source_index" { continue; }
                 let ivar = format!("@{}", key);
                 if !orig_obj.instance_vars.iter().any(|(n, _)| n == &ivar) {
                     new_obj.instance_vars.push((ivar, RubyValue::from_json_value(jv)));
@@ -199,5 +202,40 @@ fn merge_database_value(original: &RubyValue, json: &serde_json::Value) -> RubyV
         }
         // Default: convert JSON to RubyValue directly
         (_, json_val) => RubyValue::from_json_value(json_val),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn a_command_added_to_a_common_event_is_one_the_game_can_read() {
+        let before = RubyValue::Array(vec![RubyValue::Nil, RubyValue::from_json_value(&json!({
+            "__class": "RPG::CommonEvent", "id": 1, "name": "One", "trigger": 0, "switch_id": 1,
+            "list": [{ "__class": "RPG::EventCommand", "code": 0, "indent": 0, "parameters": [] }] }))]);
+        let mut edited = before.to_json_value();
+        edited[1]["list"] = json!([
+            { "code": 101, "indent": 0, "parameters": ["Hi"], "source_index": 3 },
+            { "code": 209, "indent": 0, "parameters": [0, { "repeat": false, "skippable": true, "list": [{ "code": 0, "parameters": [] }] }] },
+            { "code": 249, "indent": 0, "parameters": [{ "name": "Heal", "volume": 80, "pitch": 100 }] },
+            { "__class": "RPG::EventCommand", "code": 0, "indent": 0, "parameters": [] }]);
+        let saved = merge_database_value(&before, &edited).to_json_value();
+        let list = &saved[1]["list"];
+        assert!((0..4).all(|i| list[i]["__class"] == "RPG::EventCommand"), "{list}");
+        assert_eq!(list[1]["parameters"][1]["__class"], "RPG::MoveRoute");
+        assert_eq!(list[1]["parameters"][1]["list"][0]["__class"], "RPG::MoveCommand");
+        assert_eq!(list[2]["parameters"][0]["__class"], "RPG::AudioFile");
+        assert!(list[0].get("source_index").is_none());
+    }
+
+    #[test]
+    fn repairs_one_that_was_saved_wrong_and_leaves_the_rest() {
+        let key = |name: &str| RubyValue::from_json_value(&json!(name));
+        let mut value = RubyValue::Array(vec![RubyValue::Hash(vec![(key("code"), RubyValue::Integer(101)), (key("indent"), RubyValue::Integer(0)), (key("parameters"), RubyValue::Array(vec![]))])]);
+        assert!(value.name_plain_commands());
+        assert_eq!(value.to_json_value()[0]["__class"], "RPG::EventCommand");
+        assert!(!value.name_plain_commands());
     }
 }

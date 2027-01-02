@@ -60,6 +60,55 @@ pub(crate) fn project_title(project: &Path) -> String {
         .unwrap_or_else(|| "Untitled Project".to_string())
 }
 
+/// The same file with another title, and everything else in it as it was.
+fn with_ini_title(ini: &str, title: &str) -> String {
+    let ending = if ini.contains("\r\n") || ini.is_empty() { "\r\n" } else { "\n" };
+    let is_title = |line: &str| line.trim_start_matches('\u{feff}').split_once('=').is_some_and(|(key, _)| key.trim().eq_ignore_ascii_case("Title"));
+    let mut lines: Vec<String> = ini.lines().map(str::to_string).collect();
+    let line = format!("Title={title}");
+    if let Some(at) = lines.iter().position(|one| is_title(one)) { lines[at] = line; }
+    else if let Some(at) = lines.iter().position(|one| one.trim_start_matches('\u{feff}').trim().eq_ignore_ascii_case("[Game]")) { lines.insert(at + 1, line); }
+    else { lines.splice(0..0, ["[Game]".to_string(), line]); }
+    lines.join(ending) + ending
+}
+
+/// mkxp.json can name the window by itself. Comments and the rest stay as they are.
+fn with_window_title(json: &str, title: &str) -> Option<String> {
+    let mut at = 0;
+    for line in json.split_inclusive('\n') {
+        if let Some(rest) = line.trim_start().strip_prefix("\"windowTitle\"") {
+            let value = at + line.len() - rest.len();
+            let open = value + rest.find('"')?;
+            let mut escaped = false;
+            let close = open + 1 + json[open + 1..].char_indices().find(|(_, c)| {
+                if escaped { escaped = false; return false; }
+                escaped = *c == '\\';
+                *c == '"'
+            })?.0;
+            return Some(format!("{}{}{}", &json[..open], serde_json::to_string(title).ok()?, &json[close + 1..]));
+        }
+        at += line.len();
+    }
+    None
+}
+
+/// Name the game. Its window, and the folder Essentials keeps saved games in, take this name.
+#[tauri::command]
+pub async fn rename_game(project_path: String, title: String) -> Result<(), String> {
+    let project = crate::commands::save_points::checked_project(&project_path)?;
+    let title = title.trim();
+    if title.is_empty() || title.chars().count() > 60 || title.chars().any(|c| c.is_control() || "<>:\"/\\|?*".contains(c)) || title.ends_with('.') {
+        return Err("Use up to 60 letters, without any of < > : \" / \\ | ? * or a full stop at the end.".into());
+    }
+    let ini = project.join("Game.ini");
+    let before = if ini.exists() { std::fs::read(&ini).map_err(|e| e.to_string())? } else { Vec::new() };
+    let config = project.join("mkxp.json");
+    let named = std::fs::read_to_string(&config).ok().and_then(|json| with_window_title(&json, title));
+    crate::marshal::writer::write_bytes_file_atomic(&ini, with_ini_title(&String::from_utf8_lossy(&before), title).as_bytes()).map_err(|e| e.to_string())?;
+    if let Some(json) = named { crate::marshal::writer::write_bytes_file_atomic(&config, json.as_bytes()).map_err(|e| e.to_string())?; }
+    Ok(())
+}
+
 /// Open an RMXP project directory.
 ///
 /// Validates the directory structure, loads MapInfos, System, and Tilesets.
@@ -74,6 +123,12 @@ pub async fn open_project(path: String) -> Result<ProjectInfo, String> {
     }
 
     let name = project_title(&project_path);
+
+    // Before v0.7.0, a command added to a common event was saved in a way that stops the game from starting.
+    let common = project_path.join("Data").join("CommonEvents.rxdata");
+    if let Ok(mut events) = marshal::load_file(&common) {
+        if events.name_plain_commands() { marshal::dump_file(&common, &events).map_err(|e| format!("Could not repair the common events: {e}"))?; }
+    }
 
     // Load MapInfos.rxdata
     let map_infos_path = project_path.join("Data").join("MapInfos.rxdata");
@@ -1797,6 +1852,16 @@ fn parse_ini_title(content: &[u8]) -> Option<String> {
 #[cfg(test)]
 mod project_metadata_tests {
     use super::*;
+
+    #[test]
+    fn a_new_title_leaves_the_rest_of_both_files_alone() {
+        assert_eq!(with_ini_title("[Game]\r\nLibrary=x.dll\r\nTitle=Old\r\nRTP1=\r\n", "Pokémon Opal"), "[Game]\r\nLibrary=x.dll\r\nTitle=Pokémon Opal\r\nRTP1=\r\n");
+        assert_eq!(with_ini_title("[Game]\nRTP1=\n", "New"), "[Game]\nTitle=New\nRTP1=\n");
+        assert_eq!(with_ini_title("", "New"), "[Game]\r\nTitle=New\r\n");
+        let json = "{\n  // \"windowTitle\": \"not this\",\n  \"windowTitle\": \"Old \\\"one\\\"\", // kept\n  \"vsync\": true\n}";
+        assert_eq!(with_window_title(json, "New").unwrap(), "{\n  // \"windowTitle\": \"not this\",\n  \"windowTitle\": \"New\", // kept\n  \"vsync\": true\n}");
+        assert!(with_window_title("{ }", "New").is_none());
+    }
 
     #[test]
     fn game_ini_title_accepts_bom_spacing_and_case_insensitive_key() {

@@ -30,7 +30,7 @@ export function DatabaseListPanel({
   return (
     <div className="db-list-panel">
       <div className="db-list-toolbar">
-        {onAdd && <button onClick={onAdd}>+ New</button>}
+        {onAdd && <button className="db-list-add" onClick={onAdd}>+ New</button>}
         {onDelete && (
           <button onClick={onDelete} disabled={selectedId == null}>
             Delete

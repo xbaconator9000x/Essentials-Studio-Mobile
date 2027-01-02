@@ -4,7 +4,7 @@
  * its own, and they stay ordinary events that can be edited afterwards.
  */
 import type { EventCommand, RpgEvent } from "../../types";
-import { ask, command, event, move, page, say, script, selfSwitch, step, tone, when, type PageOptions } from "./commands";
+import { ask, command, either, event, move, page, say, script, selfSwitch, step, tone, turnOn, when, type PageOptions } from "./commands";
 
 export interface Place { mapId: number; x: number; y: number }
 
@@ -29,6 +29,10 @@ export type MakerPlan =
   | { kind: "nurse"; sprite: string; facing: number }
   | { kind: "pokemon"; sprite: string; facing: number; species: string; level: number; text: string }
   | { kind: "gift"; sprite: string; facing: number; species: string; level: number; text: string; after: string }
+  /** `taken` is the switch every starter on the table shares. */
+  | { kind: "starter"; sprite: string; species: string; level: number; text: string; taken: number; after: string }
+  | { kind: "leader"; sprite: string; facing: number; trainer: string; before: string; won: string; badge: number; badgeName: string; item: string; beaten: number; after: string }
+  | { kind: "guard"; sprite: string; facing: number; text: string; needs: "switch" | "badges"; until: number; badges: number; thanks: string }
   | { kind: "pc" }
   | { kind: "berry" }
   | { kind: "tree"; sprite: string }
@@ -66,6 +70,9 @@ export function whyNot(plan: MakerPlan): string | null {
     case "item": return plan.item ? null : "Choose the item";
     case "sign": return plan.text.trim() ? null : "Write what it says";
     case "shop": return plan.items.length ? null : "Add something to sell";
+    case "starter": return !plan.species ? "Choose the Pokémon" : !plan.text.trim() ? "Write the question" : plan.taken ? null : "Choose the switch they share";
+    case "leader": return !plan.trainer ? "Choose the leader" : !plan.before.trim() ? "Write what they say before the battle" : !plan.badgeName.trim() ? "Name the badge" : null;
+    case "guard": return !plan.text.trim() ? "Write what they say" : plan.needs === "switch" && !plan.until ? "Choose the switch that lets the player past" : null;
     case "pokemon": case "gift": return plan.species ? null : "Choose the Pokémon";
     default: return null;
   }
@@ -133,6 +140,51 @@ export function makeEvent(plan: MakerPlan, project: MakerProject): RpgEvent {
       ...say(plan.text),
       ...ask((indent) => when(`pbAddPokemon(:${plan.species}, ${plan.level})`, (inner) => [selfSwitch("A", inner)], indent), () => []),
     ], { sprite: plan.sprite, facing: plan.facing }, plan.after.trim() ? say(plan.after) : null));
+    case "starter": {
+      const look = { sprite: plan.sprite };
+      return event("Starter", [
+        page([
+          ...script(`GameData::Species.play_cry(:${plan.species})`),
+          ...say(plan.text),
+          ...ask((indent) => when(`pbAddPokemon(:${plan.species}, ${plan.level})`, (inner) => [turnOn(plan.taken, inner), selfSwitch("A", inner)], indent), () => []),
+        ], look),
+        // One has been taken, so the others stay where they are.
+        page(say(plan.after), { ...look, gameSwitch: plan.taken }),
+        page([], { selfSwitch: "A" }),
+      ]);
+    }
+    case "leader": {
+      const { type, call } = trainerCall(plan.trainer);
+      const someone = project.oldScripts ? "$Trainer" : "$player";
+      const look = { sprite: plan.sprite, facing: plan.facing };
+      const later = say(plan.after.trim() || plan.won.trim() || "...");
+      return event("Gym Leader", [
+        page([
+          ...script(`pbTrainerIntro(:${type})`),
+          ...say(plan.before),
+          ...when(`${project.oldScripts ? "pbTrainerBattle" : "TrainerBattle.start"}(${call})`, (indent) => [
+            ...say(plan.won, indent),
+            ...script(`${someone}.badges[${plan.badge - 1}] = true`, indent),
+            ...say(`\\PN received the ${plan.badgeName.trim()}!`, indent),
+            ...(plan.beaten ? [turnOn(plan.beaten, indent)] : []),
+            selfSwitch("A", indent),
+            // With a full bag, the next page offers it again.
+            ...(plan.item ? when(`pbReceiveItem(:${plan.item})`, (inner) => [selfSwitch("B", inner)], indent) : []),
+          ]),
+          ...script("pbTrainerEnd"),
+        ], look),
+        page([...(plan.item ? when(`pbReceiveItem(:${plan.item})`, (indent) => [selfSwitch("B", indent)]) : []), ...later], { ...look, selfSwitch: "A" }),
+        ...(plan.item ? [page(later, { ...look, selfSwitch: "B" })] : []),
+      ]);
+    }
+    case "guard": {
+      const look = { sprite: plan.sprite, facing: plan.facing };
+      if (plan.needs === "switch") return event("Guard", [page(say(plan.text), look), page([], { gameSwitch: plan.until })]);
+      return event("Guard", [page(either([12, `${project.oldScripts ? "$Trainer" : "$player"}.badge_count >= ${plan.badges}`], (indent) => [
+        ...say(plan.thanks, indent),
+        { ...tone(-255, 8), indent }, command(106, [10], indent), selfSwitch("A", indent), command(106, [6], indent), { ...tone(0, 8), indent },
+      ], (indent) => say(plan.text, indent)), look), page([], { selfSwitch: "A" })]);
+    }
     case "pc": return event("PC", [page(script("pbPokeCenterPC"))]);
     case "berry": return event("BerryPlant", [page(script("pbBerryPlant"))]);
     case "tree": return event("CutTree", [page(when("pbCut", (indent) => script("pbSmashThisEvent", indent)), { sprite: plan.sprite })]);

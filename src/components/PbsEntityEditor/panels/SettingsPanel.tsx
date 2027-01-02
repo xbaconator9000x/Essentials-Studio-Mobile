@@ -7,8 +7,8 @@ import { savePbsSnapshot } from "../../../services/pbsSaveGuards";
 import { DIRECTIONS } from "../../../services/pbsOptions";
 import type { MetadataEntry, PlayerChar } from "../../../types/pbsEntityTypes";
 import { ChipListEditor } from "../shared/ChipListEditor";
-import { previewAudioSafe } from "../../../services/tauriApi";
 import { ProjectGraphic } from "../../shared/ProjectGraphic";
+import { AssetPicker } from "../../shared/AssetPicker";
 import { Field, OptionSelect, inp } from "../shared/form";
 
 const nextPlayer = (chars: PlayerChar[]): PlayerChar =>
@@ -23,20 +23,7 @@ function BgmField({
 }) {
   return (
     <Field label={label}>
-      <div style={{ display: "flex", gap: 6 }}>
-        <input
-          value={value ?? ""}
-          onChange={(e) => onChange(e.target.value || undefined)}
-          style={{ ...inp, flex: 1 }}
-          placeholder="e.g. Battle Trainer"
-        />
-        {value && (
-          <button
-            onClick={() => previewAudioSafe(projectPath, type, value, 0.8)}
-            style={{ padding: "4px 8px", fontSize: 11, background: "var(--color-blue)", color: "#fff", border: "none", borderRadius: 4, cursor: "pointer" }}
-          >▶</button>
-        )}
-      </div>
+      <AssetPicker projectPath={projectPath} assetType={type} label={label} value={value ?? ""} onChange={(name) => onChange(name || undefined)} />
     </Field>
   );
 }
@@ -75,7 +62,7 @@ function PlayerCharEditor({
             </select>
           </Field>
           <Field label="Walk Charset">
-            <input value={char.walkCharset} onChange={(e) => onChange({ walkCharset: e.target.value })} style={{ ...inp, width: 150 }} />
+            <AssetPicker projectPath={projectPath} assetType="Characters" label="Walk Charset" showPreview value={char.walkCharset} onChange={(name) => onChange({ walkCharset: name })} />
           </Field>
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -88,12 +75,7 @@ function PlayerCharEditor({
             ["surfFishCharset", "Surf+Fish"],
           ] as [keyof PlayerChar, string][]).map(([key, label]) => (
             <Field key={key} label={label}>
-              <input
-                value={(char[key] as string) ?? ""}
-                onChange={(e) => onChange({ [key]: e.target.value || undefined })}
-                style={{ ...inp, width: 110 }}
-                placeholder="—"
-              />
+              <AssetPicker projectPath={projectPath} assetType="Characters" label={label} showPreview noneLabel="Same as walking" value={(char[key] as string) ?? ""} onChange={(name) => onChange({ [key]: name || undefined })} />
             </Field>
           ))}
         </div>
@@ -250,7 +232,8 @@ export function SettingsPanel() {
       </div>
       {error && <div role="alert" style={{ color: "var(--color-red)", fontSize: 12, marginBottom: 12 }}>{error}</div>}
 
-      <Section title="Starting Position">
+      <Section title="Where the player wakes up after losing">
+        <p style={{ margin: "0 0 10px", fontSize: 13, lineHeight: 1.4, color: "var(--color-subtext0)" }}>Used until they heal at a Pokémon Center. Where a new game starts is in Database, under System.</p>
         <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
           <Field label="Map">
             <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
@@ -325,6 +308,7 @@ export function SettingsPanel() {
         </div>
         {meta.playerChars.length < 8 && (
           <button
+            className="pbs-add-button"
             onClick={() => update({ playerChars: [...meta.playerChars, nextPlayer(meta.playerChars)] })}
             style={{ fontSize: 11, padding: "3px 10px", background: "var(--color-blue)", color: "#fff", border: "none", borderRadius: 3, cursor: "pointer", marginTop: 8 }}
           >

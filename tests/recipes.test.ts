@@ -58,6 +58,12 @@ describe("recipes", () => {
     expect(scripts(make("trainer", {}, true).commands)).toEqual(['pbTrainerBattle(:LEADER, "Liam", 1)']);
   });
 
+  it("can move the event, the player or anyone else on the map", () => {
+    expect([0, -1, 7].flatMap((who) => scripts(make("exclaim", { who }).commands))).toEqual(["pbExclaim(get_self)", "pbExclaim($game_player)", "pbExclaim(get_character(7))"]);
+    expect(scripts(make("notice", { who: 7 }).commands)).toEqual(["pbNoticePlayer(get_character(7))"]);
+    expect(make("walk", { who: 7, steps: 2 }).commands[0]).toMatchObject({ code: 209, parameters: [7, {}] });
+  });
+
   it("shows the money with the question that asks for it", () => {
     const { commands } = make("pay", { asks: "Hello.\nA drink for $500?" });
     expect(commands.slice(0, 2).map(({ parameters }) => parameters[0])).toEqual(["Hello.", "\\GA drink for $500?"]);
